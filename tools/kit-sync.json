@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.107.0"
+      "ref": "0.108.0"
     },
     "code-kit": {
-      "ref": "0.87.0"
+      "ref": "0.88.0"
     }
   },
   "targets": [
@@ -33,6 +33,7 @@
       "source": "code-kit",
       "from": "src/ts/pure",
       "modules": [
+        "ensure-dir",
         "i18n",
         "local-stamp",
         "markdown-table",
@@ -40,6 +41,7 @@
         "rotation",
         "sha256",
         "split-list",
+        "string-list",
         "rel-path"
       ]
     },

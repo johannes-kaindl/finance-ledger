@@ -14,6 +14,7 @@
 
 import { normalizePath, type App } from "obsidian";
 import type { VaultPort } from "../core/ports";
+import { ensureDir } from "../vendor/kit/ensure-dir";
 
 export class ObsidianVaultPort implements VaultPort {
 	constructor(private readonly app: App) {}
@@ -43,16 +44,9 @@ export class ObsidianVaultPort implements VaultPort {
 	}
 
 	async mkdir(path: string): Promise<void> {
+		// adapter.mkdir ist nicht rekursiv; die Elternkette legt das Kit von oben nach unten an (und ein Rennen mit einem zweiten Aufruf ist kein Fehler).
 		const np = normalizePath(path);
-		if (np === "" || np === "/" || (await this.app.vault.adapter.exists(np))) {
-			return;
-		}
-		// adapter.mkdir ist nicht rekursiv — Elternkette selbst hochlaufen.
-		const cut = np.lastIndexOf("/");
-		if (cut > 0) {
-			await this.mkdir(np.slice(0, cut));
-		}
-		await this.app.vault.adapter.mkdir(np);
+		await ensureDir(this.app.vault.adapter, np === "/" ? "" : np);
 	}
 
 	async list(folder: string): Promise<string[]> {

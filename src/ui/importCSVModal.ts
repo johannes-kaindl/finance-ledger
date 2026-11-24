@@ -9,6 +9,7 @@ import type { PluginData } from '../types/plugin-data';
 import { notConfiguredMessage, type ResolvedFinancePaths } from '../state/financePaths';
 import { t } from '../i18n/strings';
 import { confirmReplaceCsvs } from './confirmOverwrite';
+import { ensureDir } from "../vendor/kit/ensure-dir";
 
 /**
  * Das Vorschau-Ergebnis je Datei.
@@ -263,9 +264,7 @@ export class ImportCSVModal extends Modal {
       // `basePath` noch `File.path` (seit Electron 32 weg) und bleibt vault-relativ.
       const adapter = this.app.vault.adapter;
       const targetDir = normalizePath(this.getPaths().umsatzDir);
-      if (!(await adapter.exists(targetDir))) {
-        await adapter.mkdir(targetDir);
-      }
+      await ensureDir(adapter, targetDir);
 
       // Gleichnamige CSVs werden ersetzt, die alte Fassung ist danach weg: vorher fragen, mit den Namen.
       const vorhanden: string[] = [];

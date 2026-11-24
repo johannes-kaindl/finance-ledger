@@ -8,6 +8,7 @@ All notable changes to the Finance Ledger plugin. Format after
 
 ### Changed
 
+- Kit pins move to obsidian-kit 0.108.0 and code-kit 0.88.0; the vault port, the CSV import and the account/contract config use the Kit `ensureDir` and `asStringArray` instead of their own copies. The CSV import now also creates a missing parent of the transactions folder.
 - **The tab bar stays on one line; tabs that do not fit sit behind a "More tabs" menu.** On a phone the tabs wrapped into several rows; now the active tab is always visible and the rest opens in the native menu (obsidian-kit 0.107.0).
 
 ## [0.11.1] — 2026-11-24

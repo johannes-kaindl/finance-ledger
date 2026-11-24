@@ -12,6 +12,7 @@
  */
 
 import { ConfigError } from "../errors";
+import { asStringArray } from "../../vendor/kit/string-list";
 
 export interface VertragSpec {
 	/** Dateiname der Notiz, mit `.md`. */
@@ -100,7 +101,7 @@ export function parseVertraegeConfig(data: unknown): VertraegeConfig {
 			vertragKategorie: String(entry.vertrag_kategorie),
 			vertragSubkategorie: String(entry.vertrag_subkategorie),
 			abbuchtVonKonto: String(entry.abbucht_von_konto),
-			aliases: stringList(entry.aliases),
+			aliases: asStringArray(entry.aliases),
 			noteExtraWarning: optionalString(entry.note_extra_warning),
 		});
 	});
@@ -121,8 +122,3 @@ function optionalString(value: unknown): string {
 	return typeof value === "string" ? value : "";
 }
 
-function stringList(value: unknown): string[] {
-	return Array.isArray(value)
-		? value.filter((v): v is string => typeof v === "string")
-		: [];
-}

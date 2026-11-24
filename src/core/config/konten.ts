@@ -15,6 +15,7 @@
 import { leseKategorien, type KategorieOrdner } from "../accounts/kategorienOrdner";
 import { leseWurzeln, type KontoWurzeln } from "../accounts/wurzeln";
 import { ConfigError } from "../errors";
+import { asStringArray } from "../../vendor/kit/string-list";
 
 export interface KontoSpec {
 	id: string;
@@ -101,7 +102,7 @@ export function parseKontenConfig(data: unknown): KontenConfig {
 			kontoRolle: String(entry.konto_rolle),
 			csvSchema: String(entry.csv_schema),
 			inhaber: String(entry.inhaber),
-			aliases: stringList(entry.aliases),
+			aliases: asStringArray(entry.aliases),
 			rolleBeschreibung: optionalString(entry.rolle_beschreibung),
 			filename:
 				typeof entry.filename === "string" && entry.filename !== ""
@@ -181,8 +182,3 @@ function optionalString(value: unknown): string {
 	return typeof value === "string" ? value : "";
 }
 
-function stringList(value: unknown): string[] {
-	return Array.isArray(value)
-		? value.filter((v): v is string => typeof v === "string")
-		: [];
-}
