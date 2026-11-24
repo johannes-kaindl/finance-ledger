@@ -6,6 +6,10 @@ All notable changes to the Finance Ledger plugin. Format after
 
 ## [Unreleased]
 
+### Changed
+
+- **The tab bar stays on one line; tabs that do not fit sit behind a "More tabs" menu.** On a phone the tabs wrapped into several rows; now the active tab is always visible and the rest opens in the native menu (obsidian-kit 0.107.0).
+
 ## [0.11.1] — 2026-11-24
 
 ### Fixed

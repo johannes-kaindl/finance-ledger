@@ -1,7 +1,7 @@
 import { ItemView, WorkspaceLeaf, type ViewStateResult } from 'obsidian';
 import { buildHubInto } from '../../vendor/kit-obsidian/hub';
 import type { FinancePanel, FinanceTabId, HubController } from './panelTypes';
-import { t } from '../../i18n/strings';
+import { getLang, t } from '../../i18n/strings';
 
 export const VIEW_TYPE_HUB = 'finance-hub';
 
@@ -32,6 +32,8 @@ export class FinanceHubView extends ItemView {
     // Die Kit-Fassung setzt von sich aus nur `okit-hub-root`.
     this.ctrl = buildHubInto<FinanceTabId>(root, this.panels, this.navState, {
       rootClasses: ['finance-plugin'],
+      overflow: 'menu',
+      lang: getLang(),
     });
   }
 

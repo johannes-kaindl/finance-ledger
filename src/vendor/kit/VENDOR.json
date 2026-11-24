@@ -1,7 +1,7 @@
 {
   "source": "obsidian-kit",
-  "version": "0.106.0",
-  "sha": "abb26f3",
+  "version": "0.107.0",
+  "sha": "9c7d9f3",
   "vendored": "callout.ts, frontmatter.ts, frontmatter-patch.ts",
   "note": "Verbatim snapshot. Never hand-edit. Pins in tools/kit-sync.json, re-vendor via tools/sync-kit.sh (zentrales kit-sync im Dach). Bis Welle 12 stand hier ein files-Array mit einem Eintrag je Datei — kit-sync kennt nur die flache VENDOR.json-Form (source/version/sha/vendored, abweichende Pins im vendored-Text und im Datei-Header), deshalb ersetzt.",
   "code_kit_version": "0.87.0",
