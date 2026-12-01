@@ -1,12 +1,8 @@
 # Aufnahme-Vertrag — README-Bilder
 
-Was jedes Bild zeigen **muss**, damit eine Neuaufnahme dieselbe Aussage trifft. Der
-Bild-Standard (Klassen, Breiten, Budgets) liegt zentral in
-`_docs/readme/readme-spec.json`; geprüft wird mit `npm run shots:check`.
+Was jedes Bild zeigen **muss**, damit eine Neuaufnahme dieselbe Aussage trifft. Der Bild-Standard (Klassen, Breiten, Budgets) liegt zentral in `_docs/readme/readme-spec.json`; geprüft wird mit `npm run shots:check`.
 
-Aufnahme: `npm run shots -- --setup`, **Zweitinstanz** mit eigenem Profil starten
-(nicht die laufende App quitten — s. „Was der Lauf voraussetzt“), dann
-`npm run shots -- --port <port>`.
+Aufnahme: `npm run shots -- --setup`, **Zweitinstanz** mit eigenem Profil starten (nicht die laufende App quitten — s. „Was der Lauf voraussetzt“), dann `npm run shots -- --port <port>`.
 
 ## Bilder
 
@@ -21,12 +17,9 @@ Aufnahme: `npm run shots -- --setup`, **Zweitinstanz** mit eigenem Profil starte
 
 ## Was die Bilder NICHT zeigen dürfen
 
-- **Keine echten Daten.** Alles kommt aus `fixture/` — erfundene Firmen (*Acme Power*,
-  *Northwind Grocers*, *Globex*), erfundene IBANs, *Jane Doe* als Inhaberin.
-- **Kein zweites Plugin.** Die Fixture-Vault-Konfiguration aktiviert nur `finance-ledger`;
-  sonst malen fremde Ribbon-Icons in jedes Bild.
-- **Keine deutsche Oberfläche.** Die Plugin-UI folgt Obsidians Spracheinstellung; für die
-  Aufnahme steht sie auf Englisch, weil `README.md` die kanonische Fassung ist.
+- **Keine echten Daten.** Alles kommt aus `fixture/` — erfundene Firmen (*Acme Power*, *Northwind Grocers*, *Globex*), erfundene IBANs, *Jane Doe* als Inhaberin.
+- **Kein zweites Plugin.** Die Fixture-Vault-Konfiguration aktiviert nur `finance-ledger`; sonst malen fremde Ribbon-Icons in jedes Bild.
+- **Keine deutsche Oberfläche.** Die Plugin-UI folgt Obsidians Spracheinstellung; für die Aufnahme steht sie auf Englisch, weil `README.md` die kanonische Fassung ist.
 
 ## Kontonamen im Fixture
 
@@ -36,34 +29,14 @@ Bis 2026-11-18 standen hier deutsche Wurzeln (`Ausgaben:Groceries:Northwind`), w
 
 ## Fixture
 
-`fixture/notes/` — drei Konten, 40 Buchungen über drei Monate, davon vier ohne Zuordnung
-(`:tbc:`, für die Triage-Ansicht) und mehrere mit `:recurring:`. Dazu drei
-Categorizer-Regeln, `konten.yaml`, `journal.ledger`, `accounts.ledger` und
-`opening_balances.ledger`.
+`fixture/notes/` — drei Konten, 40 Buchungen über drei Monate, davon vier ohne Zuordnung (`:tbc:`, für die Triage-Ansicht) und mehrere mit `:recurring:`. Dazu drei Categorizer-Regeln, `konten.yaml`, `journal.ledger`, `accounts.ledger` und `opening_balances.ledger`.
 
-`fixture/obsidian/` — Vault-Konfiguration: nur dieses Plugin aktiv, keine Inline-Titel,
-Eigenschaften-Tabelle ausgeblendet (`propertiesInDocument: hidden`, seit Obsidian 1.13 der
-richtige Schlüssel).
+`fixture/obsidian/` — Vault-Konfiguration: nur dieses Plugin aktiv, keine Inline-Titel, Eigenschaften-Tabelle ausgeblendet (`propertiesInDocument: hidden`, seit Obsidian 1.13 der richtige Schlüssel).
 
 ## Was der Lauf voraussetzt
 
-- **Eine Zweitinstanz mit eigenem Profil**, nicht die reguläre App. Dieses Rezept braucht
-  einen frischen Start je Bild; auf der regulären Instanz wäre das ein Quit, der die Sitzung
-  einer fremden Session zerstört, während der eigene Lauf sauber grün bleibt. Die Sperre
-  hängt am **Profil**, nicht am Rechner (gemessen 2026-09-02): eigenes `--user-data-dir`,
-  eigener Debug-Port. Das Rezept in `scripts/shots.ts` nennt die vier Schritte im Kopf.
-- **Den CDP-Lock nehmen** (`~/.claude/hooks/obsidian-cdp-lock.py acquire --exclusive focus`).
-  Er sieht den Port nicht, sondern den Kommandotext — ohne Halter blockt er genauso wie bei
-  fremdem Halter, die Zweitinstanz entbindet also nicht davon.
-- Den Aufnahme-Vault (`npm run shots -- --setup` legt ihn an) **in der Zweitinstanz öffnen**
-  und ihm vertrauen. ⚠️ **Nicht über einen `obsidian://`-Link** — der geht an die *reguläre*
-  Instanz, die den Protokoll-Handler hält. Ein frisches Profil erfährt seinen Vault über die
-  **eigene `obsidian.json`** (`{"vaults":{"<id>":{"path":"…","ts":…,"open":true}}}`), und die
-  liest Obsidian **nur beim Start**: erst schreiben, dann starten. Das Rezept in
-  `scripts/shots.ts` zeigt den Dreizeiler.
-- **Den eigenen Build im Aufnahme-Vault** (`npm run deploy` mit `OBSIDIAN_PLUGIN_DIR` auf
-  dessen Plugin-Ordner). `npm run shots` baut und deployt nicht selbst: es fotografiert, was
-  installiert ist, nicht was im Arbeitsbaum liegt — und meldet dabei Erfolg.
-- Die Aufnahmesprache ist **app-weit** (`localStorage["language"]`): der Treiber stellt sie
-  auf Englisch und **danach auf den Vorwert zurück** — sonst startet der Arbeits-Vault des
-  Maintainers in der Aufnahmesprache.
+- **Eine Zweitinstanz mit eigenem Profil**, nicht die reguläre App. Dieses Rezept braucht einen frischen Start je Bild; auf der regulären Instanz wäre das ein Quit, der die Sitzung einer fremden Session zerstört, während der eigene Lauf sauber grün bleibt. Die Sperre hängt am **Profil**, nicht am Rechner (gemessen 2026-09-02): eigenes `--user-data-dir`, eigener Debug-Port. Das Rezept in `scripts/shots.ts` nennt die vier Schritte im Kopf.
+- **Den CDP-Lock nehmen** (`~/.claude/hooks/obsidian-cdp-lock.py acquire --exclusive focus`). Er sieht den Port nicht, sondern den Kommandotext — ohne Halter blockt er genauso wie bei fremdem Halter, die Zweitinstanz entbindet also nicht davon.
+- Den Aufnahme-Vault (`npm run shots -- --setup` legt ihn an) **in der Zweitinstanz öffnen** und ihm vertrauen. ⚠️ **Nicht über einen `obsidian://`-Link** — der geht an die *reguläre* Instanz, die den Protokoll-Handler hält. Ein frisches Profil erfährt seinen Vault über die **eigene `obsidian.json`** (`{"vaults":{"<id>":{"path":"…","ts":…,"open":true}}}`), und die liest Obsidian **nur beim Start**: erst schreiben, dann starten. Das Rezept in `scripts/shots.ts` zeigt den Dreizeiler.
+- **Den eigenen Build im Aufnahme-Vault** (`npm run deploy` mit `OBSIDIAN_PLUGIN_DIR` auf dessen Plugin-Ordner). `npm run shots` baut und deployt nicht selbst: es fotografiert, was installiert ist, nicht was im Arbeitsbaum liegt — und meldet dabei Erfolg.
+- Die Aufnahmesprache ist **app-weit** (`localStorage["language"]`): der Treiber stellt sie auf Englisch und **danach auf den Vorwert zurück** — sonst startet der Arbeits-Vault des Maintainers in der Aufnahmesprache.

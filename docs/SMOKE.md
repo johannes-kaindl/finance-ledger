@@ -20,10 +20,7 @@ Vertrauensdialog und Restricted Mode hebt der Treiber selbst auf (`bereiteInstan
 
 ## Was der Treiber prüft
 
-Der Schwerpunkt liegt auf der **Eigentumsgrenze** aus E3: der Importer darf seine eigenen
-Felder überschreiben und muss alles andere in Ruhe lassen. Das ist mit Unit-Tests nur
-gegen erfundene Notizen prüfbar — hier läuft es gegen echte, über Monate von Hand
-gepflegte.
+Der Schwerpunkt liegt auf der **Eigentumsgrenze** aus E3: der Importer darf seine eigenen Felder überschreiben und muss alles andere in Ruhe lassen. Das ist mit Unit-Tests nur gegen erfundene Notizen prüfbar — hier läuft es gegen echte, über Monate von Hand gepflegte.
 
 | # | Prüfpunkt | Warum er nicht in die vitest-Suite gehört |
 |---|---|---|

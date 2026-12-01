@@ -6,12 +6,7 @@ Conventions for AI agents (Claude Code, Codex, …) working on this repository.
 
 ## Project character
 
-Obsidian-Plugin (TypeScript, esbuild), das die Outputs des Schwester-Tools
-[`26-011-finanzplan-importer`](https://git.jkaindl.de/jkaindl/26-011-finanzplan-importer)
-im Vault rendert und zurückschreibt: hledger-Journal als filterbare Tabelle,
-Saldo-/Kategorie-Übersichten, TBC-Triage mit Categorizer-Rules-Verwaltung
-(Vault-Notes als Source-of-Truth), Dashboard, CSV-Import — wahlweise eingebaut
-(mobile-fähiger TS-Kern, kein Subprozess).
+Obsidian-Plugin (TypeScript, esbuild), das die Outputs des Schwester-Tools [`26-011-finanzplan-importer`](https://git.jkaindl.de/jkaindl/26-011-finanzplan-importer) im Vault rendert und zurückschreibt: hledger-Journal als filterbare Tabelle, Saldo-/Kategorie-Übersichten, TBC-Triage mit Categorizer-Rules-Verwaltung (Vault-Notes als Source-of-Truth), Dashboard, CSV-Import — wahlweise eingebaut (mobile-fähiger TS-Kern, kein Subprozess).
 
 **Plugin-ID:** `finance-ledger` · **Lizenz:** AGPL-3.0-or-later · **minAppVersion:** 1.8.7
 
@@ -19,33 +14,20 @@ Saldo-/Kategorie-Übersichten, TBC-Triage mit Categorizer-Rules-Verwaltung
 
 ### Obsidian-import-freie Module
 
-`src/views/helpers.ts`, `src/state/`, `src/aggregator/` und `src/core/` enthalten
-Business-Logik **ohne obsidian-Import** (vitest läuft in Node; `extends ItemView` würde
-den Module-Load brechen). Views/Modals importieren daraus und rufen die Obsidian-API
-selbst auf. **Neue Logik immer zuerst in ein obsidian-freies Modul.** Für Persistenz das
-StorageAdapter-Pattern aus `state/filterState.ts` nutzen.
+`src/views/helpers.ts`, `src/state/`, `src/aggregator/` und `src/core/` enthalten Business-Logik **ohne obsidian-Import** (vitest läuft in Node; `extends ItemView` würde den Module-Load brechen). Views/Modals importieren daraus und rufen die Obsidian-API selbst auf. **Neue Logik immer zuerst in ein obsidian-freies Modul.** Für Persistenz das StorageAdapter-Pattern aus `state/filterState.ts` nutzen.
 
 ### Vault-Pfade zentral (Single-Source-of-Truth)
 
-ALLE Vault-Pfade kommen aus `resolveFinancePaths(settings)` in `src/state/financePaths.ts` —
-**keine hardcodierten Pfade in Views/Modals**. Konfiguration: Setting `financeRoot` (primär)
-+ Unterordner-Overrides. Leerer Root → Empty-State. Neue Pfad-Bedarfe IMMER in
-`financePaths.ts` ergänzen, nie als Literal in einer View.
+ALLE Vault-Pfade kommen aus `resolveFinancePaths(settings)` in `src/state/financePaths.ts` — **keine hardcodierten Pfade in Views/Modals**. Konfiguration: Setting `financeRoot` (primär)
++ Unterordner-Overrides. Leerer Root → Empty-State. Neue Pfad-Bedarfe IMMER in `financePaths.ts` ergänzen, nie als Literal in einer View.
 
 ### Ein-Frontend-Hub
 
-EIN `FinanceHubView` (`src/views/hub/`) mit Tab-Leiste statt mehrerer `registerView`.
-Muster **mount-once**: jedes Panel wird einmal gemountet, Tab-Wechsel blendet per
-`is-hidden` um. Panels kennen weder Plugin noch View — Navigation über late-bound
-`navigate(tabId)`-Callback; Filter-Payloads reisen über den vault-scoped
-localStorage-Channel.
+EIN `FinanceHubView` (`src/views/hub/`) mit Tab-Leiste statt mehrerer `registerView`. Muster **mount-once**: jedes Panel wird einmal gemountet, Tab-Wechsel blendet per `is-hidden` um. Panels kennen weder Plugin noch View — Navigation über late-bound `navigate(tabId)`-Callback; Filter-Payloads reisen über den vault-scoped localStorage-Channel.
 
 ### Parser-Ownership
 
-Für den Subprocess-Weg ist der Importer-CLI Source-of-Truth für CSV-Parsing und
-Kategorisierung. Der eingebaute Import (`src/core/import/`) ist ein 1:1-Port und wird
-per Parity-Check (`npm run parity`) gegen die Python-Referenz gehalten, solange beide
-existieren.
+Für den Subprocess-Weg ist der Importer-CLI Source-of-Truth für CSV-Parsing und Kategorisierung. Der eingebaute Import (`src/core/import/`) ist ein 1:1-Port und wird per Parity-Check (`npm run parity`) gegen die Python-Referenz gehalten, solange beide existieren.
 
 ### Keine Node-APIs — gar keine (seit 2026-10-03)
 
@@ -55,9 +37,7 @@ Das Plugin lädt **kein** Node-Modul, auch nicht dynamisch und auch nicht hinter
 
 ### Geld-Arithmetik
 
-**decimal.js mit ROUND_HALF_UP** — nie `Math.round`/Float-Arithmetik auf Beträgen
-(`Math.round(-0.5)` ergibt `-0`; kaufmännisch wird weg von der Null gerundet, und
-negative Beträge sind hier die Regel).
+**decimal.js mit ROUND_HALF_UP** — nie `Math.round`/Float-Arithmetik auf Beträgen (`Math.round(-0.5)` ergibt `-0`; kaufmännisch wird weg von der Null gerundet, und negative Beträge sind hier die Regel).
 
 ### Schnappschüsse nach Großvater-Vater-Sohn
 
@@ -84,14 +64,13 @@ npm run smoke:gui       # GUI-Smoke gegen laufendes Obsidian (maintainer-lokal, 
 
 ### i18n
 
-UI-Sprache folgt Obsidians `getLanguage()` (EN kanonisch/Fallback, DE vollständig).
-Neue UI-Strings: Key + EN/DE-Eintrag in `src/i18n/strings.ts`, nie hartcodierten Text.
+UI-Sprache folgt Obsidians `getLanguage()` (EN kanonisch/Fallback, DE vollständig). Neue UI-Strings: Key + EN/DE-Eintrag in `src/i18n/strings.ts`, nie hartcodierten Text.
+
 Ausnahme: Konto-Präfixe (`Ausgaben:`/`Einnahmen:`) in Daten/Matching bleiben hart deutsch.
 
 ### Dezimaltrenner & Tag-Format
 
-`journal.ledger` verwendet **Punkt** (hledger-Standard). Tags stehen als `:tag1:tag2:`
-auf **einer** Zeile; Pattern `/^; (:[a-z0-9_-]+)+:$/`.
+`journal.ledger` verwendet **Punkt** (hledger-Standard). Tags stehen als `:tag1:tag2:` auf **einer** Zeile; Pattern `/^; (:[a-z0-9_-]+)+:$/`.
 
 ### Test-Konventionen
 
@@ -100,8 +79,7 @@ auf **einer** Zeile; Pattern `/^; (:[a-z0-9_-]+)+:$/`.
 - Neues Verhalten: erst Test, dann Implementierung (TDD)
 - Die Typprüfung der Tests gehört ins Gate (`npm run typecheck:test`, `tsconfig.test.json`); `tests/__mocks__/obsidian.ts` hat ein explizit typisiertes `FakeEl`, `vitest.config.ts` pinnt `TZ=Europe/Berlin` (eine Zonenprobe mit `TZ=… npx vitest` misst nichts)
 - Zahlenformat und Datumszeit folgen der Oberflächensprache (`numberLocale()` in `views/helpers.ts`), nie einem festen Land
-- Alle Tests grün vor `git commit`; `tests/bundle.test.ts` prüft das **gebaute** main.js
-  (Regressions-Guard gegen untransformierte Node-Builtin-Imports im Bundle)
+- Alle Tests grün vor `git commit`; `tests/bundle.test.ts` prüft das **gebaute** main.js (Regressions-Guard gegen untransformierte Node-Builtin-Imports im Bundle)
 
 ### Release
 
@@ -127,11 +105,8 @@ Was das Plugin **nicht** tut:
 
 ## Memory
 
-Projekt-Memory unter `~/.claude/projects/<slug>/memory/` (Index: `MEMORY.md`).
-Session-Handoff unter `.remember/` (gitignored).
+Projekt-Memory unter `~/.claude/projects/<slug>/memory/` (Index: `MEMORY.md`). Session-Handoff unter `.remember/` (gitignored).
 
 ## Abweichungen von der Leitkonvention
 
-Derzeit keine. *(Die CORE-META-09-Abweichung „README bleibt deutsch" ist am 2026-09-02
-aufgelöst — `README.md` ist jetzt EN-kanonisch, `README.de.md` trägt die deutsche Fassung.
-Beide Fassungen sind inhaltsgleich zu halten; wer eine ändert, ändert die andere mit.)*
+Derzeit keine. *(Die CORE-META-09-Abweichung „README bleibt deutsch" ist am 2026-09-02 aufgelöst — `README.md` ist jetzt EN-kanonisch, `README.de.md` trägt die deutsche Fassung. Beide Fassungen sind inhaltsgleich zu halten; wer eine ändert, ändert die andere mit.)*

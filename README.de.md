@@ -2,14 +2,9 @@
 
 > [🇬🇧 English](https://github.com/johannes-kaindl/finance-ledger/blob/main/README.md) · 🇩🇪 Deutsch
 
-Obsidian-Plugin, das hledger-Journale als filterbare Tabellen mit Saldo- und
-Kategorie-Dashboards, Transaktions-Triage und Categorizer-Rule-Verwaltung rendert —
-gespeist von einem begleitenden Python-Importer.
+Obsidian-Plugin, das hledger-Journale als filterbare Tabellen mit Saldo- und Kategorie-Dashboards, Transaktions-Triage und Categorizer-Rule-Verwaltung rendert — gespeist von einem begleitenden Python-Importer.
 
-[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](https://github.com/johannes-kaindl/finance-ledger/blob/main/LICENSE)
-[![Docs: CC BY-SA 4.0](https://img.shields.io/badge/docs-CC%20BY--SA%204.0-lightgrey.svg)](https://github.com/johannes-kaindl/finance-ledger/blob/main/LICENSE-DOCS)
-[![Release](https://img.shields.io/github/v/release/johannes-kaindl/finance-ledger?label=release)](https://github.com/johannes-kaindl/finance-ledger/releases)
-![Platform](https://img.shields.io/badge/platform-Obsidian%20%7C%20Desktop%2BMobile-lightgrey)
+[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](https://github.com/johannes-kaindl/finance-ledger/blob/main/LICENSE) [![Docs: CC BY-SA 4.0](https://img.shields.io/badge/docs-CC%20BY--SA%204.0-lightgrey.svg)](https://github.com/johannes-kaindl/finance-ledger/blob/main/LICENSE-DOCS) [![Release](https://img.shields.io/github/v/release/johannes-kaindl/finance-ledger?label=release)](https://github.com/johannes-kaindl/finance-ledger/releases) ![Platform](https://img.shields.io/badge/platform-Obsidian%20%7C%20Desktop%2BMobile-lightgrey)
 
 <img src="https://raw.githubusercontent.com/johannes-kaindl/finance-ledger/main/docs/images/hero.png" width="640" alt="Obsidian mit geöffneter Konto-Notiz links und dem Finance-Hub rechts: eine filterbare Buchungstabelle mit Datum, Empfänger, Konto-Chips, Beträgen und Tags.">
 
@@ -21,31 +16,15 @@ gespeist von einem begleitenden Python-Importer.
 
 **Stand 2026-10-16 — Importer-Port, Etappe E5:** Der eingebaute Import schreibt jetzt auch die Monats-, Quartals- und Jahresberichte (`40-Monatsberichte`, `70-Quartalsberichte`, `80-Jahresberichte`) — ohne Python. Sie stimmen auf einem Testbestand mit 293 Buchungen (13 Monate, 5 Quartale, 2 Jahre; `npm run parity`) Byte für Byte mit dem Python-Importer überein. Anders als der Python-Importer zieht das Plugin einen vorhandenen Bericht nach, statt ihn zu ersetzen: eigene Tags, Felder und Notizen bleiben, `created` bleibt.
 
-**Stand 2026-08-17 — Importer-Port, Etappen E0–E3:** Der eingebaute Import erzeugt
-`journal.ledger`, `accounts.ledger`, `opening_balances.ledger` **und** die Konto- und
-Vertrags-Notizen — ohne Python. Dabei fasst er nur an, was er selbst erzeugt hat:
-`anfangssaldo_eur`, `created`, fremde Frontmatter-Felder und alles unterhalb des
-`AUTO-GENERATED`-Markers überleben jeden Lauf. Belegt durch `npm run smoke:gui` gegen ein
-laufendes Obsidian (21/21; Gegenprobe mit ausgebautem Patch-Pfad 15/20). Berichte und
-Dimensions-Notizen (E4–E7) kamen damals noch aus dem Python-Importer, gefahren im Terminal.
+**Stand 2026-08-17 — Importer-Port, Etappen E0–E3:** Der eingebaute Import erzeugt `journal.ledger`, `accounts.ledger`, `opening_balances.ledger` **und** die Konto- und Vertrags-Notizen — ohne Python. Dabei fasst er nur an, was er selbst erzeugt hat: `anfangssaldo_eur`, `created`, fremde Frontmatter-Felder und alles unterhalb des `AUTO-GENERATED`-Markers überleben jeden Lauf. Belegt durch `npm run smoke:gui` gegen ein laufendes Obsidian (21/21; Gegenprobe mit ausgebautem Patch-Pfad 15/20). Berichte und Dimensions-Notizen (E4–E7) kamen damals noch aus dem Python-Importer, gefahren im Terminal.
 
-**Stand 2026-10-03 — der Subprozess ist vollständig weg:** Import-Dialog,
-Anti-Duplikat-Vorschau und Re-Import starten den Python-Importer nicht mehr. Das Plugin lädt
-überhaupt kein Node-Modul mehr (`tests/bundle.test.ts` bewacht das gebaute `main.js`) — genau
-das führt der Obsidian-Store-Review als *Shell Execution* und *Direct Filesystem Access*.
+**Stand 2026-10-03 — der Subprozess ist vollständig weg:** Import-Dialog, Anti-Duplikat-Vorschau und Re-Import starten den Python-Importer nicht mehr. Das Plugin lädt überhaupt kein Node-Modul mehr (`tests/bundle.test.ts` bewacht das gebaute `main.js`) — genau das führt der Obsidian-Store-Review als *Shell Execution* und *Direct Filesystem Access*.
 
-**Davor, Stand 2026-08-04 — Etappen E0+E1:** Der CSV-Import läuft **im Plugin selbst**
-(TypeScript, ohne Python-Subprozess). Belegt per Byte-Vergleich gegen den Python-Importer
-über echte Daten: `journal.ledger` identisch (1.576 Buchungen, 12 CSVs). Wiederholbar mit
-`npm run parity`.
+**Davor, Stand 2026-08-04 — Etappen E0+E1:** Der CSV-Import läuft **im Plugin selbst** (TypeScript, ohne Python-Subprozess). Belegt per Byte-Vergleich gegen den Python-Importer über echte Daten: `journal.ledger` identisch (1.576 Buchungen, 12 CSVs). Wiederholbar mit `npm run parity`.
 
-**Stand 2026-06-10 (nach Phase 1 des Publikations-Tracks):** Slices 1–10 und das
-F15-Design-System gemergt. Mobile-Readiness (`Platform.isMobile`-Guards) und Design-System
-(KSP-Palette + Finance-Tokens + Light-Mode) integriert.
+**Stand 2026-06-10 (nach Phase 1 des Publikations-Tracks):** Slices 1–10 und das F15-Design-System gemergt. Mobile-Readiness (`Platform.isMobile`-Guards) und Design-System (KSP-Palette + Finance-Tokens + Light-Mode) integriert.
 
-**Slice-10 Detail-Pages-Layer:** Der Importer schreibt 7 zusätzliche Wikilink-Achsen, 2 neue
-Notizklassen (Transaktionstypen + Mandate) und eine Lebensbereich-Schicht in den Vault.
-Plugin-Code unverändert (tolerant gegen erweiterte Notizschemas).
+**Slice-10 Detail-Pages-Layer:** Der Importer schreibt 7 zusätzliche Wikilink-Achsen, 2 neue Notizklassen (Transaktionstypen + Mandate) und eine Lebensbereich-Schicht in den Vault. Plugin-Code unverändert (tolerant gegen erweiterte Notizschemas).
 
 **Tests:** 684 grün. **Bundle-Größe:** ~165 kB (`main.js`).
 
@@ -53,33 +32,19 @@ Plugin-Code unverändert (tolerant gegen erweiterte Notizschemas).
 
 ### Ansichten
 
-- **Ledger Viewer** — sortier- und filterbare Tabelle aller Buchungen aus `journal.ledger`,
-  mit Klick-Navigation zu Kategorie-, Konto- und Empfänger-Notizen
-- **Saldo-Übersicht** — **Stand-Am-aware**: zeigt `Anfangssaldo (Stand-Am pro Konto) +
-  Buchungen nach diesem Datum`. Buchungen vor dem Stand-Am werden gefiltert, damit der
-  Bootstrap-Ablauf nichts doppelt zählt. Konten ohne `anfangssaldo_eur:` bekommen einen
-  TBC-Marker.
+- **Ledger Viewer** — sortier- und filterbare Tabelle aller Buchungen aus `journal.ledger`, mit Klick-Navigation zu Kategorie-, Konto- und Empfänger-Notizen
+- **Saldo-Übersicht** — **Stand-Am-aware**: zeigt `Anfangssaldo (Stand-Am pro Konto) + Buchungen nach diesem Datum`. Buchungen vor dem Stand-Am werden gefiltert, damit der Bootstrap-Ablauf nichts doppelt zählt. Konten ohne `anfangssaldo_eur:` bekommen einen TBC-Marker.
 - **Kategorie-Übersicht** — hierarchisches Aggregat aller Kategorien mit Anteil in Prozent, für einen frei wählbaren Zeitraum (dieser Monat, letzter Monat, dieses Quartal, dieses Jahr, letztes Jahr oder ein eigener Datumsbereich; der Zeitraum geht beim Klick in den Ledger mit)
-- **TBC-Triage** — alle `:tbc:`-Buchungen mit einer Ein-Klick-Aktion: *Konto zuweisen,
-  Categorizer-Regel speichern, Tag entfernen*
-- **Finance-Dashboard** — Fünf-Karten-Übersicht (Saldi, TBC-Rückstand, Wiederkehrendes,
-  größte Ausgabenkategorien, Vertrags-Auflauf)
+- **TBC-Triage** — alle `:tbc:`-Buchungen mit einer Ein-Klick-Aktion: *Konto zuweisen, Categorizer-Regel speichern, Tag entfernen*
+- **Finance-Dashboard** — Fünf-Karten-Übersicht (Saldi, TBC-Rückstand, Wiederkehrendes, größte Ausgabenkategorien, Vertrags-Auflauf)
 
 ### Aktionen
 
-- **Journal aus CSVs neu aufbauen (eingebaut)** — Befehl, der `journal.ledger` und
-  `accounts.ledger` direkt im Plugin erzeugt: kein Python, kein `uv`, kein Subprozess. Läuft
-  auch mobil. Die Konten-Konfiguration kommt aus einer `konten.yaml` im Vault (Einstellung
-  „Konten-Datei").
-- **CSV-Import-Modal** — mehrere CSVs hinzufügen, je Datei eine Anti-Duplikat-Vorschau
-  ansehen, dann importieren. Alles im Plugin: kein Python, kein Subprozess und keine
-  temporäre Datei außerhalb des Vaults — läuft deshalb auch mobil.
+- **Journal aus CSVs neu aufbauen (eingebaut)** — Befehl, der `journal.ledger` und `accounts.ledger` direkt im Plugin erzeugt: kein Python, kein `uv`, kein Subprozess. Läuft auch mobil. Die Konten-Konfiguration kommt aus einer `konten.yaml` im Vault (Einstellung „Konten-Datei").
+- **CSV-Import-Modal** — mehrere CSVs hinzufügen, je Datei eine Anti-Duplikat-Vorschau ansehen, dann importieren. Alles im Plugin: kein Python, kein Subprozess und keine temporäre Datei außerhalb des Vaults — läuft deshalb auch mobil.
 - **Re-Import** — fährt den eingebauten Import erneut, mit UI-Sperre und Counter-Reset
-- **Schnappschuss vor dem Regel-Schreiben** — datierte Kopie des Regel-Ordners, aufbewahrt
-  nach Großvater-Vater-Sohn (die 6 neuesten von heute, dazu je der älteste der letzten
-  7 Tage, 4 Wochen und 6 Monate)
-- **Categorizer-Rule-Modal** — neue Pattern-Regel definieren, mit Live-Trefferzähler und
-  Konflikt-Prüfung; schreibt nach `categorizer-rules/`
+- **Schnappschuss vor dem Regel-Schreiben** — datierte Kopie des Regel-Ordners, aufbewahrt nach Großvater-Vater-Sohn (die 6 neuesten von heute, dazu je der älteste der letzten 7 Tage, 4 Wochen und 6 Monate)
+- **Categorizer-Rule-Modal** — neue Pattern-Regel definieren, mit Live-Trefferzähler und Konflikt-Prüfung; schreibt nach `categorizer-rules/`
 - **Konto-Vorschläge** — Type-Ahead aus `accounts.ledger` plus Frontmatter-Crawl, dedupliziert
 - **Deep-Link-URI** — `obsidian://finance?mode=ledger&filter=…` zur Filter-Steuerung von außen
 
@@ -95,14 +60,11 @@ Plugin-Code unverändert (tolerant gegen erweiterte Notizschemas).
 
 ## Wie es funktioniert
 
-Das Plugin **rechnet nicht selbst aus Rohdaten** — es liest das hledger-Journal, das der
-Importer geschrieben hat, und macht daraus Ansichten. Die eine Stelle, an der es doch
-rechnet, ist der Kontostand:
+Das Plugin **rechnet nicht selbst aus Rohdaten** — es liest das hledger-Journal, das der Importer geschrieben hat, und macht daraus Ansichten. Die eine Stelle, an der es doch rechnet, ist der Kontostand:
 
 ### Stand-Am-aware Saldo-Logik
 
-Das Plugin parst `opening_balances.ledger` mit einem kleinen eigenen Parser
-(`src/aggregator/openingBalances.ts`):
+Das Plugin parst `opening_balances.ledger` mit einem kleinen eigenen Parser (`src/aggregator/openingBalances.ts`):
 
 ```typescript
 parseOpeningBalances(text: string): Map<account, {amount, standAm}>
@@ -110,19 +72,14 @@ parseOpeningBalances(text: string): Map<account, {amount, standAm}>
 
 `computeSaldo(account)` = `opening.amount + Summe(tx mit tx.date > opening.standAm)`.
 
-Bootstrap-Ablauf: Du trägst den aktuellen Bank-Saldo und das heutige Datum ins Frontmatter
-der Konto-Notiz ein (`anfangssaldo_eur` + `anfangssaldo_stand_am`). Der Importer schreibt
-daraus `opening_balances.ledger`. Das Plugin filtert dann die Buchungen vor dem Stand-Am.
+Bootstrap-Ablauf: Du trägst den aktuellen Bank-Saldo und das heutige Datum ins Frontmatter der Konto-Notiz ein (`anfangssaldo_eur` + `anfangssaldo_stand_am`). Der Importer schreibt daraus `opening_balances.ledger`. Das Plugin filtert dann die Buchungen vor dem Stand-Am.
 
 ## Voraussetzungen
 
 - **Obsidian 1.8.7 oder neuer**, Desktop und Mobile (`isDesktopOnly: false`).
-- Ein **hledger-Journal im Vault** — `journal.ledger`, `accounts.ledger` und optional
-  `opening_balances.ledger`. Ohne Journal zeigen die Ansichten nichts an.
-- Für den **eingebauten** Journal-Aufbau aus CSVs: eine `konten.yaml` im Vault. Kein Python,
-  kein `uv` — dieser Weg läuft auch mobil.
-- Optional `vertraege.yaml` (Vertrags-Notizen) und `sparziele.yaml` (Sparziele) neben der `konten.yaml`.
-  Der Python-Importer wird nicht gebraucht.
+- Ein **hledger-Journal im Vault** — `journal.ledger`, `accounts.ledger` und optional `opening_balances.ledger`. Ohne Journal zeigen die Ansichten nichts an.
+- Für den **eingebauten** Journal-Aufbau aus CSVs: eine `konten.yaml` im Vault. Kein Python, kein `uv` — dieser Weg läuft auch mobil.
+- Optional `vertraege.yaml` (Vertrags-Notizen) und `sparziele.yaml` (Sparziele) neben der `konten.yaml`. Der Python-Importer wird nicht gebraucht.
 
 ### Kontonamen
 
@@ -169,20 +126,17 @@ Finance Ledger taucht danach in der Plugin-Liste des Sideloaders auf und aktuali
 
 **Von Hand**, wenn keiner der beiden Wege passt:
 
-1. `main.js`, `manifest.json` und `styles.css` aus dem
-   [neuesten Release](https://github.com/johannes-kaindl/finance-ledger/releases) herunterladen.
+1. `main.js`, `manifest.json` und `styles.css` aus dem [neuesten Release](https://github.com/johannes-kaindl/finance-ledger/releases) herunterladen.
 2. Nach `<vault>/.obsidian/plugins/finance-ledger/` kopieren.
 3. Obsidian → Einstellungen → Community-Plugins → **Finance Ledger** aktivieren.
 
 Updates müssen dann von Hand wiederholt werden — genau dafür gibt es den Store und den Sideloader.
 
-Aus dem Quelltext: `npm install && npm run build` erzeugt dieselben Dateien; `npm run deploy`
-legt sie direkt in ein konfiguriertes Vault (siehe *Bauen und ausliefern*).
+Aus dem Quelltext: `npm install && npm run build` erzeugt dieselben Dateien; `npm run deploy` legt sie direkt in ein konfiguriertes Vault (siehe *Bauen und ausliefern*).
 
 ## Verwendung
 
-Das Pie-Chart-Symbol in der Seitenleiste öffnet das Dashboard. Alles Weitere über die
-Befehlspalette:
+Das Pie-Chart-Symbol in der Seitenleiste öffnet das Dashboard. Alles Weitere über die Befehlspalette:
 
 | Befehl | Ansicht |
 |---|---|
@@ -194,12 +148,9 @@ Befehlspalette:
 | `Rebuild journal from CSVs (built-in)` | baut `journal.ledger` und `accounts.ledger` neu — ohne externen Prozess |
 | `CSV importieren` | Mehrfach-Upload mit Dedup (nur Desktop) |
 
-Der übliche Ablauf: Journal aufbauen oder importieren → **TBC-Triage** abarbeiten (jede
-Zuordnung schreibt zugleich eine Categorizer-Regel, damit dieselbe Buchung künftig von
-selbst landet) → Dashboard lesen.
+Der übliche Ablauf: Journal aufbauen oder importieren → **TBC-Triage** abarbeiten (jede Zuordnung schreibt zugleich eine Categorizer-Regel, damit dieselbe Buchung künftig von selbst landet) → Dashboard lesen.
 
-Von außen ansteuerbar ist das Plugin über
-`obsidian://finance?mode=ledger&filter=…`.
+Von außen ansteuerbar ist das Plugin über `obsidian://finance?mode=ledger&filter=…`.
 
 ## Konfiguration
 
@@ -207,10 +158,7 @@ Einstellungen → Community-Plugins → **Finance Ledger**:
 
 <img src="https://raw.githubusercontent.com/johannes-kaindl/finance-ledger/main/docs/images/settings.png" width="820" alt="Die Plugin-Einstellungen: der Abschnitt „Amount display" mit Live-Vorschau (Einnahmen grün, Ausgaben rot), das Auswahlfeld für die Vorzeichen-Konvention und drei Farbschema-Kacheln (Classic ausgewählt, Monochrome, Inverted), darunter der Vault-Pfad zum Finanzprojekt-Ordner.">
 
-- **Betragsdarstellung**: Vorzeichen-Modus (*intuitiv*: Einnahmen +, Ausgaben − ·
-  *buchhalterisch*: roh nach hledger) plus Farbschema (klassisch / monochrom / invertiert)
-  als Swatch-Kacheln mit Live-Vorschau. Der Fluss folgt der Einstellung, Saldi bleiben
-  vorzeichen-basiert; die Farbe hängt am Konto-Typ und ist orthogonal zum Vorzeichen.
+- **Betragsdarstellung**: Vorzeichen-Modus (*intuitiv*: Einnahmen +, Ausgaben − · *buchhalterisch*: roh nach hledger) plus Farbschema (klassisch / monochrom / invertiert) als Swatch-Kacheln mit Live-Vorschau. Der Fluss folgt der Einstellung, Saldi bleiben vorzeichen-basiert; die Farbe hängt am Konto-Typ und ist orthogonal zum Vorzeichen.
 - Vault-relative Pfade zu Ledger, Konten, Verträgen und Categorizer-Rules
 - `uv`-Binary-Pfad mit Auto-Detect-Fallback
 - Filter-Presets (anlegen, ändern, löschen — lokal gespeichert)
@@ -228,46 +176,28 @@ Die vollständige Dokumentation (englisch) liegt in [`docs/`](https://github.com
 Das Plugin nutzt drei Schichten:
 
 - **Obsidian-CSS-Variablen** für Layout, Typografie, Rahmen und Flächen (theme-agnostisch)
-- **`--fl-*`-Tokens** für finanz-spezifische Semantik (Credit-/Debit-/TBC-Farben,
-  Konto-Typ-Akzente, Geld-Darstellung, Karten-Oberkanten)
-- die **KSP-Signal-Palette** als Fundament der `--fl-*`-Tokens, mit Light-Mode-Korrekturen
-  für AA-Kontrast
+- **`--fl-*`-Tokens** für finanz-spezifische Semantik (Credit-/Debit-/TBC-Farben, Konto-Typ-Akzente, Geld-Darstellung, Karten-Oberkanten)
+- die **KSP-Signal-Palette** als Fundament der `--fl-*`-Tokens, mit Light-Mode-Korrekturen für AA-Kontrast
 
-Verdrahtet in fünf Ansichten — Saldo-Übersicht, Finance-Dashboard, Ledger-View, TBC-Triage
-und Kategorie-Übersicht. Geldwerte tragen `.fl-money` plus Vorzeichenfarbe, Konto-Chips eine
-`data-type`-Outline, Karten eine `data-card`-Oberkante, Status-Punkte `.fl-txn-state`. Die
-Light-Mode-Brücke dimmt die Signalfarben für AA-Kontrast.
+Verdrahtet in fünf Ansichten — Saldo-Übersicht, Finance-Dashboard, Ledger-View, TBC-Triage und Kategorie-Übersicht. Geldwerte tragen `.fl-money` plus Vorzeichenfarbe, Konto-Chips eine `data-type`-Outline, Karten eine `data-card`-Oberkante, Status-Punkte `.fl-txn-state`. Die Light-Mode-Brücke dimmt die Signalfarben für AA-Kontrast.
 
-Ausführliche Doku: [`docs/design.md`](https://github.com/johannes-kaindl/finance-ledger/blob/main/docs/design.md) (Überblick und Verdrahtungsstand) und
-[`docs/design/README.md`](https://github.com/johannes-kaindl/finance-ledger/blob/main/docs/design/README.md) (kanonische Token-Dateien).
+Ausführliche Doku: [`docs/design.md`](https://github.com/johannes-kaindl/finance-ledger/blob/main/docs/design.md) (Überblick und Verdrahtungsstand) und [`docs/design/README.md`](https://github.com/johannes-kaindl/finance-ledger/blob/main/docs/design/README.md) (kanonische Token-Dateien).
 
 ## Mobile-Status
 
-- **Keine Nur-Desktop-Pfade mehr (Stand 2026-10-03):** CSV-Import-Modal, Vorschau und
-  Re-Import laufen im Plugin. Der Python-Subprozess und der Node-Dateisystemzugriff sind weg,
-  und damit auch die Plattform-Sperren, die an ihnen hingen.
-  ⚠️ Auf einem echten Telefon oder Tablet noch **nicht** nachgemessen — der Codeweg ist
-  node-frei und durch Tests gedeckt, die Dateiauswahl auf Mobilgeräten ist ungeprüft.
-- **Nichts ist mehr desktop-gebunden:** Journal, Konto-, Vertrags-, Sparziel-, Bericht-, Kategorie-, Empfänger-,
-  Tx-Typ-, Mandats- und Regel-Notizen sowie der Import-Report schreibt das Plugin selbst.
-- **Mobile Icons:** Auf iPhone und iPad sind nach dem letzten Icon-Fix teils noch Platzhalter
-  sichtbar — die Diagnose steht am Desktop mit Mobile-DevTools aus.
+- **Keine Nur-Desktop-Pfade mehr (Stand 2026-10-03):** CSV-Import-Modal, Vorschau und Re-Import laufen im Plugin. Der Python-Subprozess und der Node-Dateisystemzugriff sind weg, und damit auch die Plattform-Sperren, die an ihnen hingen. ⚠️ Auf einem echten Telefon oder Tablet noch **nicht** nachgemessen — der Codeweg ist node-frei und durch Tests gedeckt, die Dateiauswahl auf Mobilgeräten ist ungeprüft.
+- **Nichts ist mehr desktop-gebunden:** Journal, Konto-, Vertrags-, Sparziel-, Bericht-, Kategorie-, Empfänger-, Tx-Typ-, Mandats- und Regel-Notizen sowie der Import-Report schreibt das Plugin selbst.
+- **Mobile Icons:** Auf iPhone und iPad sind nach dem letzten Icon-Fix teils noch Platzhalter sichtbar — die Diagnose steht am Desktop mit Mobile-DevTools aus.
 
 ## Der begleitende Importer
 
-Der Python-CLI-Importer, der das Journal erzeugt, ist ein eigenes Projekt und **noch nicht
-veröffentlicht**. Seine Ausgabe im Vault liegt unter `<vault>/<financeRoot>/Ledger/` plus den
-Notiz-Ordnern `10-Konten`, `20-Verträge`, `30-Sparziele`, `40-Monatsberichte`,
-`45-Kategorien`, `55-Categorizer-Rules`, `60-Empfänger`, `70-Quartalsberichte`,
-`80-Jahresberichte` und `05-Bases`.
+Der Python-CLI-Importer, der das Journal erzeugt, ist ein eigenes Projekt und **noch nicht veröffentlicht**. Seine Ausgabe im Vault liegt unter `<vault>/<financeRoot>/Ledger/` plus den Notiz-Ordnern `10-Konten`, `20-Verträge`, `30-Sparziele`, `40-Monatsberichte`, `45-Kategorien`, `55-Categorizer-Rules`, `60-Empfänger`, `70-Quartalsberichte`, `80-Jahresberichte` und `05-Bases`.
 
-Alles, was das Plugin darüber hinaus braucht — den eingebauten Aufbau aus CSVs — macht es
-selbst.
+Alles, was das Plugin darüber hinaus braucht — den eingebauten Aufbau aus CSVs — macht es selbst.
 
 ### Notiz-Schema der Ausgabe (Marker-System)
 
-Alle vom Importer geschriebenen Notizen (Konto, Bericht, Kategorie, Empfänger, Regel) nutzen
-ein Marker-Muster, das Nutzer-Änderungen schützt:
+Alle vom Importer geschriebenen Notizen (Konto, Bericht, Kategorie, Empfänger, Regel) nutzen ein Marker-Muster, das Nutzer-Änderungen schützt:
 
 ```
 ---
@@ -283,14 +213,11 @@ Auto-Abschnitt (Tabellen, Mermaid-Charts, Bases-Embeds, Verweise)
 Nutzer-Zone — bleibt bei jedem erneuten Lauf unangetastet.
 ```
 
-Dazu: Mermaid-Charts (Pie für Top-Kategorien, Bar und xy-Line für Trends) und
-zusammenklappbare Bases-Embeds in `[!quote]`-Callouts.
+Dazu: Mermaid-Charts (Pie für Top-Kategorien, Bar und xy-Line für Trends) und zusammenklappbare Bases-Embeds in `[!quote]`-Callouts.
 
 ### Budget-Schicht
 
-Monatsberichte tragen einen Budget-Abschnitt: Soll (12-Monats-Mittel) / Ist / Prognose
-(lineare Hochrechnung) / Differenz / Ampel (🟢 unter 90 % vom Soll, 🟡 90–110 %, 🔴 über
-110 %). Ein Vorbehalt erscheint, wenn das Mittel auf weniger als 12 Monaten beruht.
+Monatsberichte tragen einen Budget-Abschnitt: Soll (12-Monats-Mittel) / Ist / Prognose (lineare Hochrechnung) / Differenz / Ampel (🟢 unter 90 % vom Soll, 🟡 90–110 %, 🔴 über 110 %). Ein Vorbehalt erscheint, wenn das Mittel auf weniger als 12 Monaten beruht.
 
 ## Bauen und ausliefern
 
@@ -309,9 +236,7 @@ export OBSIDIAN_PLUGIN_DIR="<vault>/.obsidian/plugins/finance-ledger"
 npm run deploy
 ```
 
-Danach in Obsidian: Einstellungen → Community-Plugins → Safe Mode aus → **Finance Ledger**
-aktivieren. Bei Updates erneut `npm run deploy` und das Plugin neu laden (aus- und
-einschalten oder `Cmd+R`).
+Danach in Obsidian: Einstellungen → Community-Plugins → Safe Mode aus → **Finance Ledger** aktivieren. Bei Updates erneut `npm run deploy` und das Plugin neu laden (aus- und einschalten oder `Cmd+R`).
 
 ## Repo-Layout
 

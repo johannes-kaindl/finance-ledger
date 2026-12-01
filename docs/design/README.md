@@ -1,7 +1,6 @@
 # Finance Plugin — Design System
 
-Dieses Verzeichnis ist die **Single-Source-of-Truth** für das Plugin-Design-System.
-Es kombiniert das Kuro Signal Protocol (KSP) mit einem Finance-Ledger-Layer.
+Dieses Verzeichnis ist die **Single-Source-of-Truth** für das Plugin-Design-System. Es kombiniert das Kuro Signal Protocol (KSP) mit einem Finance-Ledger-Layer.
 
 ## Was ist canonical, was ist Reference?
 

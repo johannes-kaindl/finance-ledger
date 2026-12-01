@@ -241,108 +241,55 @@ All notable changes to the Finance Ledger plugin. Format after [Keep a Changelog
 
 ### Changed
 
-- **Settings tab switched to `getSettingDefinitions()`** (`kit-obsidian/settings_walker.ts`,
-  obsidian-kit@0.37.1 vendored). From Obsidian 1.13 on, all fields now appear in the
-  settings search — before, `eslint-plugin-obsidianmd` flagged this as a real capability gap, not
-  just a convention finding. Live preview and color-scheme tiles stay as native
-  `render` hatches (part of the declarative API since 1.13.0, not a deviation). Visible
-  consequence: the sections now show native separator lines between the rows (`docs/images/settings.png`
-  re-recorded).
-- `SettingsAccessor`/`Accessor` (`main.ts`) gain a synchronous `getData()` — Obsidian calls
-  `getSettingDefinitions()` without await; reloading `data.json` on every tab open was only
-  historical anyway (the settings have been in memory since `onload()`).
+- **Settings tab switched to `getSettingDefinitions()`** (`kit-obsidian/settings_walker.ts`, obsidian-kit@0.37.1 vendored). From Obsidian 1.13 on, all fields now appear in the settings search — before, `eslint-plugin-obsidianmd` flagged this as a real capability gap, not just a convention finding. Live preview and color-scheme tiles stay as native `render` hatches (part of the declarative API since 1.13.0, not a deviation). Visible consequence: the sections now show native separator lines between the rows (`docs/images/settings.png` re-recorded).
+- `SettingsAccessor`/`Accessor` (`main.ts`) gain a synchronous `getData()` — Obsidian calls `getSettingDefinitions()` without await; reloading `data.json` on every tab open was only historical anyway (the settings have been in memory since `onload()`).
 
 ## [0.1.1] — 2026-09-03
 
 ### Fixed
 
-- **Settings tab renders everything twice on the second open.** `display()` emptied the
-  container synchronously but renders asynchronously after loading the settings — if Obsidian
-  calls `display()` several times on open, both passes wrote into it (8 sections instead of 4).
-  On the very first open the bug was invisible. Fixed with a render counter; checked against a
-  running Obsidian.
-- **Multi-line hint texts in generated contract notes broke out of their callout.**
-  `note_extra_warning` and `rolle_beschreibung` were put into the template with only one `> `,
-  so everything from the second line on stood as bare text next to the callout. Fixed by
-  switching to the kit version of `wrapCallout` (obsidian-kit 0.27.0), two regression tests.
+- **Settings tab renders everything twice on the second open.** `display()` emptied the container synchronously but renders asynchronously after loading the settings — if Obsidian calls `display()` several times on open, both passes wrote into it (8 sections instead of 4). On the very first open the bug was invisible. Fixed with a render counter; checked against a running Obsidian.
+- **Multi-line hint texts in generated contract notes broke out of their callout.** `note_extra_warning` and `rolle_beschreibung` were put into the template with only one `> `, so everything from the second line on stood as bare text next to the callout. Fixed by switching to the kit version of `wrapCallout` (obsidian-kit 0.27.0), two regression tests.
 
 ### Changed
 
-- **The README is now English-canonical**, the German version sits next to it as `README.de.md`
-  (both with a language switcher). Plus a sixth image showing the settings tab.
-- **Four modules from `obsidian-kit` 0.27.0 vendored** (`callout`, `sha256`, `clipboard`, `hub`)
-  instead of local re-implementations; three older pins updated. No behavior difference apart from the
-  fixes above.
+- **The README is now English-canonical**, the German version sits next to it as `README.de.md` (both with a language switcher). Plus a sixth image showing the settings tab.
+- **Four modules from `obsidian-kit` 0.27.0 vendored** (`callout`, `sha256`, `clipboard`, `hub`) instead of local re-implementations; three older pins updated. No behavior difference apart from the fixes above.
 
 ## [0.1.0] — 2026-08-20
 
-First published release. Bundles the entire pre-release development
-(slices 1–10, F15 design wiring, F1/F2, hub migration and the built-in
-CSV import) into one consolidated first version.
+First published release. Bundles the entire pre-release development (slices 1–10, F15 design wiring, F1/F2, hub migration and the built-in CSV import) into one consolidated first version.
 
 ### Added
 
-- **Finance hub** (`FinanceHubView`) — ONE view with a tab bar instead of five
-  single views; mount-once panels (filter/scroll survive tab switches),
-  panel navigation via a late-bound callback.
-- **Built-in CSV import** — complete TypeScript port of the importer core
-  (CSV parser CAMT52/Visa, categorization, journal/accounts/opening-balances
-  writers), mobile-capable without Node APIs; money arithmetic via decimal.js with
-  commercial rounding; kept byte-identical to the Python reference by a parity check.
-- **Master-data writing** — account and contract notes with marker idempotency
-  and surgical line patching: user fields (`anfangssaldo_eur`, `created`,
-  own sections) survive every import run.
-- **i18n DE/EN** — automatically follows Obsidian's language setting
-  (`getLanguage()`); EN canonical, DE complete.
-- **Sign and color display** (F1) — `formatMoneyAmount` with
-  configurable color schemes via theme variables, settings tab with
-  dropdowns and color swatches.
-- **Account auto-detect in the import modal** — mapping CSV file → account via
-  digit comparison (leading zeros, masked card numbers), format diagnosis
-  with understandable hints instead of a traceback.
-- **Ledger viewer** (`LedgerView`) — filterable and sortable transaction table with
-  click navigation and totals footer; hledger subset parser + account resolver
-  (frontmatter crawl on `ledger_account`).
-- **Balance overview** (`SaldoOverviewView`) with `aggregateAccountSaldos` and
-  as-of-aware balance calculation (`opening_balances.ledger`): "as-of" column
-  and TBC marker for accounts without a recorded opening balance.
-- **Category overview** (`CategoryOverviewView`) with hierarchical
-  `aggregateCategoryTotals` (modes expenses/income/all, share %).
-- **TBC triage** (`TBCTriageView`) + categorizer rule modal with live conflict check
-  and match counter; rule loader/writer (vault notes as source of truth);
-  account suggestions via datalist type-ahead; git auto-commit backup before every
-  write access (lock retry + detached-HEAD detection).
-- **Re-import** — importer CLI subprocess spawn with UI lock, counter reset and
-  configurable `uv` path (auto-detect fallback).
-- **CSV import modal** (`ImportCSVModal`) — multi-file picker, anti-dup preview,
-  account mapping by IBAN suffix.
-- **Finance dashboard** (`FinanceDashboardView`) — five cards (balance, last
-  activity, quick navigation, quick actions, top categories) + ribbon icon.
-- **Filter presets** — filter-state persistence and preset CRUD; deep link
-  `obsidian://finance?mode=…&filter=…` (`applyStoredState`) for external control.
-- **Mobile readiness** — `Platform.isMobile` guards, graceful degrade for
-  desktop-only features, `manifest.json` with `isDesktopOnly: false`.
-- **Design system** — KSP signal palette + finance tokens + light-mode bridge in
-  `styles.css` (`--fl-*`), utility and component classes (`.fl-money`,
-  `.fl-acct-chip`, `.fl-txn-state`, `.fl-card` as well as view structure classes);
-  `docs/design/` as token source of truth, `docs/design.md` as architecture doc.
-- **Tolerant output reading** — the plugin reads extended importer output schemas
-  (tx-type/mandate/life-area notes, detail-page wikilinks) without code changes.
+- **Finance hub** (`FinanceHubView`) — ONE view with a tab bar instead of five single views; mount-once panels (filter/scroll survive tab switches), panel navigation via a late-bound callback.
+- **Built-in CSV import** — complete TypeScript port of the importer core (CSV parser CAMT52/Visa, categorization, journal/accounts/opening-balances writers), mobile-capable without Node APIs; money arithmetic via decimal.js with commercial rounding; kept byte-identical to the Python reference by a parity check.
+- **Master-data writing** — account and contract notes with marker idempotency and surgical line patching: user fields (`anfangssaldo_eur`, `created`, own sections) survive every import run.
+- **i18n DE/EN** — automatically follows Obsidian's language setting (`getLanguage()`); EN canonical, DE complete.
+- **Sign and color display** (F1) — `formatMoneyAmount` with configurable color schemes via theme variables, settings tab with dropdowns and color swatches.
+- **Account auto-detect in the import modal** — mapping CSV file → account via digit comparison (leading zeros, masked card numbers), format diagnosis with understandable hints instead of a traceback.
+- **Ledger viewer** (`LedgerView`) — filterable and sortable transaction table with click navigation and totals footer; hledger subset parser + account resolver (frontmatter crawl on `ledger_account`).
+- **Balance overview** (`SaldoOverviewView`) with `aggregateAccountSaldos` and as-of-aware balance calculation (`opening_balances.ledger`): "as-of" column and TBC marker for accounts without a recorded opening balance.
+- **Category overview** (`CategoryOverviewView`) with hierarchical `aggregateCategoryTotals` (modes expenses/income/all, share %).
+- **TBC triage** (`TBCTriageView`) + categorizer rule modal with live conflict check and match counter; rule loader/writer (vault notes as source of truth); account suggestions via datalist type-ahead; git auto-commit backup before every write access (lock retry + detached-HEAD detection).
+- **Re-import** — importer CLI subprocess spawn with UI lock, counter reset and configurable `uv` path (auto-detect fallback).
+- **CSV import modal** (`ImportCSVModal`) — multi-file picker, anti-dup preview, account mapping by IBAN suffix.
+- **Finance dashboard** (`FinanceDashboardView`) — five cards (balance, last activity, quick navigation, quick actions, top categories) + ribbon icon.
+- **Filter presets** — filter-state persistence and preset CRUD; deep link `obsidian://finance?mode=…&filter=…` (`applyStoredState`) for external control.
+- **Mobile readiness** — `Platform.isMobile` guards, graceful degrade for desktop-only features, `manifest.json` with `isDesktopOnly: false`.
+- **Design system** — KSP signal palette + finance tokens + light-mode bridge in `styles.css` (`--fl-*`), utility and component classes (`.fl-money`, `.fl-acct-chip`, `.fl-txn-state`, `.fl-card` as well as view structure classes); `docs/design/` as token source of truth, `docs/design.md` as architecture doc.
+- **Tolerant output reading** — the plugin reads extended importer output schemas (tx-type/mandate/life-area notes, detail-page wikilinks) without code changes.
 
 ### Changed
 
-- Plugin ID gradually renamed to `finance-ledger` (formerly `26-011-finanzplan`
-  → `finance`); manifest + deploy target. The ID is permanent after community submission.
+- Plugin ID gradually renamed to `finance-ledger` (formerly `26-011-finanzplan` → `finance`); manifest + deploy target. The ID is permanent after community submission.
 - URI query param `action` → `mode` (`action` is reserved by the Obsidian API).
-- Styling fully moved into class-based `styles.css` (no inline styles
-  anymore) — conforms to the Obsidian plugin guideline.
+- Styling fully moved into class-based `styles.css` (no inline styles anymore) — conforms to the Obsidian plugin guideline.
 
 ### Fixed
 
-- Mobile load: top-level `node:` imports converted to dynamic, desktop-guarded imports
-  (prevented plugin load failure on mobile).
+- Mobile load: top-level `node:` imports converted to dynamic, desktop-guarded imports (prevented plugin load failure on mobile).
 - Modal slug pre-check before submit (avoids a late `file already exists` error).
 - TBC filter differentiates by `existing-rule-match` (no pseudo-TBC counterparties).
 - `uv` binary path setting + auto-detect fallback (fixes `ENOENT` in the macOS renderer PATH).
-- Mobile SVG icon hardening (`fill: currentColor` + explicit `display`) against
-  icon placeholders on iOS.
+- Mobile SVG icon hardening (`fill: currentColor` + explicit `display`) against icon placeholders on iOS.
