@@ -4,6 +4,8 @@ All notable changes to the Finance Ledger plugin. Format after [Keep a Changelog
 
 ## [Unreleased]
 
+## [0.12.0] — 2026-12-01
+
 ### Changed
 
 - **The command is now called *Import CSV*** (was *Finance: import CSV*): Obsidian already puts the plugin name in front of it in the command palette. The ribbon icon keeps its name.
