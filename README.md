@@ -190,7 +190,7 @@ palette:
 | `Open category overview` | hierarchical category aggregate |
 | `Open TBC triage` | the open `:tbc:` transactions with one-click assignment |
 | `Rebuild journal from CSVs (built-in)` | rebuilds `journal.ledger` and `accounts.ledger` — no external process |
-| `Finance: import CSV` | multi-file upload with deduplication (desktop only) |
+| `Import CSV` | multi-file upload with deduplication (desktop only) |
 
 The usual loop: rebuild or import the journal → work through **TBC triage** (each assignment
 also writes a categorizer rule, so the same transaction lands by itself next time) → read

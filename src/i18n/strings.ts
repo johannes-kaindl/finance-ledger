@@ -5,6 +5,7 @@ export const EN: Record<string, string> = {
   // chrome (ribbon / commands / hub)
   'ribbon.openHub': 'Open finance hub',
   'action.importCsv': 'Finance: import CSV',
+  'cmd.importCsv': 'Import CSV',
   'cmd.openDashboard': 'Open finance dashboard',
   'cmd.openLedger': 'Open ledger viewer',
   'cmd.openCategory': 'Open category overview',
@@ -273,6 +274,7 @@ export const EN: Record<string, string> = {
 export const DE: Record<string, string> = {
   'ribbon.openHub': 'Finanzübersicht öffnen',
   'action.importCsv': 'Finanzen: CSV importieren',
+  'cmd.importCsv': 'CSV importieren',
   'cmd.openDashboard': 'Finanz-Dashboard öffnen',
   'cmd.openLedger': 'Journalansicht öffnen',
   'cmd.openCategory': 'Kategorieübersicht öffnen',

@@ -24,10 +24,18 @@ function emptyRules(): CategorizerRulesResult {
   return { counterpartyRules: [], paypalRules: [], conflicts: [], incomplete: [] };
 }
 
-function makeApp(createdFile = { name: 'test.md' }) {
+// Seit Welle 39 legt der Writer ueber Kit `createNote` an: der braucht den Index (`getAbstractFileByPath`) und den Adapter (`exists`, `mkdir`).
+// `taken` sind Pfade, die schon auf der Platte liegen.
+function makeApp(createdFile = { name: 'test.md' }, taken: string[] = []) {
+  const folders = new Set<string>();
   return {
     vault: {
       create: vi.fn().mockResolvedValue(createdFile),
+      getAbstractFileByPath: (p: string) => (taken.includes(p) ? { path: p } : null),
+      adapter: {
+        exists: async (p: string) => taken.includes(p) || folders.has(p),
+        mkdir: async (p: string) => { folders.add(p); },
+      },
     },
   };
 }
@@ -90,6 +98,19 @@ describe('createCategorizerRule', () => {
       '55-Categorizer-Rules/edeka.md',
       expect.stringContaining('pattern: edeka'),
     );
+  });
+
+  // Welle 39: ein belegter Dateiname wird nicht nummeriert (der Slug steht auch im Frontmatter) und nicht ueberschrieben, sondern ist ein Fehler.
+  it('rejects a slug whose file already exists on disk, without calling vault.create', async () => {
+    const app = makeApp(undefined, ['55-Categorizer-Rules/edeka.md']);
+    await expect(createCategorizerRule(
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      app as any,
+      '55-Categorizer-Rules',
+      { pattern: 'edeka', patternType: 'substring', ledgerAccount: 'Ausgaben:Lebensmittel', tags: [] },
+      emptyRules(),
+    )).rejects.toThrow(/already exists/);
+    expect(app.vault.create).not.toHaveBeenCalled();
   });
 
   // Burst-A Pflicht: Umlaut slug

@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.108.0"
+      "ref": "0.115.0"
     },
     "code-kit": {
-      "ref": "0.88.0"
+      "ref": "0.96.0"
     }
   },
   "targets": [
@@ -15,7 +15,8 @@
       "modules": [
         "callout",
         "frontmatter",
-        "frontmatter-patch"
+        "frontmatter-patch",
+        "filename-sanitizer-source"
       ],
       "rewrite": [
         [
@@ -42,7 +43,9 @@
         "sha256",
         "split-list",
         "string-list",
-        "rel-path"
+        "rel-path",
+        "error-message",
+        "filename-policy"
       ]
     },
     {
@@ -72,7 +75,21 @@
         "folder-suggest",
         "help-setting",
         "prompt-text",
-        "setting-body-host"
+        "setting-body-host",
+        "create-note",
+        "path-reservation",
+        "safe-file-name",
+        "plugin-api"
+      ],
+      "rewrite": [
+        [
+          "../vendor/code-kit/pure/",
+          "../kit/"
+        ],
+        [
+          "../pure/",
+          "../kit/"
+        ]
       ]
     }
   ]

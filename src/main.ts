@@ -125,7 +125,8 @@ export default class FinancePlugin extends Plugin {
 
     this.addCommand({
       id: 'finance-import-csv',
-      name: t('action.importCsv'),
+      // UI-STANDARD §11: Obsidian stellt den Plugin-Namen selbst voran, der Name traegt keinen Praefix (das Ribbon behaelt „Finance: …“).
+      name: t('cmd.importCsv'),
       callback: () => this.openImportCSVModal(accessor),
     });
 

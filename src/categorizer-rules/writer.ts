@@ -2,6 +2,10 @@ import type { App, TFile } from 'obsidian';
 import type { CategorizerRule, CategorizerRulesResult, ConflictWarning } from './loader';
 import type { VaultPort } from '../core/ports';
 import { snapshotRules } from '../core/snapshot/ruleSnapshot';
+import { createNote } from '../vendor/kit-obsidian/create-note';
+
+/** Kennung fuer den filename-sanitizer (createNote). */
+const PLUGIN_ID = 'finance-ledger';
 
 export interface CreateRuleParams {
   pattern: string;
@@ -177,7 +181,12 @@ export async function createCategorizerRule(
   }
 
   const content = buildFrontmatter(params, slug, priority, new Date());
-  const file = await app.vault.create(`${rulesFolder}/${slug}.md`, content);
+  // Kit `createNote` (Welle 39): reserviert den Pfad gegen ein gleichzeitiges Anlegen (Obsidians `vault.create` ueberschreibt sonst still) und
+  // legt den Ordner an. `ifExists: "reject"`: der Slug steht auch im Frontmatter, ein nummerierter Dateiname liefe auseinander; ein belegter Name
+  // ist wie bisher ein Fehler (vorher warf `vault.create` „file already exists“).
+  const made = await createNote(app, { folder: rulesFolder, name: slug, content, caller: PLUGIN_ID, ifExists: 'reject' });
+  if (!made.ok) throw new Error(made.message);
+  const file = made.file;
 
   return { file, slug, priority, conflicts };
 }

@@ -192,7 +192,7 @@ Befehlspalette:
 | `Open category overview` | hierarchisches Kategorie-Aggregat |
 | `Open TBC triage` | die offenen `:tbc:`-Buchungen samt Ein-Klick-Zuordnung |
 | `Rebuild journal from CSVs (built-in)` | baut `journal.ledger` und `accounts.ledger` neu — ohne externen Prozess |
-| `Finance: import CSV` | Mehrfach-Upload mit Dedup (nur Desktop) |
+| `CSV importieren` | Mehrfach-Upload mit Dedup (nur Desktop) |
 
 Der übliche Ablauf: Journal aufbauen oder importieren → **TBC-Triage** abarbeiten (jede
 Zuordnung schreibt zugleich eine Categorizer-Regel, damit dieselbe Buchung künftig von

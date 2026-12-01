@@ -1,13 +1,13 @@
 # Changelog
 
-All notable changes to the Finance Ledger plugin. Format after
-[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning after
-[Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+All notable changes to the Finance Ledger plugin. Format after [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning after [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
 ### Changed
 
+- **The command is now called *Import CSV*** (was *Finance: import CSV*): Obsidian already puts the plugin name in front of it in the command palette. The ribbon icon keeps its name.
+- **A new categorizer rule note is created through the shared obsidian-kit `createNote`** (kit pins obsidian-kit 0.115.0, code-kit 0.96.0): two rules created at the same moment can no longer overwrite each other's note, and a missing rules folder is created. A rule whose file name is already taken is still reported as an error instead of being numbered, because the name is also the rule's slug.
 - Kit pins move to obsidian-kit 0.108.0 and code-kit 0.88.0; the vault port, the CSV import and the account/contract config use the Kit `ensureDir` and `asStringArray` instead of their own copies. The CSV import now also creates a missing parent of the transactions folder.
 - **The tab bar stays on one line; tabs that do not fit sit behind a "More tabs" menu.** On a phone the tabs wrapped into several rows; now the active tab is always visible and the rest opens in the native menu (obsidian-kit 0.107.0).
 
