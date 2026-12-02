@@ -365,11 +365,10 @@ const SHOTS: Shot[] = [
      * Eintrag stellt nur den Zustand her und steht im Rezept, damit `--list` den Vertrag
      * vollständig zeigt.
      */
-    async run(cdp) {
+    async run() {
       // Das Einstellungen-Fenster schließt sich, sobald ein anderes den Fokus bekommt —
-      // deshalb hier NICHT öffnen, sondern nur dafür sorgen, dass der Tab etwas zu
-      // zeigen hat. Der Finanzordner steht bereits (main() setzt ihn vor dem ersten Bild).
-      await cdp.send("Page.bringToFront");
+      // deshalb hier NICHT öffnen. Der Finanzordner steht bereits (main() setzt ihn vor
+      // dem ersten Bild).
       return null;
     },
   },

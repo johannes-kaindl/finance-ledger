@@ -18,7 +18,6 @@
         "frontmatter-patch",
         "filename-sanitizer-source",
         "vault-path",
-        "plugin-id",
         "link-target"
       ],
       "rewrite": [
