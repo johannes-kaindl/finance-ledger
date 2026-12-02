@@ -4,6 +4,12 @@ All notable changes to the Finance Ledger plugin. Format after [Keep a Changelog
 
 ## [Unreleased]
 
+### Changed
+
+- **Requires Obsidian 1.15.1 or newer** (was 1.8.7). The settings page is now drawn by Obsidian from the setting definitions only; the old rendering path for earlier versions is gone.
+- **On a narrow tab bar (under 400 px, a phone) the tabs show their icon only**, so more of the five tabs stay on the bar; each tab keeps its name for screen readers and the tooltip.
+- Kit pins move to obsidian-kit 0.116.0 and code-kit 0.97.0.
+
 ## [0.12.0] — 2026-12-01
 
 ### Changed

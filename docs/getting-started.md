@@ -1,6 +1,6 @@
 # Getting started
 
-This walks you from an empty vault to your first balance overview. You need Obsidian 1.8.7 or newer, the plugin installed (see the [README](https://github.com/johannes-kaindl/finance-ledger/blob/main/README.md#install)) and one or more bank CSV exports. The built-in import reads the bank export **Excel (CSV-CAMT V8)** and Visa transaction CSVs.
+This walks you from an empty vault to your first balance overview. You need Obsidian 1.15.1 or newer, the plugin installed (see the [README](https://github.com/johannes-kaindl/finance-ledger/blob/main/README.md#install)) and one or more bank CSV exports. The built-in import reads the bank export **Excel (CSV-CAMT V8)** and Visa transaction CSVs.
 
 ## 1. Enable the plugin and choose the finance folder
 

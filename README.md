@@ -76,7 +76,7 @@ Bootstrap workflow: you put the current bank balance and today's date into the a
 
 ## Requirements
 
-- **Obsidian 1.8.7 or newer**, desktop and mobile (`isDesktopOnly: false`).
+- **Obsidian 1.15.1 or newer**, desktop and mobile (`isDesktopOnly: false`).
 - An **hledger journal in the vault** — `journal.ledger`, `accounts.ledger` and optionally `opening_balances.ledger`. Without a journal the views show nothing.
 - For the **built-in** journal rebuild from CSVs: a `konten.yaml` in the vault. No Python, no `uv` — this path works on mobile as well.
 - Optional `vertraege.yaml` (contract notes) and `sparziele.yaml` (savings goals) next to `konten.yaml`. The Python importer is not needed.

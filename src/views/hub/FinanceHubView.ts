@@ -33,6 +33,7 @@ export class FinanceHubView extends ItemView {
     this.ctrl = buildHubInto<FinanceTabId>(root, this.panels, this.navState, {
       rootClasses: ['finance-plugin'],
       overflow: 'menu',
+      iconOnlyBelow: 400,
       lang: getLang(),
     });
   }

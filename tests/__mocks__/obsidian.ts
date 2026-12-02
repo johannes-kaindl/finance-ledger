@@ -275,5 +275,6 @@ export class PluginSettingTab {
     this.plugin = plugin;
   }
   display(): void {}
+  update(): void {}
   hide(): void {}
 }

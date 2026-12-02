@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.115.0"
+      "ref": "0.116.0"
     },
     "code-kit": {
-      "ref": "0.96.0"
+      "ref": "0.97.0"
     }
   },
   "targets": [
@@ -16,7 +16,10 @@
         "callout",
         "frontmatter",
         "frontmatter-patch",
-        "filename-sanitizer-source"
+        "filename-sanitizer-source",
+        "vault-path",
+        "plugin-id",
+        "link-target"
       ],
       "rewrite": [
         [
@@ -45,7 +48,10 @@
         "string-list",
         "rel-path",
         "error-message",
-        "filename-policy"
+        "filename-policy",
+        "folder-scope",
+        "is-record",
+        "fold-case"
       ]
     },
     {
@@ -79,7 +85,12 @@
         "create-note",
         "path-reservation",
         "safe-file-name",
-        "plugin-api"
+        "plugin-api",
+        "plugin-settings",
+        "open-note",
+        "resolve-link",
+        "sidebar-view",
+        "device-store"
       ],
       "rewrite": [
         [

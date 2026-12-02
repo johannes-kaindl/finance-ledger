@@ -637,7 +637,7 @@ body {
 }
 
 /* Hub view — tab bar + mount-once panels (UI-STANDARD §4).
-   Uebernommen aus obsidian-kit@0.27.0, src/obsidian/hub.ts (HUB_CSS) — die Klassen
+   Uebernommen aus obsidian-kit@0.116.0, src/obsidian/hub.ts (HUB_CSS) — die Klassen
    heissen seither .okit-hub-*, nicht mehr .fl-hub-*. Beim Re-Vendoring mitziehen. */
 /* Hub-Tab-Leiste (obsidian-kit: buildHubInto). Die vier nummerierten Zutaten gehören
    zusammen — jede einzeln ist wirkungslos, s. Modulkopf von src/obsidian/hub.ts. */
@@ -674,6 +674,9 @@ body {
   white-space: nowrap;
 }
 .okit-hub-tab-icon { display: inline-flex; flex: 0 0 auto; }
+/* Option iconOnlyBelow (seit Welle 40): unter der Breite zeigt jeder Tab nur das Icon; das Label-Element ist weg, der Name steht im aria-label am Tab. */
+.okit-hub-tabs.is-icon-only .okit-hub-tab-label { display: none; }
+.okit-hub-tabs.is-icon-only .okit-hub-tab { min-width: calc(var(--size-4-10) + var(--size-4-1)); padding-inline: var(--size-4-2); }   /* 44 px Tippfläche */
 .okit-hub-tab:hover { color: var(--text-normal); background: var(--background-modifier-hover); }
 .okit-hub-tab.is-active { color: var(--text-normal); border-bottom-color: var(--interactive-accent); }
 /* Menü-Modus (Option overflow "menu", seit 0.107.0): die Leiste bleibt einzeilig, was nicht passt, liegt hinter dem Knopf.

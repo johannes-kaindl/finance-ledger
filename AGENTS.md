@@ -8,7 +8,7 @@ Conventions for AI agents (Claude Code, Codex, …) working on this repository.
 
 Obsidian-Plugin (TypeScript, esbuild), das die Outputs des Schwester-Tools [`26-011-finanzplan-importer`](https://git.jkaindl.de/jkaindl/26-011-finanzplan-importer) im Vault rendert und zurückschreibt: hledger-Journal als filterbare Tabelle, Saldo-/Kategorie-Übersichten, TBC-Triage mit Categorizer-Rules-Verwaltung (Vault-Notes als Source-of-Truth), Dashboard, CSV-Import — wahlweise eingebaut (mobile-fähiger TS-Kern, kein Subprozess).
 
-**Plugin-ID:** `finance-ledger` · **Lizenz:** AGPL-3.0-or-later · **minAppVersion:** 1.8.7
+**Plugin-ID:** `finance-ledger` · **Lizenz:** AGPL-3.0-or-later · **minAppVersion:** 1.15.1
 
 ## Architecture principles
 

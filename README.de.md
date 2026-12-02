@@ -76,7 +76,7 @@ Bootstrap-Ablauf: Du trägst den aktuellen Bank-Saldo und das heutige Datum ins 
 
 ## Voraussetzungen
 
-- **Obsidian 1.8.7 oder neuer**, Desktop und Mobile (`isDesktopOnly: false`).
+- **Obsidian 1.15.1 oder neuer**, Desktop und Mobile (`isDesktopOnly: false`).
 - Ein **hledger-Journal im Vault** — `journal.ledger`, `accounts.ledger` und optional `opening_balances.ledger`. Ohne Journal zeigen die Ansichten nichts an.
 - Für den **eingebauten** Journal-Aufbau aus CSVs: eine `konten.yaml` im Vault. Kein Python, kein `uv` — dieser Weg läuft auch mobil.
 - Optional `vertraege.yaml` (Vertrags-Notizen) und `sparziele.yaml` (Sparziele) neben der `konten.yaml`. Der Python-Importer wird nicht gebraucht.

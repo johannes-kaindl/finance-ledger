@@ -11,11 +11,7 @@ import type { FinancePathSettings } from '../state/financePaths';
 import { formatMoneyAmount, type ColorScheme } from '../views/helpers';
 import { t } from '../i18n/strings';
 import { githubHelpUrls, helpSettingDefinition } from '../vendor/kit-obsidian/help-setting';
-import {
-  renderSettingDefinitions,
-  settingBodyHost,
-  type SettingControlHost,
-} from '../vendor/kit-obsidian/settings_walker';
+import { settingBodyHost, type SettingControlHost } from '../vendor/kit-obsidian/settings_walker';
 
 export type SettingsAccessor = {
   /** Synchron, weil `getSettingDefinitions()` synchron sein muss (Obsidian ≥1.13
@@ -51,23 +47,17 @@ const ADVANCED_PATH_FIELDS: ReadonlyArray<{ key: keyof FinancePathSettings; name
 ];
 
 /**
- * Settings-Tab auf `getSettingDefinitions()` (Kit-Walker `settings_walker.ts`,
- * obsidian-kit@0.37.1) — ab Obsidian 1.13 erscheinen die Felder damit in der
- * Settings-Suche; darunter zeichnet `display()` dieselbe Struktur mit der
- * klassischen `Setting`-API nach (Fallback-Pfad des Walkers). EINE Wahrheit
- * (`getSettingDefinitions()`), kein zweiter Baum, der auseinanderlaufen kann.
+ * Settings-Tab auf `getSettingDefinitions()`: der Host zeichnet die Seite aus den Definitionen (Floor 1.15.1), die Felder erscheinen damit in der
+ * Settings-Suche. Ein `display()` daneben gibt es nicht (`obsidianmd/settings-tab/no-deprecated-display`).
  *
- * Live-Vorschau und Farbschema-Kacheln bleiben `render`-Hatches — das ist ein
- * natives Feld von `SettingDefinitionItem` seit Obsidian 1.13.0
- * (`SettingDefinitionRender.render`), keine UI-STANDARD-Abweichung: beide
- * Renderpfade (nativ wie Walker-Fallback) rufen dieselbe Hatch-Funktion auf.
+ * Live-Vorschau und Farbschema-Kacheln sind `render`-Hatches, ein natives Feld von `SettingDefinitionItem` (`SettingDefinitionRender.render`),
+ * keine UI-STANDARD-Abweichung.
  */
 export class FinanceSettingTab extends PluginSettingTab implements SettingControlHost {
   private readonly accessor: SettingsAccessor;
   private readonly refreshHub: () => void;
   private previewEl: HTMLElement | null = null;
   private readonly tileEls = new Map<ColorScheme, HTMLElement>();
-  private cleanupPrevious: () => void = () => {};
 
   constructor(app: App, plugin: Plugin, accessor: SettingsAccessor, refreshHub: () => void) {
     super(app, plugin);
@@ -75,21 +65,12 @@ export class FinanceSettingTab extends PluginSettingTab implements SettingContro
     this.refreshHub = refreshHub;
   }
 
-  // ── Imperativer Fallback (Obsidian < 1.13) ───────────────────────────────
-  display(): void {
-    const { containerEl } = this;
-    this.cleanupPrevious();
-    containerEl.empty();
-    this.cleanupPrevious = renderSettingDefinitions(containerEl, this.getSettingDefinitions(), this, this.app);
-  }
-
   // ── Die eine Wahrheit ────────────────────────────────────────────────────
   // Der Generic-Parameter bindet jeden `key` an ein echtes Feld von `PluginData`:
   // ein Tippfehler bricht den Build, statt zur Laufzeit stumm ins Leere zu greifen.
   getSettingDefinitions(): SettingDefinitionItem<keyof PluginData>[] {
     return [
-      // §8 Hilfe-Zeile: erstes Element, vor jeder Überschrift; der Walker-Fallback zeichnet sie
-      // auch für Obsidian < 1.13 (kein zweiter Aufruf in display()).
+      // §8 Hilfe-Zeile: erstes Element, vor jeder Überschrift.
       helpSettingDefinition({
         ...githubHelpUrls('finance-ledger'),
         texts: {
