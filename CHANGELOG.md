@@ -15,6 +15,7 @@ All notable changes to the Finance Ledger plugin. Format after [Keep a Changelog
 
 ### Fixed
 
+- The description and preview under "Amount display" in the settings sit inside the card with the same padding as the other rows instead of touching its edge.
 - Category and payee notes are found when the file system reports their folder name with decomposed umlauts (as macOS and iOS can).
 
 ### Removed

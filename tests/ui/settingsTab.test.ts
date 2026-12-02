@@ -42,6 +42,18 @@ describe('FinanceSettingTab', () => {
     expect(zaehleUeberschriften(el as never)).toBe(4);
   });
 
+  it('die Beschreibung der Betragsanzeige samt Vorschau behält den Innenabstand einer Einstellungszeile', () => {
+    const { el } = zeichne(fakeAccessor({ financeRoot: 'Finance' }));
+    const klassen: string[] = [];
+    const lauf = (knoten: { cls?: string; children?: unknown[] }): void => {
+      if (knoten.cls?.includes('fl-settings-block')) klassen.push(knoten.cls);
+      for (const k of (knoten.children ?? []) as { cls?: string; children?: unknown[] }[]) lauf(k);
+    };
+    lauf(el as unknown as { cls?: string; children?: unknown[] });
+    expect(klassen).toHaveLength(1);
+    expect(klassen[0].split(' ')).toContain('setting-item');
+  });
+
   it('hat kein eigenes display(): der Host zeichnet aus den Definitionen', () => {
     expect(Object.prototype.hasOwnProperty.call(FinanceSettingTab.prototype, 'display')).toBe(false);
   });

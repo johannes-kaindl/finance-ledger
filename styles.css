@@ -126,8 +126,11 @@ body {
 .fl-money .fl-sym  { color: var(--text-faint); margin-right: 2px; }
 
 /* ── F1: Darstellungs-Settings (Swatch-Kacheln + Live-Vorschau) ───────────── */
+.setting-item.fl-settings-block {
+  display: block;
+}
 .fl-display-preview {
-  margin: 0.5em 0 1em;
+  margin: 0.5em 0 0;
   padding: 0.5em 0.75em;
   border: 1px solid var(--background-modifier-border);
   border-radius: var(--radius-m);
