@@ -16,6 +16,7 @@ import { loadKontenplan } from './kontenplan';
 import { KEIN_KONTENPLAN, type Kontenplan } from '../core/accounts/kontoTyp';
 import { localYearMonth } from '../vendor/kit/local-stamp';
 import { confirmRebuild } from '../ui/confirmOverwrite';
+import { openNote } from '../vendor/kit-obsidian/open-note';
 
 // labelKey statt Klartext — Übersetzung erfolgt lazy am Render-Ort (t()), da
 // dieses Modul-Level-Array vor registerI18n()/setLang() (im onload) importiert wird.
@@ -225,8 +226,12 @@ export class DashboardPanel implements FinancePanel {
     for (const base of DASHBOARD_BASES) {
       const btn = btnGrid.createEl('button', { text: t(base.labelKey), cls: 'fl-btn-compact' });
       btn.dataset.basesPath = `${basesFolder}/${base.name}`;
-      btn.onclick = () => {
-        void this.app.workspace.openLinkText(`${basesFolder}/${base.name}`, '', false);
+      btn.onclick = (e) => {
+        // Eine fehlende Base legt `openNote` nicht an (anders als vorher `openLinkText`); der Nutzer erfährt, welche Datei fehlt.
+        const path = `${basesFolder}/${base.name}`;
+        void openNote(this.app, path, { event: e }).then((r) => {
+          if (!r.ok) new Notice(t('notice.noteNotOpened', path));
+        });
       };
     }
   }

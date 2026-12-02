@@ -1,5 +1,6 @@
 import type { App } from 'obsidian';
 import type { SlugMaps } from './helpers';
+import { isInFolder } from '../vendor/kit/folder-scope';
 
 /** Reads a string-valued frontmatter key, narrowing the untyped cache safely. */
 function frontmatterString(frontmatter: unknown, key: string): string | undefined {
@@ -17,14 +18,14 @@ export async function loadSlugMaps(
 
   const allFiles = app.vault.getMarkdownFiles();
   for (const file of allFiles) {
-    if (file.path.startsWith(folders.kategorienFolder + '/')) {
+    if (isInFolder(file.path, folders.kategorienFolder)) {
       const fm = app.metadataCache.getFileCache(file)?.frontmatter;
       const slug = frontmatterString(fm, 'kategorie_slug');
       const prefix = frontmatterString(fm, 'kategorie_prefix');
       if (slug !== undefined && prefix !== undefined) {
         kategorieToPrefix.set(slug, prefix);
       }
-    } else if (file.path.startsWith(folders.empfaengerFolder + '/')) {
+    } else if (isInFolder(file.path, folders.empfaengerFolder)) {
       const fm = app.metadataCache.getFileCache(file)?.frontmatter;
       const slug = frontmatterString(fm, 'empfaenger_slug');
       const account = frontmatterString(fm, 'ledger_account');

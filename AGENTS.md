@@ -14,7 +14,7 @@ Obsidian-Plugin (TypeScript, esbuild), das die Outputs des Schwester-Tools [`26-
 
 ### Obsidian-import-freie Module
 
-`src/views/helpers.ts`, `src/state/`, `src/aggregator/` und `src/core/` enthalten Business-Logik **ohne obsidian-Import** (vitest läuft in Node; `extends ItemView` würde den Module-Load brechen). Views/Modals importieren daraus und rufen die Obsidian-API selbst auf. **Neue Logik immer zuerst in ein obsidian-freies Modul.** Für Persistenz das StorageAdapter-Pattern aus `state/filterState.ts` nutzen.
+`src/views/helpers.ts`, `src/state/`, `src/aggregator/` und `src/core/` enthalten Business-Logik **ohne obsidian-Import** (vitest läuft in Node; `extends ItemView` würde den Module-Load brechen). Views/Modals importieren daraus und rufen die Obsidian-API selbst auf. **Neue Logik immer zuerst in ein obsidian-freies Modul.** Gerätelokaler Zustand läuft über `createDeviceStore` aus dem Kit, Muster in `state/filterState.ts` (nur Typimport von obsidian).
 
 ### Vault-Pfade zentral (Single-Source-of-Truth)
 

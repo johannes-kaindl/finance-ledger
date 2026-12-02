@@ -13,6 +13,7 @@ import { t } from '../i18n/strings';
 import { renderNotConfigured, renderNoJournal } from './emptyState';
 import { writeClipboard } from '../vendor/kit/clipboard';
 import { confirmRebuild } from '../ui/confirmOverwrite';
+import { openNote } from '../vendor/kit-obsidian/open-note';
 
 export type DataAccessor = {
   loadData: () => Promise<PluginData>;
@@ -129,10 +130,10 @@ export class TBCPanel implements FinancePanel {
     this.counterEl.setText(t('tbc.counter', count));
   }
 
-  private openCounterpartyNote(counterparty: string): void {
+  private openCounterpartyNote(counterparty: string, event?: MouseEvent): void {
     const file = resolveCounterpartyNote(counterparty, this.getPaths().rulesFolder, this.app);
     if (file) {
-      void this.app.workspace.openLinkText(file.path, '', false);
+      void openNote(this.app, file, { event });
     } else {
       new Notice(t('notice.noRuleNoteYet', counterparty));
     }

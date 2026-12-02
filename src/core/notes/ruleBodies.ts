@@ -14,6 +14,7 @@ import { updateAutoNote } from "./autoNote";
 import type { NotePlan } from "./kontoNotes";
 import { empfaengerWikilink, monatsberichtWikilink } from "./wikilinks";
 import { canonicalFromAccount } from "./slug";
+import { baseName } from "../../vendor/kit/rel-path";
 
 export const MAX_SAMPLE_TX = 5;
 
@@ -54,7 +55,7 @@ export function planRuleBodies(
 ): NotePlan[] {
 	const plans: NotePlan[] = [];
 	for (const notiz of notizen) {
-		const name = notiz.path.slice(notiz.path.lastIndexOf("/") + 1);
+		const name = baseName(notiz.path);
 		if (name === `${ctx.folders.rules}.md` || name === "_README – Categorizer-Rules.md") continue;
 		const fm = parseFrontmatter(notiz.text);
 		if (Object.keys(fm.data).length === 0 || fm.data["kategorie"] !== "categorizer-rule") continue;

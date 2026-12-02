@@ -1,4 +1,4 @@
-import { normalizePath, TFolder, type App } from 'obsidian';
+import { normalizePath, type App } from 'obsidian';
 import { normalizeProjektKey, DEFAULT_PROJEKT_KEY } from '../core/config/context';
 import { t } from '../i18n/strings';
 
@@ -47,9 +47,6 @@ export interface ResolvedFinancePaths {
    */
   snapshotsFolder: string;
 }
-
-/** Vault-relative path of the author's original folder — used for auto-detect migration. */
-export const LEGACY_DEFAULT_ROOT = '20_Projekte/02-Aktiv/26-011 Finanzplan erstellen';
 
 /** Shown in views when no finance root is configured. */
 export function notConfiguredMessage(): string {
@@ -101,20 +98,6 @@ export function resolveFinancePaths(s: FinancePathSettings): ResolvedFinancePath
     sparzieleFile: join(root, s.sparzieleFile),
     projektKey: normalizeProjektKey(s.projektKey),
   };
-}
-
-/**
- * One-time auto-detect: if no root configured but the author's legacy folder
- * exists in this vault, adopt it. Mutates `settings`; returns true if changed.
- */
-export function migrateFinanceRoot(app: App, settings: FinancePathSettings): boolean {
-  if (settings.financeRoot.trim() !== '') return false;
-  const f = app.vault.getAbstractFileByPath(LEGACY_DEFAULT_ROOT);
-  if (f instanceof TFolder) {
-    settings.financeRoot = LEGACY_DEFAULT_ROOT;
-    return true;
-  }
-  return false;
 }
 
 /**

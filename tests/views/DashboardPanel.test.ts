@@ -4,7 +4,7 @@ import {
   DASHBOARD_BASES,
   DASHBOARD_QUICK_ACTIONS,
 } from '../../src/views/DashboardPanel';
-import { makeFakeEl, Platform, TFolder } from '../__mocks__/obsidian';
+import { makeFakeEl, Notice, Platform, TFile, TFolder } from '../__mocks__/obsidian';
 import { t } from '../../src/i18n/strings';
 
 const FAKE_LEDGER_CURRENT_MONTH = `\
@@ -143,16 +143,38 @@ describe('DashboardPanel', () => {
     }
   });
 
-  it('Bases-Button-Click öffnet via workspace.openLinkText mit Bases-Pfad', async () => {
-    const app = makeFakeApp();
+  /** Ein App-Fake, in dem nur die genannten Pfade Dateien sind; alles andere ist der Bases-Ordner. */
+  function mitBases(dateien: string[]) {
+    const openFile = vi.fn(async () => undefined);
+    const app = makeFakeApp() as ReturnType<typeof makeFakeApp> & { metadataCache: unknown };
+    app.vault.getAbstractFileByPath = vi.fn((path: string) => {
+      if (dateien.includes(path)) { const f = new TFile(); f.path = path; return f; }
+      return path === 'R/05-Bases' ? new TFolder() : null;
+    });
+    app.metadataCache = { getFirstLinkpathDest: () => null };
+    Object.assign(app.workspace, { getLeaf: vi.fn(() => ({ openFile })) });
+    return { app, openFile };
+  }
+
+  it('Bases-Button-Click öffnet die Base-Datei', async () => {
+    const base = DASHBOARD_BASES.find(b => t(b.labelKey) === 'Accounts')!;
+    const { app, openFile } = mitBases([`R/05-Bases/${base.name}`]);
     const { el } = await render(app, makeFakeAccessor());
     const btn = findButtonsByText(el, ['Accounts']).get('Accounts')!;
     (btn.onclick as () => void)();
-    expect(app.workspace.openLinkText).toHaveBeenCalledWith(
-      'R/05-Bases/finanzen-konten',
-      '',
-      false,
-    );
+    await new Promise((r) => setTimeout(r, 0));
+    expect(openFile).toHaveBeenCalledWith(expect.objectContaining({ path: `R/05-Bases/${base.name}` }), expect.anything());
+  });
+
+  it('eine fehlende Base legt nichts an, sondern meldet die Datei', async () => {
+    const { app, openFile } = mitBases([]);
+    const { el } = await render(app, makeFakeAccessor());
+    Notice.mockClear();
+    const btn = findButtonsByText(el, ['Accounts']).get('Accounts')!;
+    (btn.onclick as () => void)();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(openFile).not.toHaveBeenCalled();
+    expect(Notice).toHaveBeenCalledWith(expect.stringContaining('R/05-Bases/'));
   });
 
   it('Quick-Actions enthält nur noch 2 Action-Buttons (Import CSV + Re-Import)', async () => {

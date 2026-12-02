@@ -10,23 +10,23 @@ import { buildImporterEnv } from '../../src/state/financePaths';
  */
 describe('buildImporterEnv', () => {
   it('setzt FINANCE_VAULT auf den absoluten Projektordner', () => {
-    const env = buildImporterEnv('/Users/x/Vault', '20_Projekte/Finanzen');
-    expect(env.FINANCE_VAULT).toBe('/Users/x/Vault/20_Projekte/Finanzen');
+    const env = buildImporterEnv('/Users/x/Vault', 'Projekte/Finanzen');
+    expect(env.FINANCE_VAULT).toBe('/Users/x/Vault/Projekte/Finanzen');
   });
 
   it('setzt FINANCE_VAULT_PREFIX auf den vault-relativen Pfad (für Wikilinks)', () => {
-    const env = buildImporterEnv('/Users/x/Vault', '20_Projekte/Finanzen');
-    expect(env.FINANCE_VAULT_PREFIX).toBe('20_Projekte/Finanzen');
+    const env = buildImporterEnv('/Users/x/Vault', 'Projekte/Finanzen');
+    expect(env.FINANCE_VAULT_PREFIX).toBe('Projekte/Finanzen');
   });
 
   it('verträgt einen Basispfad mit Schrägstrich am Ende', () => {
-    const env = buildImporterEnv('/Users/x/Vault/', '20_Projekte/Finanzen');
-    expect(env.FINANCE_VAULT).toBe('/Users/x/Vault/20_Projekte/Finanzen');
+    const env = buildImporterEnv('/Users/x/Vault/', 'Projekte/Finanzen');
+    expect(env.FINANCE_VAULT).toBe('/Users/x/Vault/Projekte/Finanzen');
   });
 
   it('verträgt Leerzeichen und Umlaute im Pfad', () => {
-    const env = buildImporterEnv('/Users/x/Mein Vault', '20_Projekte/26-011 Finanzplan erstellen');
-    expect(env.FINANCE_VAULT).toBe('/Users/x/Mein Vault/20_Projekte/26-011 Finanzplan erstellen');
+    const env = buildImporterEnv('/Users/x/Mein Vault', 'Projekte/Finanzplan erstellen');
+    expect(env.FINANCE_VAULT).toBe('/Users/x/Mein Vault/Projekte/Finanzplan erstellen');
   });
 
   it('liefert nichts, solange kein Finance-Ordner konfiguriert ist', () => {
@@ -34,6 +34,6 @@ describe('buildImporterEnv', () => {
   });
 
   it('liefert nichts ohne Basispfad — lieber der bisherige Zustand als ein falsches Ziel', () => {
-    expect(buildImporterEnv('', '20_Projekte/Finanzen')).toEqual({});
+    expect(buildImporterEnv('', 'Projekte/Finanzen')).toEqual({});
   });
 });

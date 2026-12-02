@@ -85,3 +85,19 @@ describe('loadSlugMaps', () => {
     expect(maps.empfaengerToAccount.get('rewe')).toBe('Ausgaben:Lebensmittel:REWE');
   });
 });
+
+describe('loadSlugMaps — Ordnergrenze (code-kit isInFolder)', () => {
+  it('findet Notizen im Ordner, nicht in einem Nachbarn mit gleichem Anfang', async () => {
+    const maps = await loadSlugMaps(makeApp([
+      ['45-Kategorien-alt/b.md', { kategorie_slug: 'b', kategorie_prefix: 'Ausgaben:B' }],
+    ]), FOLDERS);
+    expect(maps.kategorieToPrefix.size).toBe(0);
+  });
+
+  it('findet eine Notiz, deren Pfad die Platte in zerlegter Form (NFD) nennt', async () => {
+    const maps = await loadSlugMaps(makeApp([
+      ['60-Empfänger/x.md'.normalize('NFD'), { empfaenger_slug: 'x', ledger_account: 'Ausgaben:X' }],
+    ]), FOLDERS);
+    expect(maps.empfaengerToAccount.get('x')).toBe('Ausgaben:X');
+  });
+});

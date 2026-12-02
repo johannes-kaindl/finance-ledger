@@ -1,22 +1,15 @@
 import type { App } from 'obsidian';
 import type { FilterState } from '../views/helpers';
-
-export interface StorageAdapter {
-  getItem(key: string): string | null;
-  setItem(key: string, value: string): void;
-  removeItem(key: string): void;
-}
+import { createDeviceStore, type DeviceStorageApp, type DeviceValue } from '../vendor/kit-obsidian/device-store';
+import { isRecord } from '../vendor/kit/is-record';
 
 export interface PresetEntry {
   name: string;
   state: FilterState;
 }
 
-const KEY_STATE = 'finance:filterState';
-const KEY_PRESETS = 'finance:filterPresets';
-
-const LEGACY_KEY_STATE = '26-011-finanzplan:filterState';
-const LEGACY_KEY_PRESETS = '26-011-finanzplan:filterPresets';
+/** Schlüssel `finance:filterState` und `finance:filterPresets` (Trenner `:`): unter genau diesen Namen liegen die Werte auf den Geräten. */
+const STORE_ID = 'finance';
 
 const DEFAULT_STATE: FilterState = {
   dateFrom: '',
@@ -26,117 +19,86 @@ const DEFAULT_STATE: FilterState = {
   tags: '',
 };
 
-let appRef: App | null = null;
-
-/** Wire the plugin's App so persistence uses vault-scoped App#*LocalStorage. */
-export function setStorageApp(app: App): void {
-  appRef = app;
-}
-
-function appStorage(app: App): StorageAdapter {
-  return {
-    getItem: (key) => {
-      const v: unknown = app.loadLocalStorage(key);
-      return typeof v === 'string' ? v : null;
-    },
-    setItem: (key, value) => { app.saveLocalStorage(key, value); },
-    removeItem: (key) => { app.saveLocalStorage(key, null); },
-  };
-}
-
-const NOOP_STORAGE: StorageAdapter = {
-  getItem: () => null,
-  setItem: () => { /* no-op until setStorageApp() */ },
-  removeItem: () => { /* no-op */ },
-};
-
-function getStorage(): StorageAdapter {
-  return appRef ? appStorage(appRef) : NOOP_STORAGE;
-}
-
-export function migrateLegacyKeys(storage: StorageAdapter = getStorage()): void {
-  const legacyState = storage.getItem(LEGACY_KEY_STATE);
-  if (legacyState !== null && storage.getItem(KEY_STATE) === null) {
-    storage.setItem(KEY_STATE, legacyState);
-  }
-  if (legacyState !== null) storage.removeItem(LEGACY_KEY_STATE);
-
-  const legacyPresets = storage.getItem(LEGACY_KEY_PRESETS);
-  if (legacyPresets !== null && storage.getItem(KEY_PRESETS) === null) {
-    storage.setItem(KEY_PRESETS, legacyPresets);
-  }
-  if (legacyPresets !== null) storage.removeItem(LEGACY_KEY_PRESETS);
-}
-
-/**
- * One-time migration vom früheren raw-localStorage-Backend auf App#*LocalStorage
- * (vault-scoped). Liest über `window.localStorage` (Member-Zugriff, NICHT der
- * restricted `localStorage`-Global) — so gehen bestehende finance:* / Legacy-
- * Presets nicht verloren. Auf Mobile/ohne window ein No-op.
- */
-export function migrateRawLocalStorageToApp(storage: StorageAdapter = getStorage()): void {
-  if (typeof window === 'undefined' || !window.localStorage) return;
-  const raw = window.localStorage;
-  const move = (newKey: string, legacyKey: string): void => {
-    if (storage.getItem(newKey) === null) {
-      const val = raw.getItem(newKey) ?? raw.getItem(legacyKey);
-      if (val !== null) storage.setItem(newKey, val);
-    }
-    raw.removeItem(newKey);
-    raw.removeItem(legacyKey);
-  };
-  move(KEY_STATE, LEGACY_KEY_STATE);
-  move(KEY_PRESETS, LEGACY_KEY_PRESETS);
-}
-
-export function loadState(storage: StorageAdapter = getStorage()): FilterState {
-  const raw = storage.getItem(KEY_STATE);
-  if (!raw) return { ...DEFAULT_STATE };
+/** Die Werte liegen als JSON-Text im Gerätespeicher; was sich nicht lesen lässt, gilt als ungültig. */
+function parseJson(raw: unknown): unknown {
+  if (typeof raw !== 'string') return undefined;
   try {
-    const parsed: unknown = JSON.parse(raw);
-    if (typeof parsed === 'object' && parsed !== null) {
-      return { ...DEFAULT_STATE, ...(parsed as Record<string, unknown>) };
-    }
-    return { ...DEFAULT_STATE };
+    return JSON.parse(raw) as unknown;
   } catch {
-    return { ...DEFAULT_STATE };
+    return undefined;
   }
-}
-
-export function saveState(state: FilterState, storage: StorageAdapter = getStorage()): void {
-  storage.setItem(KEY_STATE, JSON.stringify(state));
 }
 
 function isPresetEntry(value: unknown): value is PresetEntry {
-  if (typeof value !== 'object' || value === null) return false;
-  const entry = value as Record<string, unknown>;
-  return typeof entry.name === 'string' && typeof entry.state === 'object' && entry.state !== null;
+  return isRecord(value) && typeof value.name === 'string' && typeof value.state === 'object' && value.state !== null;
 }
 
-export function loadPresets(storage: StorageAdapter = getStorage()): PresetEntry[] {
-  const raw = storage.getItem(KEY_PRESETS);
-  if (!raw) return [];
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter(isPresetEntry);
-  } catch {
-    return [];
-  }
+interface FilterValues {
+  state: DeviceValue<FilterState>;
+  presets: DeviceValue<PresetEntry[]>;
 }
 
-export function savePreset(name: string, state: FilterState, storage: StorageAdapter = getStorage()): void {
-  const presets = loadPresets(storage);
+/** Gerätelokaler Speicher (obsidian-kit `device-store`): Lesen und Schreiben fangen Würfe, ein ungültiger Wert gilt als Vorgabe und wird gemeldet. */
+function filterValues(app: DeviceStorageApp): FilterValues {
+  const store = createDeviceStore(app, STORE_ID, {
+    separator: ':',
+    onFinding: (finding) => console.warn(`finance-ledger: ${finding.message}`),
+  });
+  return {
+    state: store.value<FilterState>('filterState', {
+      fallback: () => ({ ...DEFAULT_STATE }),
+      parse: (raw) => {
+        const parsed = parseJson(raw);
+        return isRecord(parsed) ? { ...DEFAULT_STATE, ...parsed } : undefined;
+      },
+      store: (state) => JSON.stringify(state),
+    }),
+    presets: store.value<PresetEntry[]>('filterPresets', {
+      fallback: () => [],
+      parse: (raw) => {
+        const parsed = parseJson(raw);
+        return Array.isArray(parsed) ? parsed.filter(isPresetEntry) : undefined;
+      },
+      store: (presets) => JSON.stringify(presets),
+    }),
+  };
+}
+
+let current: FilterValues | null = null;
+
+/** Wire the plugin's App so persistence uses vault-scoped App#*LocalStorage. */
+export function setStorageApp(app: App): void {
+  current = filterValues(app);
+}
+
+/** Ohne Angabe die beim Plugin-Start gesetzte App; ohne App gelten die Vorgaben und nichts wird gespeichert. */
+function values(app?: DeviceStorageApp): FilterValues | null {
+  return app ? filterValues(app) : current;
+}
+
+export function loadState(app?: DeviceStorageApp): FilterState {
+  return values(app)?.state.get() ?? { ...DEFAULT_STATE };
+}
+
+export function saveState(state: FilterState, app?: DeviceStorageApp): void {
+  values(app)?.state.set(state);
+}
+
+export function loadPresets(app?: DeviceStorageApp): PresetEntry[] {
+  return values(app)?.presets.get() ?? [];
+}
+
+export function savePreset(name: string, state: FilterState, app?: DeviceStorageApp): void {
+  const presets = loadPresets(app);
   const idx = presets.findIndex(p => p.name === name);
   if (idx >= 0) {
     presets[idx] = { name, state };
   } else {
     presets.push({ name, state });
   }
-  storage.setItem(KEY_PRESETS, JSON.stringify(presets));
+  values(app)?.presets.set(presets);
 }
 
-export function deletePreset(name: string, storage: StorageAdapter = getStorage()): void {
-  const presets = loadPresets(storage).filter(p => p.name !== name);
-  storage.setItem(KEY_PRESETS, JSON.stringify(presets));
+export function deletePreset(name: string, app?: DeviceStorageApp): void {
+  values(app)?.presets.set(loadPresets(app).filter(p => p.name !== name));
 }

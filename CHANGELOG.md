@@ -9,6 +9,17 @@ All notable changes to the Finance Ledger plugin. Format after [Keep a Changelog
 - **Requires Obsidian 1.15.1 or newer** (was 1.8.7). The settings page is now drawn by Obsidian from the setting definitions only; the old rendering path for earlier versions is gone.
 - **On a narrow tab bar (under 400 px, a phone) the tabs show their icon only**, so more of the five tabs stay on the bar; each tab keeps its name for screen readers and the tooltip.
 - Kit pins move to obsidian-kit 0.116.0 and code-kit 0.97.0.
+- **Ctrl/Cmd-click on a note link in the ledger, balances and to-classify views and on a base button of the dashboard opens it in a new tab**; a base file that is missing is reported by name instead of an empty file being created.
+- If Obsidian cannot open the plugin settings from an empty view, a message says where to find them.
+- The ledger filter and its presets are stored through the shared device store: a damaged stored value falls back to the default and is logged to the console instead of being taken over silently.
+
+### Fixed
+
+- Category and payee notes are found when the file system reports their folder name with decomposed umlauts (as macOS and iOS can).
+
+### Removed
+
+- Two one-time migrations from before the first public release (old filter keys, an old default folder). Nothing changes for installations from the community store.
 
 ## [0.12.0] — 2026-12-01
 

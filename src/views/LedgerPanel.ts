@@ -27,6 +27,7 @@ import { notConfiguredMessage, type ResolvedFinancePaths } from '../state/financ
 import type { FinancePanel } from './hub/panelTypes';
 import { t } from '../i18n/strings';
 import { renderNotConfigured, renderNoJournal } from './emptyState';
+import { openNote } from '../vendor/kit-obsidian/open-note';
 
 export class LedgerPanel implements FinancePanel {
   readonly id = 'ledger' as const;
@@ -282,17 +283,17 @@ export class LedgerPanel implements FinancePanel {
       // Counterparty cell — clickable → its categorizer-rule note ("payee page")
       const cpTd = tr.createEl('td', { cls: 'fl-clickable' });
       cpTd.createSpan({ cls: 'fl-link-affordance', text: row.counterparty });
-      cpTd.onclick = () => this.openCounterpartyNote(row.counterparty);
+      cpTd.onclick = (e) => this.openCounterpartyNote(row.counterparty, e);
 
       // Account cell — clickable for navigation (A1.5), wrapped in .fl-acct-chip
       const accountTd = tr.createEl('td', { cls: 'fl-clickable' });
       const chip = accountTd.createSpan({ cls: 'fl-acct-chip fl-link-affordance', text: row.account });
       const type = accountType(row.account, this.plan);
       if (type) chip.setAttribute('data-type', type);
-      accountTd.onclick = () => {
+      accountTd.onclick = (e) => {
         const file = resolveAccountNote(row.account, this.app);
         if (file) {
-          void this.app.workspace.openLinkText(file.path, '', false);
+          void openNote(this.app, file, { event: e });
         } else {
           new Notice(t('notice.noAccountNote', row.account));
         }
@@ -314,10 +315,10 @@ export class LedgerPanel implements FinancePanel {
     sumSpan.addClass(`is-${sumFmt.tone}`);
   }
 
-  private openCounterpartyNote(counterparty: string): void {
+  private openCounterpartyNote(counterparty: string, event?: MouseEvent): void {
     const file = resolveCounterpartyNote(counterparty, this.getPaths().rulesFolder, this.app);
     if (file) {
-      void this.app.workspace.openLinkText(file.path, '', false);
+      void openNote(this.app, file, { event });
     } else {
       new Notice(t('notice.noRuleNoteYet', counterparty));
     }

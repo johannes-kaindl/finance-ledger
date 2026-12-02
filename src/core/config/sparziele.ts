@@ -7,6 +7,7 @@
  */
 
 import { ConfigError } from "../errors";
+import { isRecord } from "../../vendor/kit/is-record";
 
 export interface SparzielSpec {
 	/** Dateiname der Notiz, mit `.md`. */
@@ -86,8 +87,4 @@ export function parseSparzieleConfig(data: unknown): SparzieleConfig {
 
 	if (problems.length > 0) throw new ConfigError(`sparziele.yaml ist fehlerhaft:\n- ${problems.join("\n- ")}`);
 	return { sparziele };
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-	return typeof value === "object" && value !== null && !Array.isArray(value);
 }

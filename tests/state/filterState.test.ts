@@ -1,21 +1,23 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import {
   loadState,
   saveState,
   savePreset,
   loadPresets,
   deletePreset,
-  migrateLegacyKeys,
-  migrateRawLocalStorageToApp,
-  type StorageAdapter,
 } from '../../src/state/filterState';
 import type { FilterState } from '../../src/views/helpers';
 
-class MemoryStorage implements StorageAdapter {
-  private data = new Map<string, string>();
-  getItem(key: string): string | null { return this.data.get(key) ?? null; }
+/** Der Gerätespeicher von Obsidian: `null` löscht, ein falscher Wert (false, 0, "") wird nicht behalten. */
+class MemoryStorage {
+  data = new Map<string, unknown>();
+  loadLocalStorage = (key: string): unknown => this.data.get(key) ?? null;
+  saveLocalStorage = (key: string, value: unknown): void => {
+    if (value === null || value === undefined || value === false || value === 0 || value === '') this.data.delete(key);
+    else this.data.set(key, value);
+  };
+  getItem(key: string): string | null { return (this.data.get(key) as string | undefined) ?? null; }
   setItem(key: string, value: string): void { this.data.set(key, value); }
-  removeItem(key: string): void { this.data.delete(key); }
 }
 
 describe('A2.1 FilterState Persist', () => {
@@ -101,80 +103,33 @@ describe('A2.2 Preset CRUD', () => {
   });
 });
 
-describe('migrateLegacyKeys (Slice-6 Plugin-Umbenennung)', () => {
+describe('Gerätespeicher (obsidian-kit device-store)', () => {
   let store: MemoryStorage;
 
   beforeEach(() => { store = new MemoryStorage(); });
 
-  it('moves legacy filterState to new key and deletes old one', () => {
-    const payload = JSON.stringify({ account: 'Aktiva' });
-    store.setItem('26-011-finanzplan:filterState', payload);
-    migrateLegacyKeys(store);
-    expect(store.getItem('finance:filterState')).toBe(payload);
-    expect(store.getItem('26-011-finanzplan:filterState')).toBeNull();
+  it('legt die Werte unter denselben Schlüsseln wie bisher ab', () => {
+    saveState({ dateFrom: '2025-01-01', dateTo: '', counterparty: '', account: '', tags: '' }, store);
+    savePreset('p', { dateFrom: '', dateTo: '', counterparty: '', account: '', tags: '' }, store);
+    expect([...store.data.keys()].sort()).toEqual(['finance:filterPresets', 'finance:filterState']);
   });
 
-  it('moves legacy filterPresets to new key and deletes old one', () => {
-    const payload = JSON.stringify([{ name: 'p1', state: { dateFrom: '', dateTo: '', counterparty: '', account: 'Aktiva', tags: '' } }]);
-    store.setItem('26-011-finanzplan:filterPresets', payload);
-    migrateLegacyKeys(store);
-    expect(store.getItem('finance:filterPresets')).toBe(payload);
-    expect(store.getItem('26-011-finanzplan:filterPresets')).toBeNull();
+  it('ein ungültiger gespeicherter Wert gilt als Vorgabe und wird gemeldet', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    store.setItem('finance:filterState', '[1,2]');
+    expect(loadState(store).account).toBe('');
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('finance:filterState'));
+    warn.mockRestore();
   });
 
-  it('does not overwrite existing new-key value when legacy key also present', () => {
-    store.setItem('finance:filterState', JSON.stringify({ account: 'NEW' }));
-    store.setItem('26-011-finanzplan:filterState', JSON.stringify({ account: 'OLD' }));
-    migrateLegacyKeys(store);
-    expect(JSON.parse(store.getItem('finance:filterState')!).account).toBe('NEW');
-    expect(store.getItem('26-011-finanzplan:filterState')).toBeNull();
-  });
-
-  it('is idempotent: running twice does nothing on second run', () => {
-    store.setItem('26-011-finanzplan:filterState', JSON.stringify({ account: 'X' }));
-    migrateLegacyKeys(store);
-    migrateLegacyKeys(store);
-    expect(JSON.parse(store.getItem('finance:filterState')!).account).toBe('X');
-  });
-});
-
-describe('migrateRawLocalStorageToApp (raw localStorage -> vault-scoped App backend)', () => {
-  let store: MemoryStorage;
-  const win = window as unknown as { localStorage: MemoryStorage | undefined };
-  let rawBackup: MemoryStorage | undefined;
-
-  beforeEach(() => {
-    store = new MemoryStorage();
-    rawBackup = win.localStorage;
-    win.localStorage = new MemoryStorage();
-  });
-  afterEach(() => { win.localStorage = rawBackup; });
-
-  it('moves raw finance:* values into the app-backed adapter and clears raw', () => {
-    const payload = JSON.stringify({ account: 'Aktiva' });
-    win.localStorage!.setItem('finance:filterState', payload);
-    migrateRawLocalStorageToApp(store);
-    expect(store.getItem('finance:filterState')).toBe(payload);
-    expect(win.localStorage!.getItem('finance:filterState')).toBeNull();
-  });
-
-  it('migrates legacy 26-011-finanzplan:* from raw into app finance:* keys', () => {
-    const payload = JSON.stringify([{ name: 'p1', state: {} }]);
-    win.localStorage!.setItem('26-011-finanzplan:filterPresets', payload);
-    migrateRawLocalStorageToApp(store);
-    expect(store.getItem('finance:filterPresets')).toBe(payload);
-    expect(win.localStorage!.getItem('26-011-finanzplan:filterPresets')).toBeNull();
-  });
-
-  it('does not overwrite an existing app-backed value', () => {
-    store.setItem('finance:filterState', JSON.stringify({ account: 'NEW' }));
-    win.localStorage!.setItem('finance:filterState', JSON.stringify({ account: 'OLD' }));
-    migrateRawLocalStorageToApp(store);
-    expect(JSON.parse(store.getItem('finance:filterState')!).account).toBe('NEW');
-  });
-
-  it('is a no-op when window.localStorage is unavailable', () => {
-    win.localStorage = undefined;
-    expect(() => migrateRawLocalStorageToApp(store)).not.toThrow();
+  it('ein werfender Speicher bricht weder Lesen noch Speichern', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const kaputt = {
+      loadLocalStorage: (): unknown => { throw new Error('quota'); },
+      saveLocalStorage: (): void => { throw new Error('quota'); },
+    };
+    expect(loadPresets(kaputt)).toEqual([]);
+    expect(() => saveState(loadState(kaputt), kaputt)).not.toThrow();
+    warn.mockRestore();
   });
 });

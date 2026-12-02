@@ -112,7 +112,7 @@ describe("ImporterContext", () => {
 	});
 	const ctx = createImporterContext({
 		konten: cfg,
-		notesPrefix: "20_Projekte/Finanzplan",
+		notesPrefix: "Projekte/Finanzplan",
 		clock: fixedClock("2026-08-03"),
 	});
 

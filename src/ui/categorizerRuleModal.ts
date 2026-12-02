@@ -8,6 +8,7 @@ import { loadAccountSuggestions } from '../categorizer-rules/accountSuggestions'
 import type { ResolvedFinancePaths } from '../state/financePaths';
 import { t } from '../i18n/strings';
 import { splitList } from '../vendor/kit/split-list';
+import { openNote } from '../vendor/kit-obsidian/open-note';
 
 export interface RuleModalParams {
   counterparty: string;
@@ -136,8 +137,8 @@ export class CategorizerRuleModal extends Modal {
         setIcon(slugEl.createSpan({ cls: 'fl-inline-icon' }), 'alert-triangle');
         slugEl.createSpan({ text: t('modal.categorizerRule.slugExists', `${effectiveSlug}.md`) });
         const openLink = slugEl.createSpan({ cls: 'fl-link-affordance', text: t('modal.categorizerRule.openExisting') });
-        openLink.onclick = () => {
-          void this.app.workspace.openLinkText(`${this.getPaths().rulesFolder}/${effectiveSlug}.md`, '', false);
+        openLink.onclick = (e) => {
+          void openNote(this.app, `${this.getPaths().rulesFolder}/${effectiveSlug}.md`, { event: e });
           this.close();
         };
       } else {

@@ -1,12 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import {
   resolveFinancePaths,
-  migrateFinanceRoot,
   DEFAULT_PATH_SETTINGS,
-  LEGACY_DEFAULT_ROOT,
   type FinancePathSettings,
 } from '../../src/state/financePaths';
-import { TFolder } from 'obsidian';
 
 const withRoot = (root: string): FinancePathSettings => ({ ...DEFAULT_PATH_SETTINGS, financeRoot: root });
 
@@ -54,37 +51,5 @@ describe('resolveFinancePaths', () => {
   it('respects per-subfolder overrides', () => {
     const p = resolveFinancePaths({ ...DEFAULT_PATH_SETTINGS, financeRoot: 'F', ledgerSubdir: 'led', journalFile: 'j.ledger' });
     expect(p.journal).toBe('F/led/j.ledger');
-  });
-});
-
-function fakeApp(existingFolderPath: string | null) {
-  return {
-    vault: {
-      getAbstractFileByPath: (p: string) => {
-        if (p === existingFolderPath) { const f = new TFolder(); f.path = p; return f; }
-        return null;
-      },
-    },
-  } as unknown as import('obsidian').App;
-}
-
-describe('migrateFinanceRoot', () => {
-  it('sets financeRoot to the legacy folder when present and root is empty', () => {
-    const s = { ...DEFAULT_PATH_SETTINGS };
-    const changed = migrateFinanceRoot(fakeApp(LEGACY_DEFAULT_ROOT), s);
-    expect(changed).toBe(true);
-    expect(s.financeRoot).toBe(LEGACY_DEFAULT_ROOT);
-  });
-
-  it('does nothing when legacy folder is absent', () => {
-    const s = { ...DEFAULT_PATH_SETTINGS };
-    expect(migrateFinanceRoot(fakeApp(null), s)).toBe(false);
-    expect(s.financeRoot).toBe('');
-  });
-
-  it('does not overwrite an already-configured root', () => {
-    const s = { ...DEFAULT_PATH_SETTINGS, financeRoot: 'My/Finance' };
-    expect(migrateFinanceRoot(fakeApp(LEGACY_DEFAULT_ROOT), s)).toBe(false);
-    expect(s.financeRoot).toBe('My/Finance');
   });
 });

@@ -15,6 +15,7 @@
 import { normalizePath, type App } from "obsidian";
 import type { VaultPort } from "../core/ports";
 import { ensureDir } from "../vendor/kit/ensure-dir";
+import { vaultDirname } from "../vendor/kit/vault-path";
 
 export class ObsidianVaultPort implements VaultPort {
 	constructor(private readonly app: App) {}
@@ -73,9 +74,9 @@ export class ObsidianVaultPort implements VaultPort {
 	}
 
 	private async ensureParent(normalizedPath: string): Promise<void> {
-		const cut = normalizedPath.lastIndexOf("/");
-		if (cut > 0) {
-			await this.mkdir(normalizedPath.slice(0, cut));
+		const dir = vaultDirname(normalizedPath);
+		if (dir !== "") {
+			await this.mkdir(dir);
 		}
 	}
 }

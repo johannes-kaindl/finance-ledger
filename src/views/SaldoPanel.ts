@@ -10,6 +10,7 @@ import type { FinancePanel } from './hub/panelTypes';
 import { t } from '../i18n/strings';
 import { renderNotConfigured, renderNoJournal } from './emptyState';
 import { loadKontenplan } from './kontenplan';
+import { openNote } from '../vendor/kit-obsidian/open-note';
 
 export class SaldoPanel implements FinancePanel {
   readonly id = 'saldo' as const;
@@ -91,10 +92,10 @@ export class SaldoPanel implements FinancePanel {
       const accountTd = tr.createEl('td', { cls: 'fl-clickable fl-nowrap' });
       const chip = accountTd.createSpan({ cls: 'fl-acct-chip fl-link-affordance', text: s.account });
       chip.setAttribute('data-type', 'asset');
-      accountTd.onclick = () => {
+      accountTd.onclick = (e) => {
         const file = resolveAccountNote(s.account, this.app);
         if (file) {
-          void this.app.workspace.openLinkText(file.path, '', false);
+          void openNote(this.app, file, { event: e });
         } else {
           new Notice(t('notice.noAccountNote', s.account));
         }

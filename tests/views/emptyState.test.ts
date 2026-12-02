@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { makeFakeEl, type FakeEl } from '../__mocks__/obsidian';
+import { makeFakeEl, Notice, type FakeEl } from '../__mocks__/obsidian';
 import { renderEmptyState, renderNoJournal, renderNotConfigured } from '../../src/views/emptyState';
 import { CategoryPanel } from '../../src/views/CategoryPanel';
 import { LedgerPanel } from '../../src/views/LedgerPanel';
@@ -46,6 +46,14 @@ describe('renderEmptyState', () => {
     const root2 = makeFakeEl('div');
     renderNotConfigured(root2 as unknown as HTMLElement, { setting: { open: () => { throw new Error('x'); } } } as never, 'x');
     expect(() => (buttons(root2)[0].onclick as () => void)()).not.toThrow();
+  });
+
+  it('lassen sich die Einstellungen nicht öffnen, sagt eine Meldung den Weg dorthin', () => {
+    const root = makeFakeEl('div');
+    Notice.mockClear();
+    renderNotConfigured(root as unknown as HTMLElement, {} as never, 'x');
+    (buttons(root)[0].onclick as () => void)();
+    expect(Notice).toHaveBeenCalledWith(t('notice.settingsUnavailable'));
   });
 
   it('kein Journal: der Knopf startet den CSV-Import', () => {

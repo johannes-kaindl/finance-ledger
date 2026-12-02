@@ -131,7 +131,7 @@ function makeModal(opts?: { onImportSuccess?: () => Promise<void> }) {
     isConfigured: true, root: 'R',
     journal: 'R/Ledger/journal.ledger', openingBalances: 'R/Ledger/opening_balances.ledger', accounts: 'R/Ledger/accounts.ledger',
     rulesFolder: 'R/55-Categorizer-Rules', basesFolder: 'R/05-Bases', kategorienFolder: 'R/45-Kategorien', empfaengerFolder: 'R/60-Empfänger',
-    umsatzDir: '20_Projekte/02-Aktiv/26-011 Finanzplan erstellen/Umsätze',
+    umsatzDir: 'Projekte/Finanzplan erstellen/Umsätze',
     kontenFile: 'R/konten.yaml', vertraegeFile: 'R/vertraege.yaml', sparzieleFile: 'R/sparziele.yaml',
     projektKey: 'projektbezug',
     snapshotsFolder: 'R/.fl-snapshots',
@@ -260,7 +260,7 @@ describe('ImportCSVModal — runPreview', () => {
       konto: KontoSpec;
       konten: { konten: KontoSpec[] };
     };
-    expect(arg.umsatzDir).toBe('20_Projekte/02-Aktiv/26-011 Finanzplan erstellen/Umsätze');
+    expect(arg.umsatzDir).toBe('Projekte/Finanzplan erstellen/Umsätze');
     expect(arg.incoming.name).toBe('20260506-0532013000-umsatz-camt52v8.CSV');
     // Der Inhalt reist als Bytes mit — genau das machte die Temp-Kopie überflüssig.
     expect(arg.incoming.bytes.byteLength).toBeGreaterThan(0);
@@ -354,14 +354,14 @@ describe('ImportCSVModal — runImport', () => {
 
     // Vault-relativer Pfad über den Adapter — kein Dateisystem, kein basePath, kein file.path.
     expect(app.vault.adapter.writeBinary).toHaveBeenCalledWith(
-      '20_Projekte/02-Aktiv/26-011 Finanzplan erstellen/Umsätze/20260506-0532013000-umsatz-camt52v8.CSV',
+      'Projekte/Finanzplan erstellen/Umsätze/20260506-0532013000-umsatz-camt52v8.CSV',
       expect.any(ArrayBuffer),
     );
     // Kein Subprozess, keine Umgebungsvariablen, kein Timeout: der Lauf bekommt
     // App und Pfade und liest die CSVs dort, wo sie eben gelandet sind.
     expect(runNativeImportMock).toHaveBeenCalledOnce();
     const arg = runNativeImportMock.mock.calls[0][0] as { paths: { umsatzDir: string } };
-    expect(arg.paths.umsatzDir).toBe('20_Projekte/02-Aktiv/26-011 Finanzplan erstellen/Umsätze');
+    expect(arg.paths.umsatzDir).toBe('Projekte/Finanzplan erstellen/Umsätze');
     expect(accessor.saveData).toHaveBeenCalledWith(
       expect.objectContaining({
         lastReimportTimestamp: expect.any(String),
@@ -393,7 +393,7 @@ describe('ImportCSVModal — runImport', () => {
     await (modal as unknown as { runImport: () => Promise<void> }).runImport();
 
     expect(app.vault.adapter.mkdir).toHaveBeenCalledWith(
-      '20_Projekte/02-Aktiv/26-011 Finanzplan erstellen/Umsätze',
+      'Projekte/Finanzplan erstellen/Umsätze',
     );
   });
 

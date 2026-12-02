@@ -23,6 +23,7 @@ import {
 	timeFromStampedName,
 	type GfsPolicy,
 } from "../../vendor/kit/rotation";
+import { baseName } from "../../vendor/kit/rel-path";
 
 /** Präfix aller Regel-Schnappschüsse. */
 export const RULES_SNAPSHOT_PREFIX = "rules";
@@ -87,11 +88,6 @@ export interface SnapshotResult {
 }
 
 const MD_PATTERN = /\.md$/i;
-
-function basename(path: string): string {
-	const cut = path.lastIndexOf("/");
-	return cut === -1 ? path : path.slice(cut + 1);
-}
 
 /**
  * Sichert den aktuellen Stand des Regel-Ordners und rotiert den Bestand.
@@ -181,7 +177,7 @@ export async function rotateSnapshots(
 
 	const entries = [];
 	for (const path of paths) {
-		const time = rotationTime(basename(path));
+		const time = rotationTime(baseName(path));
 		// Unbekannt heißt erhalten: ohne lesbaren Zeitstempel gar nicht erst hinein.
 		if (time !== null) entries.push({ name: path, time });
 	}

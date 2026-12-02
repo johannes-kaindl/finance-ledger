@@ -75,6 +75,8 @@ export const EN: Record<string, string> = {
   'dashboard.action.reimportRunning': 'Rebuilding…',
   'notice.importCsvCommandMissing': 'CSV import command not available (Obsidian commands API missing).',
   'notice.reimportUnavailable': 'Re-import not available (plugin data missing).',
+  'notice.settingsUnavailable': 'Could not open the settings. Open Settings → Community plugins → Finance Ledger.',
+  'notice.noteNotOpened': 'Could not open {0}',
 
   // Category panel
   'category.mode.expenses': 'Expenses',
@@ -340,6 +342,8 @@ export const DE: Record<string, string> = {
   'dashboard.action.reimportRunning': 'Wird neu aufgebaut…',
   'notice.importCsvCommandMissing': 'CSV-Import-Befehl nicht verfügbar (Obsidian-Commands-API fehlt).',
   'notice.reimportUnavailable': 'Re-Import nicht verfügbar (Plugin-Daten fehlen).',
+  'notice.settingsUnavailable': 'Die Einstellungen ließen sich nicht öffnen. Öffne Einstellungen → Community-Plugins → Finance Ledger.',
+  'notice.noteNotOpened': '{0} ließ sich nicht öffnen',
 
   'category.mode.expenses': 'Ausgaben',
   'category.mode.income': 'Einnahmen',

@@ -13,10 +13,11 @@ import { ImportCSVModal } from './ui/importCSVModal';
 import { invalidateKonten } from './state/konten';
 import { DEFAULT_PLUGIN_DATA } from './types/plugin-data';
 import type { PluginData } from './types/plugin-data';
-import { resolveFinancePaths, migrateFinanceRoot, type ResolvedFinancePaths } from './state/financePaths';
-import { setStorageApp, migrateRawLocalStorageToApp, migrateLegacyKeys, loadState, saveState } from './state/filterState';
+import { resolveFinancePaths, type ResolvedFinancePaths } from './state/financePaths';
+import { setStorageApp, loadState, saveState } from './state/filterState';
 import type { FilterState, MoneyDisplay } from './views/helpers';
 import { runNativeImport } from './obsidian/nativeImport';
+import { openSidebarView } from './vendor/kit-obsidian/sidebar-view';
 import { confirmRebuild } from './ui/confirmOverwrite';
 
 /** Anzeigedauer der Import-Meldung: lang genug, um vier Zahlen zu lesen. */
@@ -38,17 +39,10 @@ export default class FinancePlugin extends Plugin {
     registerI18n();
 
     setStorageApp(this.app);
-    migrateRawLocalStorageToApp(); // one-time: raw localStorage -> vault-scoped App storage
-    migrateLegacyKeys();
     invalidateKonten();
 
     const loaded = (await this.loadData()) as Partial<PluginData> | null;
     this.pluginData = { ...DEFAULT_PLUGIN_DATA, ...(loaded ?? {}) };
-
-    // One-time: adopt the author's legacy folder if no root configured yet.
-    if (migrateFinanceRoot(this.app, this.pluginData)) {
-      await this.saveData(this.pluginData);
-    }
 
     const accessor: Accessor = {
       loadData: async () => ({ ...this.pluginData }),
@@ -250,18 +244,9 @@ export default class FinancePlugin extends Plugin {
   }
 
   private async activateHub(tab?: FinanceTabId): Promise<void> {
-    const { workspace } = this.app;
-    let leaf = workspace.getLeavesOfType(VIEW_TYPE_HUB)[0];
-    if (!leaf) {
-      leaf = workspace.getRightLeaf(false) ?? workspace.getLeaf(true);
-      await leaf.setViewState({ type: VIEW_TYPE_HUB, active: true });
-      leaf = workspace.getLeavesOfType(VIEW_TYPE_HUB)[0] ?? leaf;
-    }
-    if (tab) {
-      const view = leaf.view;
-      if (view instanceof FinanceHubView) view.showTab(tab);
-    }
-    await workspace.revealLeaf(leaf);
+    const leaf = await openSidebarView(this.app.workspace, VIEW_TYPE_HUB);
+    // Erst nach dem Aufdecken: eine zurückgestellte Ansicht (deferred view) ist vorher noch kein FinanceHubView.
+    if (tab && leaf?.view instanceof FinanceHubView) leaf.view.showTab(tab);
   }
 
   private async handleProtocol(params: Record<string, string>): Promise<void> {

@@ -36,6 +36,7 @@ import { parseCamt52 } from "./parsers/camt52";
 import { parseVisa } from "./parsers/visa";
 import type { CategorizerRules } from "./rules";
 import type { BankTransaction } from "./transaction";
+import { baseName } from "../../vendor/kit/rel-path";
 
 /** Endung, an der Umsatzdateien erkannt werden — Sparkasse liefert Großschreibung. */
 const CSV_PATTERN = /\.csv$/i;
@@ -211,12 +212,12 @@ async function readCsvFiles(
 		})),
 	);
 	withTime.sort(
-		(a, b) => a.mtime - b.mtime || basename(a.path).localeCompare(basename(b.path)),
+		(a, b) => a.mtime - b.mtime || baseName(a.path).localeCompare(baseName(b.path)),
 	);
 
 	const parsed: ParsedFile[] = [];
 	for (const entry of withTime) {
-		const name = basename(entry.path);
+		const name = baseName(entry.path);
 		const bytes = await options.vault.readBinary(entry.path);
 		const schema = detectSchema(name, options.ctx.konten);
 		const { transactions, vorgemerkt } = parseOne(bytes, name, schema);
@@ -342,11 +343,6 @@ function dateRange(
 	return { first, last };
 }
 
-function basename(path: string): string {
-	const cut = path.lastIndexOf("/");
-	return cut === -1 ? path : path.slice(cut + 1);
-}
-
 function join(folder: string, name: string): string {
 	return folder === "" ? name : `${folder.replace(/\/+$/, "")}/${name}`;
 }
@@ -459,7 +455,7 @@ async function readVertragNotizen(options: ImportOptions): Promise<VertragNotiz[
 	const out: VertragNotiz[] = [];
 	for (const path of await options.vault.list(folder)) {
 		if (!path.endsWith(".md")) continue;
-		out.push({ filename: path.slice(path.lastIndexOf("/") + 1), text: await options.vault.read(path) });
+		out.push({ filename: baseName(path), text: await options.vault.read(path) });
 	}
 	return out;
 }
@@ -567,7 +563,7 @@ async function readKontoNotes(
 	for (const spec of options.ctx.activeKonten) {
 		const path = kontoNotePath(options.ctx, spec);
 		if (await options.vault.exists(path)) {
-			const name = path.slice(path.lastIndexOf("/") + 1);
+			const name = baseName(path);
 			out[name] = await options.vault.read(path);
 		}
 	}

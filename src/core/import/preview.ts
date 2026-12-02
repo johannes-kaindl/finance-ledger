@@ -19,6 +19,7 @@ import { parseCamt52 } from "./parsers/camt52";
 import { parseVisa } from "./parsers/visa";
 import type { BankTransaction } from "./transaction";
 import { countAgainstExisting } from "./pipeline";
+import { baseName } from "../../vendor/kit/rel-path";
 
 const CSV_PATTERN = /\.csv$/i;
 
@@ -61,11 +62,6 @@ function parseBySchema(
 		transactions: result.transactions,
 		skippedVorgemerkt: result.skippedVorgemerkt,
 	};
-}
-
-function basename(path: string): string {
-	const cut = path.lastIndexOf("/");
-	return cut === -1 ? path : path.slice(cut + 1);
 }
 
 function rangeOf(
@@ -118,7 +114,7 @@ export async function previewCsv(
 	}
 
 	const existing: BankTransaction[] = [];
-	const incomingBase = basename(incoming.name);
+	const incomingBase = baseName(incoming.name);
 	let bestandsDateien: string[] = [];
 	try {
 		bestandsDateien = (await vault.list(umsatzDir)).filter((p) =>
@@ -130,16 +126,16 @@ export async function previewCsv(
 	}
 
 	for (const path of bestandsDateien) {
-		if (basename(path) === incomingBase) continue;
+		if (baseName(path) === incomingBase) continue;
 		try {
 			const bytes = await vault.readBinary(path);
 			const text = decodeUtf8OrLatin1(bytes);
 			const schema = detectSchemaSafe(path, konten) ?? konto.csvSchema;
-			const result = parseBySchema(text, basename(path), schema);
+			const result = parseBySchema(text, baseName(path), schema);
 			if (result) existing.push(...result.transactions);
 		} catch (err) {
 			warnings.push(
-				`${basename(path)} nicht vergleichbar: ${err instanceof Error ? err.message : String(err)}`,
+				`${baseName(path)} nicht vergleichbar: ${err instanceof Error ? err.message : String(err)}`,
 			);
 		}
 	}
@@ -163,7 +159,7 @@ function detectSchemaSafe(
 	konten: KontenConfig,
 ): string | null {
 	try {
-		return detectSchema(basename(filename), konten);
+		return detectSchema(baseName(filename), konten);
 	} catch {
 		return null;
 	}

@@ -1,5 +1,6 @@
-import type { App } from 'obsidian';
+import { Notice, type App } from 'obsidian';
 import { t } from '../i18n/strings';
+import { openPluginSettings } from '../vendor/kit-obsidian/plugin-settings';
 
 const PLUGIN_ID = 'finance-ledger';
 const IMPORT_COMMAND = `${PLUGIN_ID}:finance-import-csv`;
@@ -24,21 +25,11 @@ export function renderEmptyState(parent: HTMLElement, message: string, action?: 
   return box;
 }
 
-/** Öffnet die Einstellungen dieses Plugins. Die Settings-API (`app.setting`) ist intern und
- *  undokumentiert, deshalb defensiv: fehlt sie, passiert nichts statt eines Fehlers. */
-export function openPluginSettings(app: App): void {
-  const setting = (app as unknown as { setting?: { open?: () => void; openTabById?: (id: string) => void } }).setting;
-  try {
-    setting?.open?.();
-    setting?.openTabById?.(PLUGIN_ID);
-  } catch {
-    // Die Einstellungen sind kein Muss; ein Fehler hier darf den Leerzustand nicht zerstören.
-  }
-}
-
 /** Der Leerzustand „Plugin nicht eingerichtet": Hinweis plus Knopf auf die Einstellungen. */
 export function renderNotConfigured(parent: HTMLElement, app: App, message: string): HTMLElement {
-  return renderEmptyState(parent, message, { label: t('empty.openSettings'), onClick: () => { openPluginSettings(app); } });
+  return renderEmptyState(parent, message, { label: t('empty.openSettings'), onClick: () => {
+    if (!openPluginSettings(app, PLUGIN_ID)) new Notice(t('notice.settingsUnavailable'));
+  } });
 }
 
 /** Der Leerzustand „kein Journal": Hinweis plus Knopf auf den CSV-Import, der erste Schritt zu einem Journal. */

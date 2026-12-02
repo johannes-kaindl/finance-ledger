@@ -16,6 +16,7 @@ import { leseKategorien, type KategorieOrdner } from "../accounts/kategorienOrdn
 import { leseWurzeln, type KontoWurzeln } from "../accounts/wurzeln";
 import { ConfigError } from "../errors";
 import { asStringArray } from "../../vendor/kit/string-list";
+import { isRecord } from "../../vendor/kit/is-record";
 
 export interface KontoSpec {
 	id: string;
@@ -172,10 +173,6 @@ export function defaultFilename(index: number, bank: string): string {
 
 function stripMd(name: string): string {
 	return name.endsWith(".md") ? name.slice(0, -3) : name;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-	return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function optionalString(value: unknown): string {

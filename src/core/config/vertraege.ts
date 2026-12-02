@@ -13,6 +13,7 @@
 
 import { ConfigError } from "../errors";
 import { asStringArray } from "../../vendor/kit/string-list";
+import { isRecord } from "../../vendor/kit/is-record";
 
 export interface VertragSpec {
 	/** Dateiname der Notiz, mit `.md`. */
@@ -112,10 +113,6 @@ export function parseVertraegeConfig(data: unknown): VertraegeConfig {
 		);
 	}
 	return { vertraege };
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-	return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function optionalString(value: unknown): string {

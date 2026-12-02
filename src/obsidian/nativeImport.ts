@@ -24,6 +24,7 @@ import type { LogPort } from "../core/ports";
 import type { ResolvedFinancePaths } from "../state/financePaths";
 import { loadKontenFromVault } from "./kontenSource";
 import { ObsidianVaultPort } from "./vault-port";
+import { vaultDirname } from "../vendor/kit/vault-path";
 
 export interface NativeImportOptions {
 	app: App;
@@ -63,7 +64,7 @@ export async function runNativeImport(
 		rules: buildRules(notes),
 		ownerNames: deriveOwnerNames(ctx),
 		umsatzDir: paths.umsatzDir,
-		outDir: dirnameOf(paths.journal),
+		outDir: vaultDirname(paths.journal),
 		stammdaten: {
 			vertraege: await loadVertraegeFromVault(vault, paths.vertraegeFile),
 		},
@@ -132,9 +133,4 @@ function collectRuleNotes(app: App): {
 		})),
 		incomplete,
 	};
-}
-
-function dirnameOf(path: string): string {
-	const cut = path.lastIndexOf("/");
-	return cut === -1 ? "" : path.slice(0, cut);
 }
