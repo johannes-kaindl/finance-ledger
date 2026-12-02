@@ -4,6 +4,8 @@ All notable changes to the Finance Ledger plugin. Format after [Keep a Changelog
 
 ## [Unreleased]
 
+## [0.13.0] — 2026-12-02
+
 ### Changed
 
 - **Requires Obsidian 1.15.1 or newer** (was 1.8.7). The settings page is now drawn by Obsidian from the setting definitions only; the old rendering path for earlier versions is gone.
