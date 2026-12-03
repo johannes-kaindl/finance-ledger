@@ -4,6 +4,11 @@ All notable changes to the Finance Ledger plugin. Format after [Keep a Changelog
 
 ## [Unreleased]
 
+### Changed
+
+- The spacing of the block with the amount preview in the settings now comes from the shared building blocks (`SETTING_BODY_HOST_CSS`); the plugin's own rule is gone. The block sits a little closer to the top of its card.
+- Kit pins move to obsidian-kit 0.117.0 (code-kit stays at 0.97.0).
+
 ## [0.13.0] — 2026-12-02
 
 ### Changed

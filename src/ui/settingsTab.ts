@@ -200,8 +200,6 @@ export class FinanceSettingTab extends PluginSettingTab implements SettingContro
   // ── F1: Live-Vorschau + Farbschema-Kacheln ──────────────────────────────
   private renderAmountDisplayIntro(setting: Setting): () => void {
     const host = settingBodyHost(setting);
-    // `settingBodyHost` nimmt `setting-item` weg; ohne die Klasse klebt der Inhalt in Obsidians Kartengruppen am Rand (gemessen 1.15.1: 0 statt 20 px).
-    host.addClass('setting-item', 'fl-settings-block');
     host.createEl('p', { cls: 'setting-item-description', text: t('settings.amountDisplay.desc') });
     this.previewEl = host.createDiv({ cls: 'fl-display-preview' });
     this.updatePreview();

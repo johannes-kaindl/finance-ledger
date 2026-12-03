@@ -4,6 +4,8 @@ import { FinanceSettingTab } from '../../src/ui/settingsTab';
 import { DEFAULT_PLUGIN_DATA, type PluginData } from '../../src/types/plugin-data';
 import { makeFakeEl } from '../__mocks__/obsidian';
 import { renderSettingDefinitions } from '../../src/vendor/kit-obsidian/settings_walker';
+import { SETTING_BODY_HOST_CSS } from '../../src/vendor/kit-obsidian/setting-body-host';
+import { readFileSync } from 'node:fs';
 
 /**
  * Obsidian zeichnet die Seite aus `getSettingDefinitions()` (Floor 1.15.1, kein `display()`). Hier zeichnet der Kit-Walker dieselben
@@ -42,16 +44,20 @@ describe('FinanceSettingTab', () => {
     expect(zaehleUeberschriften(el as never)).toBe(4);
   });
 
-  it('die Beschreibung der Betragsanzeige samt Vorschau behält den Innenabstand einer Einstellungszeile', () => {
+  it('die Beschreibung der Betragsanzeige samt Vorschau steht im Block-Wirt des Kits, ohne eigene Zeilenklasse', () => {
     const { el } = zeichne(fakeAccessor({ financeRoot: 'Finance' }));
     const klassen: string[] = [];
     const lauf = (knoten: { cls?: string; children?: unknown[] }): void => {
-      if (knoten.cls?.includes('fl-settings-block')) klassen.push(knoten.cls);
+      if (knoten.cls?.includes('okit-setting-body')) klassen.push(knoten.cls);
       for (const k of (knoten.children ?? []) as { cls?: string; children?: unknown[] }[]) lauf(k);
     };
     lauf(el as unknown as { cls?: string; children?: unknown[] });
     expect(klassen).toHaveLength(1);
-    expect(klassen[0].split(' ')).toContain('setting-item');
+    expect(klassen[0].split(' ')).not.toContain('setting-item');
+  });
+
+  it('styles.css trägt SETTING_BODY_HOST_CSS wortgleich: ohne die Regel klebt der Block in der Kartengruppe am Rand', () => {
+    expect(readFileSync('styles.css', 'utf8')).toContain(SETTING_BODY_HOST_CSS.trim());
   });
 
   it('hat kein eigenes display(): der Host zeichnet aus den Definitionen', () => {
