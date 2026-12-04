@@ -90,3 +90,8 @@ export function aggregateAccountSaldos(
     }))
     .sort((a, b) => b.saldoEur - a.saldoEur);
 }
+
+/** The sum over the balances of the accounts, in cents (the total row of the dashboard card). */
+export function totalSaldo(saldos: readonly AccountSaldo[]): number {
+  return Math.round(saldos.reduce((sum, s) => sum + s.saldoEur, 0) * 100) / 100;
+}

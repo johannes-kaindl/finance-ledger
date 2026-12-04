@@ -1,7 +1,7 @@
-import { App, Modal, Notice, normalizePath } from 'obsidian';
-import { parseLedgerWithDiagnostics } from '../parser/ledger';
+import { App, Modal, Notice } from 'obsidian';
+import { readJournal } from '../obsidian/ledgerReads';
 import { renderDiagnosticsBanner } from './diagnosticsBanner';
-import { filterTbcCounterpartiesWithoutRule, groupTbcByCounterparty, groupTbcAmount, formatMoneyAmount, flowCtxFromSign, buildImporterCommand, type MoneyDisplay } from './helpers';
+import { tbcTriage, formatMoneyAmount, flowCtxFromSign, buildImporterCommand, type MoneyDisplay } from './helpers';
 import { loadCategorizerRules } from '../categorizer-rules/loader';
 import { CategorizerRuleModal } from '../ui/categorizerRuleModal';
 import { resolveCounterpartyNote } from '../resolver/account';
@@ -244,10 +244,8 @@ export class TBCPanel implements FinancePanel {
   // ── Refresh ────────────────────────────────────────────────────────────
 
   async refresh(): Promise<void> {
-    let text: string;
-    try {
-      text = await this.app.vault.adapter.read(normalizePath(this.getPaths().journal));
-    } catch {
+    const journal = await readJournal(this.app, this.getPaths().journal);
+    if (!journal) {
       this.diagnosticsEl.empty();
       this.tableBody.empty();
       this.footerEl.empty();
@@ -255,22 +253,16 @@ export class TBCPanel implements FinancePanel {
       return;
     }
 
-    const { transactions: allTxs, diagnostics } = parseLedgerWithDiagnostics(text);
+    const { transactions: allTxs, diagnostics } = journal;
     this.diagnosticsEl.empty();
     renderDiagnosticsBanner(this.diagnosticsEl, diagnostics);
     const existingRules = loadCategorizerRules(this.app);
     const allRules = [...existingRules.counterpartyRules, ...existingRules.paypalRules];
-    const tbcTxs = filterTbcCounterpartiesWithoutRule(allTxs, allRules);
-    const grouped = groupTbcByCounterparty(tbcTxs);
-    const sorted = [...grouped.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+    const triage = tbcTriage(allTxs, allRules);
 
     this.tableBody.empty();
 
-    let totalEur = 0;
-    for (const [counterparty, txGroup] of sorted) {
-      const groupAmount = groupTbcAmount(txGroup);
-      totalEur += groupAmount;
-
+    for (const { counterparty, transactions: txGroup, amountEur: groupAmount } of triage.groups) {
       const tr = this.tableBody.insertRow();
 
       const cell = (text: string) => {
@@ -317,8 +309,9 @@ export class TBCPanel implements FinancePanel {
     this.updateCounter(data.rulesAddedSinceReimport);
     this.footerEl.empty();
     this.footerEl.createSpan({
-      text: t('tbc.footer.summary', tbcTxs.length, sorted.length),
+      text: t('tbc.footer.summary', triage.transactionCount, triage.groups.length),
     });
+    const { totalEur } = triage;
     const totalFmt = formatMoneyAmount(totalEur, flowCtxFromSign(totalEur), this.getDisplay());
     const totalSpan = this.footerEl.createSpan({ cls: 'fl-money', text: totalFmt.text });
     totalSpan.addClass(`is-${totalFmt.tone}`);

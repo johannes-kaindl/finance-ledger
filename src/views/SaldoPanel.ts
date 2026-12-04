@@ -1,15 +1,12 @@
-import { App, normalizePath, Notice } from 'obsidian';
-import { parseLedgerWithDiagnostics } from '../parser/ledger';
+import { App, Notice } from 'obsidian';
+import { readAccountBalances } from '../obsidian/ledgerReads';
 import { renderDiagnosticsBanner } from './diagnosticsBanner';
 import { resolveAccountNote } from '../resolver/account';
-import { aggregateAccountSaldos } from '../aggregator/saldo';
-import { parseOpeningBalances } from '../aggregator/openingBalances';
 import { formatMoneyAmount, type MoneyDisplay } from './helpers';
 import { notConfiguredMessage, type ResolvedFinancePaths } from '../state/financePaths';
 import type { FinancePanel } from './hub/panelTypes';
 import { t } from '../i18n/strings';
 import { renderNotConfigured, renderNoJournal } from './emptyState';
-import { loadKontenplan } from './kontenplan';
 import { openNote } from '../vendor/kit-obsidian/open-note';
 
 export class SaldoPanel implements FinancePanel {
@@ -44,25 +41,12 @@ export class SaldoPanel implements FinancePanel {
       return;
     }
 
-    let text: string;
-    try {
-      text = await this.app.vault.adapter.read(normalizePath(paths.journal));
-    } catch {
+    const balances = await readAccountBalances(this.app, paths);
+    if (!balances) {
       renderNoJournal(container, this.app, t('saldo.noJournal', paths.journal));
       return;
     }
-
-    let openingText = '';
-    try {
-      openingText = await this.app.vault.adapter.read(normalizePath(paths.openingBalances));
-    } catch {
-      // opening_balances.ledger fehlt → leere Map, alle Konten Bootstrap-Pending
-    }
-    const plan = await loadKontenplan(this.app, paths.accounts);
-    const openingBalances = parseOpeningBalances(openingText, plan);
-
-    const { transactions: txs, diagnostics } = parseLedgerWithDiagnostics(text);
-    const saldos = aggregateAccountSaldos(txs, openingBalances, plan);
+    const { openingBalances, saldos, diagnostics } = balances;
 
     renderDiagnosticsBanner(container, diagnostics);
 

@@ -1,8 +1,9 @@
 import { App, Notice, normalizePath, TFolder } from 'obsidian';
 import { parseLedgerWithDiagnostics, type Transaction } from '../parser/ledger';
 import { renderDiagnosticsBanner } from './diagnosticsBanner';
-import { aggregateAccountSaldos } from '../aggregator/saldo';
-import { parseOpeningBalances, type OpeningBalance } from '../aggregator/openingBalances';
+import { aggregateAccountSaldos, totalSaldo } from '../aggregator/saldo';
+import type { OpeningBalance } from '../aggregator/openingBalances';
+import { readOpeningBalances } from '../obsidian/ledgerReads';
 import { aggregateCategoryTotals } from '../aggregator/category';
 import { saveState } from '../state/filterState';
 import { runNativeImport } from '../obsidian/nativeImport';
@@ -96,13 +97,7 @@ export class DashboardPanel implements FinancePanel {
 
     // Opening balances so the saldo card shows the real account balance
     // (opening balance + movement since the as-of date), not just movement.
-    let openingBalances = new Map<string, OpeningBalance>();
-    try {
-      const openingText = await this.app.vault.adapter.read(normalizePath(paths.openingBalances));
-      openingBalances = parseOpeningBalances(openingText, this.plan);
-    } catch {
-      // opening_balances.ledger missing → movement-only fallback (as in SaldoPanel)
-    }
+    const openingBalances = await readOpeningBalances(this.app, paths.openingBalances, this.plan);
 
     let pluginData: { lastReimportTimestamp: string | null; rulesAddedSinceReimport: number } = {
       lastReimportTimestamp: null,
@@ -157,9 +152,7 @@ export class DashboardPanel implements FinancePanel {
       return;
     }
 
-    let total = 0;
     for (const s of saldos) {
-      total += s.saldoEur;
       const row = card.createDiv({ cls: 'fl-stat-row' });
       const left = row.createSpan({ text: s.account.replace(/^[^:]+:/, ''), cls: 'fl-acct-chip fl-ellipsis fl-mr-2' });
       left.setAttribute('data-type', 'asset');
@@ -172,8 +165,7 @@ export class DashboardPanel implements FinancePanel {
 
     const totalRow = card.createDiv({ cls: 'fl-total-row' });
     totalRow.createSpan({ text: t('common.total') });
-    const totalRounded = Math.round(total * 100) / 100;
-    const totalFmt = formatMoneyAmount(totalRounded, 'balance', this.getDisplay());
+    const totalFmt = formatMoneyAmount(totalSaldo(saldos), 'balance', this.getDisplay());
     const totalRight = totalRow.createSpan({ text: totalFmt.text, cls: 'fl-money' });
     totalRight.addClass(`is-${totalFmt.tone}`);
 

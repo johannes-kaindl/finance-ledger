@@ -152,6 +152,38 @@ The usual loop: rebuild or import the journal → work through **TBC triage** (e
 
 From outside, the plugin can be driven through `obsidian://finance?mode=ledger&filter=…`.
 
+## Command line
+
+The plugin adds commands to Obsidian's command line interface (it has to be switched on in Obsidian's general settings). The commands need Obsidian 1.12.2 or newer, which this plugin requires anyway. They run as `obsidian <command>` against the running desktop app and answer in English. In a vault that is not the default vault, only `vault=<name>` **as the first argument** reaches them; without it the CLI answers `Error: Command … not found`. The exit code of the CLI is 0 on errors too and stderr stays empty; `obsidian-shell run` turns a failed answer into exit 20. Add `format=json` for scripts and read `ok` in that answer.
+
+| Command | Parameters | What it does |
+|---|---|---|
+| `finance-ledger:status` | | Lists the commands, whether a finance folder is set, the last re-import, the rules added since, and the display settings |
+| `finance-ledger:tbc` | `limit=` (20) | Reads: the counterparties still to classify, by name, with number and sum of their transactions |
+| `finance-ledger:balances` | `limit=` (20) | Reads: the balances of the asset accounts, highest first |
+| `finance-ledger:categories` | `from=`, `to=` (`YYYY-MM-DD`, both included), `kind=` (`expense`, `income`, `all`; `expense` without it), `limit=` (20) | Reads: sums per category, parents before their children |
+| `finance-ledger:rule-check` | `pattern=` (required), `type=` (`substring`, `paypal-sub`; `substring` without it) | Reads: how many transactions a pattern matches and whether the app would save a rule for it |
+
+All commands only read; creating rules, importing CSVs and rebuilding the journal stay in the app. `limit=` goes up to 1000; the counts and totals in the answer cover the whole list. Amounts carry the sign of `journal.ledger` (expenses positive, income negative); the sign and colour settings of the plugin are not applied. The answers carry financial data from your finance folder. Categorization rules count wherever they lie in the vault, as in the app, but a rule note is not named in an answer.
+
+```text
+$ obsidian vault=<vault> finance-ledger:tbc
+Journal Money/Ledger/journal.ledger: 2 counterparties without a rule, 3 transactions, 90.10 EUR.
+Bike Shop: 1 transaction, 80.00 EUR
+Corner Bakery: 2 transactions, 10.10 EUR
+
+$ obsidian vault=<vault> finance-ledger:balances limit=1 format=json
+{"ok":true,"effect":"none","data":{"account_count":2,"total_eur":2867.9,"accounts":[{"account":"Aktiva:Giro","balance_eur":2897.9,"has_opening_balance":true,"as_of":"2026-03-01", …}], …}, …}
+
+$ obsidian vault=<vault> finance-ledger:categories from=2026-04-09 to=2026-04-28 kind=income format=json
+{"ok":true,"effect":"none","data":{"kind":"income","transaction_count":3,"row_count":2, …}, …}
+
+$ obsidian vault=<vault> finance-ledger:rule-check pattern=corner format=json
+{"ok":true,"effect":"none","data":{"open_matches":2,"classified_matches":0,"note":"Money/55-Categorizer-Rules/corner.md","note_exists":false,"pattern_taken":false,"savable":true, …}, …}
+```
+
+Without a finance folder every reading command answers `refused`; without a readable journal it answers `not-found` and names the path it looked at. Lines of the journal that the parser could not use are counted under `diagnostics`.
+
 ## Configuration
 
 Settings → Community plugins → **Finance Ledger**:

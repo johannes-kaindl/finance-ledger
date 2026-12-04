@@ -152,6 +152,27 @@ Der übliche Ablauf: Journal aufbauen oder importieren → **TBC-Triage** abarbe
 
 Von außen ansteuerbar ist das Plugin über `obsidian://finance?mode=ledger&filter=…`.
 
+## Befehlszeile (CLI)
+
+Das Plugin meldet Befehle am Obsidian-CLI an (in Obsidians allgemeinen Einstellungen einzuschalten). Sie brauchen Obsidian ab 1.12.2, laufen als `obsidian <befehl>` gegen die laufende Desktop-App und antworten auf Englisch. In einem Vault, der nicht der Standard-Vault ist, erreicht sie nur `vault=<name>` an erster Stelle; ohne antwortet das CLI `Error: Command … not found`. Der Exit-Code des CLI ist auch bei Fehlern 0 und stderr leer; `obsidian-shell run` macht daraus Exit 20. Für Skripte `format=json` anhängen und `ok` lesen.
+
+| Befehl | Parameter | Wirkung |
+|---|---|---|
+| `finance-ledger:status` | | Befehle, Finanzordner gesetzt (ja/nein), letzter Re-Import, seither angelegte Regeln, Anzeige-Einstellungen |
+| `finance-ledger:tbc` | `limit=` (20) | liest: noch zu klassifizierende Empfänger mit Anzahl und Summe |
+| `finance-ledger:balances` | `limit=` (20) | liest: Kontostände der Aktivkonten |
+| `finance-ledger:categories` | `from=`, `to=` (`JJJJ-MM-TT`), `kind=` (`expense`, `income`, `all`), `limit=` (20) | liest: Summen je Kategorie |
+| `finance-ledger:rule-check` | `pattern=` (Pflicht), `type=` (`substring`, `paypal-sub`) | liest: Treffer eines Musters und ob die App eine Regel dafür speichern würde |
+
+Alle Befehle lesen nur; Regeln anlegen, CSVs importieren und das Journal neu aufbauen bleiben in der App. `limit=` geht bis 1000. Beträge tragen das Vorzeichen aus `journal.ledger` (Ausgaben positiv, Einnahmen negativ), die Vorzeichen- und Farbeinstellung gilt dort nicht. Die Antworten enthalten Finanzdaten aus dem Finanzordner.
+
+```text
+$ obsidian vault=<vault> finance-ledger:tbc
+Journal Money/Ledger/journal.ledger: 2 counterparties without a rule, 3 transactions, 90.10 EUR.
+Bike Shop: 1 transaction, 80.00 EUR
+Corner Bakery: 2 transactions, 10.10 EUR
+```
+
 ## Konfiguration
 
 Einstellungen → Community-Plugins → **Finance Ledger**:

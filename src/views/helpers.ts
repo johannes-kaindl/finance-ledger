@@ -1,4 +1,5 @@
 import type { Transaction, LedgerDiagnostics } from '../parser/ledger';
+import { aggregateCategoryTotals, type CategoryNode } from '../aggregator/category';
 import { getLang, t, tPlural } from '../i18n/strings';
 import { splitList } from '../vendor/kit/split-list';
 import { kontoTyp, type Kontenplan, type KontoTyp } from '../core/accounts/kontoTyp';
@@ -57,6 +58,35 @@ export function groupTbcAmount(txGroup: Transaction[]): number {
     (sum, tx) => sum + tx.postings.filter(p => p.amountEur > 0).reduce((s, p) => s + p.amountEur, 0),
     0,
   );
+}
+
+export interface TbcGroup {
+  counterparty: string;
+  transactions: Transaction[];
+  amountEur: number;
+}
+
+export interface TbcTriage {
+  /** One entry per counterparty without a rule, ordered by name. */
+  groups: TbcGroup[];
+  transactionCount: number;
+  totalEur: number;
+}
+
+/** The list of the "To classify" tab: the open postings that no rule covers, per counterparty. */
+export function tbcTriage(txs: Transaction[], rules: Array<{ pattern: string; aliases: string[] }>): TbcTriage {
+  const open = filterTbcCounterpartiesWithoutRule(txs, rules);
+  const groups = [...groupTbcByCounterparty(open).entries()]
+    .sort((a, b) => a[0].localeCompare(b[0]))
+    .map(([counterparty, transactions]) => ({ counterparty, transactions, amountEur: groupTbcAmount(transactions) }));
+  return { groups, transactionCount: open.length, totalEur: groups.reduce((sum, g) => sum + g.amountEur, 0) };
+}
+
+export type CategoryKind = 'expense' | 'income' | 'all';
+
+/** The tree of the "Categories" tab. The kind picks an account type of the chart of accounts, not a name prefix. */
+export function categoryTree(txs: Transaction[], plan: Kontenplan, kind: CategoryKind): CategoryNode[] {
+  return aggregateCategoryTotals(txs, '', kind === 'all' ? undefined : { typ: kind, plan });
 }
 
 export interface PreviewMatchCount {

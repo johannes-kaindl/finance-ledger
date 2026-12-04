@@ -50,7 +50,11 @@
         "filename-policy",
         "folder-scope",
         "is-record",
-        "fold-case"
+        "fold-case",
+        {
+          "name": "cli-contract",
+          "ref": "0.103.0"
+        }
       ]
     },
     {
@@ -66,7 +70,11 @@
       "source": "obsidian-kit",
       "from": "src/testing",
       "modules": [
-        "window-timers"
+        "window-timers",
+        {
+          "name": "obsidian-mock",
+          "ref": "0.121.0"
+        }
       ]
     },
     {
@@ -89,7 +97,11 @@
         "open-note",
         "resolve-link",
         "sidebar-view",
-        "device-store"
+        "device-store",
+        {
+          "name": "cli-actions",
+          "ref": "0.121.0"
+        }
       ],
       "rewrite": [
         [

@@ -1,9 +1,9 @@
 import { App, Modal, Notice, Setting, setIcon } from 'obsidian';
 import type { Transaction } from '../parser/ledger';
 import { loadCategorizerRules } from '../categorizer-rules/loader';
-import { createCategorizerRule, slugifyPattern } from '../categorizer-rules/writer';
+import { checkRulePattern } from '../categorizer-rules/check';
+import { createCategorizerRule } from '../categorizer-rules/writer';
 import { ObsidianVaultPort } from '../obsidian/vault-port';
-import { previewMatchCount } from '../views/helpers';
 import { loadAccountSuggestions } from '../categorizer-rules/accountSuggestions';
 import type { ResolvedFinancePaths } from '../state/financePaths';
 import { t } from '../i18n/strings';
@@ -118,19 +118,16 @@ export class CategorizerRuleModal extends Modal {
         return;
       }
 
-      const existing = loadCategorizerRules(this.app);
-      const allRules = [...existing.counterpartyRules, ...existing.paypalRules];
+      const {
+        slug: effectiveSlug, noteExists: slugFileExists, patternTaken: hasPatternConflict, openMatches: tbcMatches, classifiedMatches: nonTbcMatches,
+      } = checkRulePattern(
+        pattern,
+        typeSelect.value as 'substring' | 'paypal-sub',
+        this.params.allTransactions,
+        loadCategorizerRules(this.app),
+        slug => !!this.app.vault.getAbstractFileByPath(`${this.getPaths().rulesFolder}/${slug}.md`),
+      );
 
-      // Slug pre-check
-      const baseSlug = slugifyPattern(pattern);
-      const existingSlugs = new Set(allRules.map(r => r.noteFile.replace(/\.md$/, '')));
-      const patternType = typeSelect.value as 'substring' | 'paypal-sub';
-      const effectiveSlug =
-        patternType === 'paypal-sub' && existingSlugs.has(baseSlug)
-          ? `${baseSlug}-pp`
-          : baseSlug;
-
-      const slugFileExists = !!this.app.vault.getAbstractFileByPath(`${this.getPaths().rulesFolder}/${effectiveSlug}.md`);
       slugEl.toggleClass('fl-error', slugFileExists);
       slugEl.empty();
       if (slugFileExists) {
@@ -145,16 +142,12 @@ export class CategorizerRuleModal extends Modal {
         slugEl.setText(t('modal.categorizerRule.slug', effectiveSlug));
       }
 
-      const { tbcMatches, nonTbcMatches } = previewMatchCount(pattern, this.params.allTransactions);
       matchEl.empty();
       matchEl.createSpan({ text: t('modal.categorizerRule.matches', tbcMatches) });
       if (nonTbcMatches > 0) {
         setIcon(matchEl.createSpan({ cls: 'fl-inline-icon fl-warning' }), 'alert-triangle');
         matchEl.createSpan({ cls: 'fl-warning', text: t('modal.categorizerRule.reclassified', nonTbcMatches) });
       }
-
-      const allPatterns = allRules.flatMap(r => [r.pattern, ...r.aliases]);
-      const hasPatternConflict = allPatterns.includes(pattern);
 
       conflictEl.toggleClass('fl-error', hasPatternConflict);
       conflictEl.toggleClass('fl-success', !hasPatternConflict);

@@ -1,17 +1,18 @@
-import { App, normalizePath, setIcon } from 'obsidian';
-import { parseLedgerWithDiagnostics, type Transaction } from '../parser/ledger';
+import { App, setIcon } from 'obsidian';
+import type { Transaction } from '../parser/ledger';
+import { readJournal } from '../obsidian/ledgerReads';
 import { renderDiagnosticsBanner } from './diagnosticsBanner';
-import { aggregateCategoryTotals, type CategoryNode } from '../aggregator/category';
+import type { CategoryNode } from '../aggregator/category';
 import { systemClock, type ClockPort } from '../core/config/context';
 import { DATE_PRESETS, presetRange, transactionsInRange, type DatePreset, type DateRange } from './dateRange';
 import { saveState } from '../state/filterState';
-import { buildAccountFilter, formatMoneyAmount, moneyCtx, type MoneyDisplay } from './helpers';
+import { buildAccountFilter, categoryTree, formatMoneyAmount, moneyCtx, type CategoryKind, type MoneyDisplay } from './helpers';
 import { notConfiguredMessage, type ResolvedFinancePaths } from '../state/financePaths';
 import type { FinancePanel, HubNavigate } from './hub/panelTypes';
 import { t } from '../i18n/strings';
 import { renderNotConfigured, renderNoJournal } from './emptyState';
 import { loadKontenplan } from './kontenplan';
-import { KEIN_KONTENPLAN, type Kontenplan, type KontoTyp } from '../core/accounts/kontoTyp';
+import { KEIN_KONTENPLAN, type Kontenplan } from '../core/accounts/kontoTyp';
 
 type PrefixMode = 'Ausgaben' | 'Einnahmen' | 'Alle';
 
@@ -62,16 +63,14 @@ export class CategoryPanel implements FinancePanel {
       return;
     }
 
-    let text: string;
-    try {
-      text = await this.app.vault.adapter.read(normalizePath(paths.journal));
-    } catch {
+    const journal = await readJournal(this.app, paths.journal);
+    if (!journal) {
       renderNoJournal(container, this.app, t('category.noJournal', paths.journal));
       return;
     }
 
     this.plan = await loadKontenplan(this.app, paths.accounts);
-    const { transactions, diagnostics } = parseLedgerWithDiagnostics(text);
+    const { transactions, diagnostics } = journal;
     this.allTransactions = transactions;
     renderDiagnosticsBanner(container, diagnostics);
     this.buildTopBar(container);
@@ -163,17 +162,12 @@ export class CategoryPanel implements FinancePanel {
   // ── Re-render ──────────────────────────────────────────────────────────────
 
   private rerender(): void {
-    // Der Modus wählt einen Kontotyp aus dem Kontenplan, keinen Namenspräfix.
-    const typ: KontoTyp | null =
+    const kind: CategoryKind =
       this.prefixMode === 'Ausgaben' ? 'expense'
       : this.prefixMode === 'Einnahmen' ? 'income'
-      : null;
+      : 'all';
 
-    const nodes = aggregateCategoryTotals(
-      transactionsInRange(this.allTransactions, this.range),
-      '',
-      typ ? { typ, plan: this.plan } : undefined,
-    );
+    const nodes = categoryTree(transactionsInRange(this.allTransactions, this.range), this.plan, kind);
     this.treeContainer.empty();
 
     const table = this.treeContainer.createEl('table', { cls: 'fl-table' });

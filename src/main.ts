@@ -18,6 +18,8 @@ import { setStorageApp, loadState, saveState } from './state/filterState';
 import type { FilterState, MoneyDisplay } from './views/helpers';
 import { runNativeImport } from './obsidian/nativeImport';
 import { openSidebarView } from './vendor/kit-obsidian/sidebar-view';
+import { registerCliActions } from './vendor/kit-obsidian/cli-actions';
+import { cliState, financeCliActions } from './obsidian/cli';
 import { confirmRebuild } from './ui/confirmOverwrite';
 
 /** Anzeigedauer der Import-Meldung: lang genug, um vier Zahlen zu lesen. */
@@ -134,6 +136,9 @@ export default class FinancePlugin extends Plugin {
         void this.rebuildJournal();
       },
     });
+
+    // The commands at the Obsidian CLI (`finance-ledger:status` and the reading actions of `obsidian/cli.ts`); nothing on an app without the API.
+    registerCliActions(this, financeCliActions(getPaths), { state: () => cliState(this.pluginData) });
   }
 
   /**
