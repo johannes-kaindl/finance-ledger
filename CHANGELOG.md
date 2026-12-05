@@ -4,6 +4,8 @@ All notable changes to the Finance Ledger plugin. Format after [Keep a Changelog
 
 ## [Unreleased]
 
+## [0.15.0] — 2026-12-05
+
 ### Added
 
 - **Rules tab** in the finance view: categorizer rules grouped by account with their matches in the journal, conflicts and incomplete rules on top. Edit a rule, merge two rules (the merged pattern becomes an alias; the merged rule is marked as deprecated, deleted or archived, new setting), rename an account in all rules, archive or delete deprecated rules. Every change asks first; afterwards the tab offers to rebuild the journal.
