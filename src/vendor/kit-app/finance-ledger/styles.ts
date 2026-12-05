@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.125.0, src/apps/finance-ledger/styles.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.126.0, src/apps/finance-ledger/styles.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Eigene Stilregeln der App finance-ledger. Reines Literal: das Plugin erzeugt daraus (plus die Kit-Konstanten HUB_CSS, PROMPT_TEXT_CSS, SETTING_BODY_HOST_CSS) seine styles.css.
 export const FINANCE_LEDGER_CSS = `/* ============================================================================
    Store-CSS-Lint: welche Eigenschaften hier bewusst NICHT vorkommen

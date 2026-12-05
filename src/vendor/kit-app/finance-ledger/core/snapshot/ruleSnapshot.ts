@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.125.0, src/apps/finance-ledger/core/snapshot/ruleSnapshot.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.126.0, src/apps/finance-ledger/core/snapshot/ruleSnapshot.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * Schnappschuss der Categorizer-Regeln vor einem Schreibvorgang.
  *

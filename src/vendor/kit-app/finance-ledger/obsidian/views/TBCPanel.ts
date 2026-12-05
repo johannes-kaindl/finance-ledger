@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.125.0, src/apps/finance-ledger/obsidian/views/TBCPanel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.126.0, src/apps/finance-ledger/obsidian/views/TBCPanel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { App, Modal, Notice } from 'obsidian';
 import { readJournal } from '../ledgerReads';
 import { renderDiagnosticsBanner } from './diagnosticsBanner';

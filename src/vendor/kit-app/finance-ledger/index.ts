@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.125.0, src/apps/finance-ledger/index.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.126.0, src/apps/finance-ledger/index.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Finance Ledger als App im Kit (Welle 42): hledger-Journal als filterbare Tabelle, Saldo- und Kategorie-Übersichten, TBC-Triage mit Kategorisierungsregeln als Vault-Notizen, Dashboard und eingebauter CSV-Import, der Journal, Kontenplan und Notizen schreibt (mobil-fähig, ohne Node).
  *  Das Plugin im Repo trägt nur Manifest, `main.ts` (Klasse `extends Plugin`, ruft `mountFinanceLedger`), `styles.css` (erzeugt aus `FINANCE_LEDGER_CSS` aus `./styles` und den Kit-Konstanten `HUB_CSS`, `PROMPT_TEXT_CSS`, `SETTING_BODY_HOST_CSS`) und Doku. Braucht `decimal.js` im Plugin. Kein Export über das Haupt-Barrel; vendort wird `src/apps/finance-ledger/` nach `src/vendor/kit-app/finance-ledger/`. */
 import type { Plugin } from "obsidian";

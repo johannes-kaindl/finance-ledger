@@ -12,22 +12,26 @@ Obsidian-Plugin (TypeScript, esbuild), das die Outputs des Schwester-Tools [`26-
 
 ## Architecture principles
 
+### Der Code liegt im Kit (seit Welle 42)
+
+Der ganze Plugin-Code ist die App `finance-ledger` in obsidian-kit (`src/apps/finance-ledger/`, Tests `tests/apps/finance-ledger/`), vendort nach `src/vendor/kit-app/finance-ledger/` (`tools/kit-sync`, nie von Hand ändern). Eigen sind `src/main.ts` (ruft `mountFinanceLedger`), Manifest, die erzeugte `styles.css` (`npm run styles` nach jedem Vendoring), Doku, Build, Release und die Treiber unter `scripts/`. Eine Fachänderung heißt: Kit-Branch, Gate, Tag, Pin, neu vendoren. Die Pfade der folgenden Abschnitte sind relativ zur App.
+
 ### Obsidian-import-freie Module
 
-`src/views/helpers.ts`, `src/state/`, `src/aggregator/` und `src/core/` enthalten Business-Logik **ohne obsidian-Import** (vitest läuft in Node; `extends ItemView` würde den Module-Load brechen). Views/Modals importieren daraus und rufen die Obsidian-API selbst auf. **Neue Logik immer zuerst in ein obsidian-freies Modul.** Gerätelokaler Zustand läuft über `createDeviceStore` aus dem Kit, Muster in `state/filterState.ts` (nur Typimport von obsidian).
+`core/` (mit `core/views/`, `core/aggregator/`, `core/parser/`, `core/state/`) enthält Business-Logik **ohne obsidian-Import**; alles Obsidian-Gebundene liegt unter `obsidian/`. **Neue Logik immer zuerst in ein obsidian-freies Modul.** Gerätelokaler Zustand läuft über `createDeviceStore` aus dem Kit, Muster in `obsidian/state/filterState.ts` (nur Typimport von obsidian).
 
 ### Vault-Pfade zentral (Single-Source-of-Truth)
 
-ALLE Vault-Pfade kommen aus `resolveFinancePaths(settings)` in `src/state/financePaths.ts` — **keine hardcodierten Pfade in Views/Modals**. Konfiguration: Setting `financeRoot` (primär)
+ALLE Vault-Pfade kommen aus `resolveFinancePaths(settings)` in `obsidian/state/financePaths.ts` — **keine hardcodierten Pfade in Views/Modals**. Konfiguration: Setting `financeRoot` (primär)
 + Unterordner-Overrides. Leerer Root → Empty-State. Neue Pfad-Bedarfe IMMER in `financePaths.ts` ergänzen, nie als Literal in einer View.
 
 ### Ein-Frontend-Hub
 
-EIN `FinanceHubView` (`src/views/hub/`) mit Tab-Leiste statt mehrerer `registerView`. Muster **mount-once**: jedes Panel wird einmal gemountet, Tab-Wechsel blendet per `is-hidden` um. Panels kennen weder Plugin noch View — Navigation über late-bound `navigate(tabId)`-Callback; Filter-Payloads reisen über den vault-scoped localStorage-Channel.
+EIN `FinanceHubView` (`obsidian/views/hub/`) mit Tab-Leiste statt mehrerer `registerView`. Muster **mount-once**: jedes Panel wird einmal gemountet, Tab-Wechsel blendet per `is-hidden` um. Panels kennen weder Plugin noch View — Navigation über late-bound `navigate(tabId)`-Callback; Filter-Payloads reisen über den vault-scoped localStorage-Channel.
 
 ### Parser-Ownership
 
-Für den Subprocess-Weg ist der Importer-CLI Source-of-Truth für CSV-Parsing und Kategorisierung. Der eingebaute Import (`src/core/import/`) ist ein 1:1-Port und wird per Parity-Check (`npm run parity`) gegen die Python-Referenz gehalten, solange beide existieren.
+Für den Subprocess-Weg ist der Importer-CLI Source-of-Truth für CSV-Parsing und Kategorisierung. Der eingebaute Import (`core/import/`) ist ein 1:1-Port und wird per Parity-Check (`npm run parity`) gegen die Python-Referenz gehalten, solange beide existieren.
 
 ### Keine Node-APIs — gar keine (seit 2026-10-03)
 
@@ -41,17 +45,18 @@ Das Plugin lädt **kein** Node-Modul, auch nicht dynamisch und auch nicht hinter
 
 ### Schnappschüsse nach Großvater-Vater-Sohn
 
-Vor jedem Schreibvorgang an den Categorizer-Regeln entsteht ein Schnappschuss unter `<financeRoot>/.fl-snapshots/`, aufbewahrt nach GFS (nicht „die letzten N"), den Zeitpunkt liest der Aufrufer aus dem Dateinamen, nie aus der mtime. Unbekannte Namen bleiben liegen. Regeln und Grund: `.claude/rules/snapshots.md`.
+Vor jedem Schreibvorgang an den Categorizer-Regeln entsteht ein Schnappschuss unter `<financeRoot>/.fl-snapshots/`, aufbewahrt nach GFS (nicht „die letzten N"), den Zeitpunkt liest der Aufrufer aus dem Dateinamen, nie aus der mtime. Unbekannte Namen bleiben liegen. Regeln und Grund: Regel apps-finance-ledger-snapshots in obsidian-kit.
 
 ## Commands
 
 ```bash
 npm ci                  # install
 npm run gate            # das Repo-Gate: build + test + typecheck + typecheck:test + typecheck:scripts + lint (vor jedem Commit)
-npm test                # vitest (Node, obsidian-Mock via Alias) plus check-no-abs-paths und check-no-nul-bytes
+npm test                # vitest (Verdrahtung und Bundle-Wächter) plus check-no-abs-paths und check-no-nul-bytes
 npm run typecheck       # tsc gegen echte obsidian-Typen (CI-Gate)
 npm run typecheck:test  # Typprüfung der Tests, tsconfig.test.json (CI-Gate)
 npm run lint            # eslint + eslint-plugin-obsidianmd — clean halten
+npm run styles          # styles.css aus den vendorten CSS-Konstanten (nach jedem Neu-Vendoring)
 npm run build           # main.js (Build-Artefakt, gitignored; aus dem Repo genommen in 250cee3, Build vor den Tests seit 9f50034)
 npm run deploy          # build + cp nach ${OBSIDIAN_PLUGIN_DIR}
 npm run parity          # eingebauter Import gegen Python-Referenz (maintainer-lokal)
@@ -64,7 +69,7 @@ npm run smoke:gui       # GUI-Smoke gegen laufendes Obsidian (maintainer-lokal, 
 
 ### i18n
 
-UI-Sprache folgt Obsidians `getLanguage()` (EN kanonisch/Fallback, DE vollständig). Neue UI-Strings: Key + EN/DE-Eintrag in `src/i18n/strings.ts`, nie hartcodierten Text.
+UI-Sprache folgt Obsidians `getLanguage()` (EN kanonisch/Fallback, DE vollständig). Neue UI-Strings: Key + EN/DE-Eintrag in `strings.ts` der App, nie hartcodierten Text.
 
 Ausnahme: Konto-Präfixe (`Ausgaben:`/`Einnahmen:`) in Daten/Matching bleiben hart deutsch.
 
@@ -74,11 +79,10 @@ Ausnahme: Konto-Präfixe (`Ausgaben:`/`Einnahmen:`) in Daten/Matching bleiben ha
 
 ### Test-Konventionen
 
-- Framework: **vitest**, Environment Node, obsidian-Mock via Alias (`tests/__mocks__/obsidian.ts`)
-- `test.exclude` für `.claude/**` und `node_modules/**` nicht entfernen (Worktree-Schutz)
-- Neues Verhalten: erst Test, dann Implementierung (TDD)
-- Die Typprüfung der Tests gehört ins Gate (`npm run typecheck:test`, `tsconfig.test.json`); `tests/__mocks__/obsidian.ts` hat ein explizit typisiertes `FakeEl`, `vitest.config.ts` pinnt `TZ=Europe/Berlin` (eine Zonenprobe mit `TZ=… npx vitest` misst nichts)
-- Zahlenformat und Datumszeit folgen der Oberflächensprache (`numberLocale()` in `views/helpers.ts`), nie einem festen Land
+- Fachtests laufen in obsidian-kit (`tests/apps/finance-ledger/`, eigener obsidian-Mock `obsidian-mock.ts`, Vorlauf `setup.ts` mit `TZ=Europe/Berlin`); hier bleiben `tests/wiring.test.ts` (Hülle, `styles.css`) und `tests/bundle.test.ts`
+- Neues Verhalten: erst Test, dann Implementierung (TDD), im Kit
+- Die Typprüfung der Tests gehört ins Gate (`npm run typecheck:test`, `tsconfig.test.json`)
+- Zahlenformat und Datumszeit folgen der Oberflächensprache (`numberLocale()` in `core/views/helpers.ts`), nie einem festen Land
 - Alle Tests grün vor `git commit`; `tests/bundle.test.ts` prüft das **gebaute** main.js (Regressions-Guard gegen untransformierte Node-Builtin-Imports im Bundle)
 
 ### Release
@@ -89,13 +93,13 @@ Ausnahme: Konto-Präfixe (`Ausgaben:`/`Einnahmen:`) in Daten/Matching bleiben ha
 
 Was das Plugin **nicht** tut:
 
-- Notiz-Schemas nach eigenem Gutdünken ändern: seit E7 schreibt das Plugin alle Notizen selbst, die Feldnamen und Enum-Werte (`status: evergreen`/`in-arbeit`) folgen aber den Vault-Typen `dokument` und `referenz`; ein neues Feld ohne Verbraucher kommt nicht hinein (`tests/core/notes/frontmatterSchema.test.ts`)
+- Notiz-Schemas nach eigenem Gutdünken ändern: seit E7 schreibt das Plugin alle Notizen selbst, die Feldnamen und Enum-Werte (`status: evergreen`/`in-arbeit`) folgen aber den Vault-Typen `dokument` und `referenz`; ein neues Feld ohne Verbraucher kommt nicht hinein (Kit: `tests/apps/finance-ledger/core/notes/frontmatterSchema.test.ts`)
 - Categorizer-**Logik** forken — der eingebaute Import bleibt Parity-gebunden an die Referenz
 
 ## Context index
 
-- Bevor du Notizen des Imports (`src/core/notes/`, `src/core/import/`), den Paritätsvergleich oder die Frontmatter- und Ledger-Schemas anfasst: `.claude/rules/notes-importer.md`.
-- Bevor du Schnappschüsse oder ihre Rotation (`src/core/snapshot/`) änderst: `.claude/rules/snapshots.md`.
+- Bevor du Notizen des Imports, den Paritätsvergleich oder die Frontmatter- und Ledger-Schemas anfasst: im Repo obsidian-kit die Regel apps-finance-ledger-import (lädt dort mit den App-Pfaden).
+- Bevor du Schnappschüsse oder ihre Rotation änderst: im Repo obsidian-kit die Regel apps-finance-ledger-snapshots.
 - Bevor du eine Altentscheidung (keine Node-APIs, Release-Weg und Store-Verteilung, erledigte Konventions-Punkte) übernimmst: `docs/internal/decisions.md`.
 - Vor einem Release, einer Store-Einreichung oder einem Rescan: `../.claude/rules/release-und-store.md`, Skills `plugin-release-setup` und `store-rescan`.
 - Bevor du den GUI-Smoke änderst oder fährst: `docs/SMOKE.md` (Checkliste); Treiber-Regeln, Instanz und Lock des Dachs: `../.claude/rules/gui-smoke-treiber.md`, `../.claude/rules/obsidian-instanz.md`, `../.claude/rules/cdp-lock.md`, `../.claude/rules/staging-vaults.md`.

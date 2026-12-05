@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.125.0, src/apps/finance-ledger/obsidian/ledgerReads.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.126.0, src/apps/finance-ledger/obsidian/ledgerReads.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Reads of the files in the finance folder, shared by the panels of the hub and the commands at the Obsidian CLI:
 // one way from the paths to the values, drawn by one side and answered by the other.
 import { normalizePath, type App } from 'obsidian';

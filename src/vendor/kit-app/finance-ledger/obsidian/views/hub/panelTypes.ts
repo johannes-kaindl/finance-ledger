@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.125.0, src/apps/finance-ledger/obsidian/views/hub/panelTypes.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.126.0, src/apps/finance-ledger/obsidian/views/hub/panelTypes.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { HubController as KitHubController, HubPanel } from '../../../../../kit-obsidian/hub';
 
 export type FinanceTabId = 'dashboard' | 'ledger' | 'category' | 'saldo' | 'tbc';

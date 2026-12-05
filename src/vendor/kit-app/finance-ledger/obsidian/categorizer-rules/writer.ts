@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.125.0, src/apps/finance-ledger/obsidian/categorizer-rules/writer.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.126.0, src/apps/finance-ledger/obsidian/categorizer-rules/writer.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { App, TFile } from 'obsidian';
 import type { CategorizerRule, CategorizerRulesResult, ConflictWarning } from './loader';
 import type { VaultPort } from '../../core/ports';

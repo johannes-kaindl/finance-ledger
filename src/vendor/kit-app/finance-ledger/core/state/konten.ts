@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.125.0, src/apps/finance-ledger/core/state/konten.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.126.0, src/apps/finance-ledger/core/state/konten.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * Die aktiven Konten, einmal gelesen und gemerkt.
  *
