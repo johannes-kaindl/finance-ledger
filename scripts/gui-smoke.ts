@@ -1011,13 +1011,22 @@ async function pruefeVeraltete(cdp: Cdp, root: string, art: "Delete all" | "Arch
     `Abbruch ${nachAbbruch === vorher ? "byte-gleich" : "GEÄNDERT"} · veraltete Regel ${wirkung ? "wie erwartet" : "NICHT wie erwartet"} · fremde Notiz ${fremd === null ? "WEG" : "da"} · zurückgeholt ${zurueck === vorher ? "byte-gleich" : "ABWEICHEND"}`);
 }
 
-const einstellung = (name: string): string => `[...document.querySelectorAll(".modal.mod-settings .setting-item")].find((z) => z.querySelector(".setting-item-name")?.textContent === ${JSON.stringify(name)})`;
+// Gesucht wird im Element des offenen Tabs, nicht im Dokument des Fensters: das gilt, wo immer Obsidian die Einstellungen zeichnet.
+const tabEl = `(app.setting.activeTab?.containerEl)`;
+const einstellung = (name: string): string => `[...(${tabEl}?.querySelectorAll(".setting-item") ?? [])].find((z) => z.querySelector(".setting-item-name")?.textContent === ${JSON.stringify(name)})`;
 
 async function oeffneEinstellungen(cdp: Cdp): Promise<void> {
   await schliesseModale(cdp);
   await clearNotices(cdp);
   await cdp.evaluate(`app.setting.open(); app.setting.openTabById("${PLUGIN_ID}"); await new Promise((r) => setTimeout(r, 1200)); return true;`);
-  await warte(cdp, einstellung("When merging rules"), "Einstellung „When merging rules“");
+  if (!(await pollUntil<boolean>(cdp, `return (${einstellung("When merging rules")}) ? true : null;`, 15_000, 300))) {
+    const lage = await cdp.evaluate<string>(`
+      const el = ${tabEl};
+      return JSON.stringify({ tab: app.setting.activeTab?.id ?? null, imDokument: el ? document.contains(el) : null, namen: [...(el?.querySelectorAll(".setting-item-name") ?? [])].map((n) => n.textContent).slice(0, 40), text: (el?.textContent ?? "").slice(0, 200) });
+    `);
+    await schliesseEinstellungen(cdp);
+    throw new Vorbedingung(`Nicht erreicht: Einstellung „When merging rules“ — ${lage}`);
+  }
   await cdp.evaluate(`(${einstellung("When merging rules")}).scrollIntoView({ block: "center" }); await new Promise((r) => setTimeout(r, 400)); return true;`);
 }
 
@@ -1029,7 +1038,7 @@ async function pruefeEinstellungsgruppe(cdp: Cdp): Promise<void> {
     return { modus: d.mergeSourceMode, ordner: d.ruleArchiveFolder };
   `);
   await oeffneEinstellungen(cdp);
-  const stellungen = await cdp.evaluate<string[]>(`return [...(${einstellung("When merging rules")}).querySelectorAll("select option")].map((o) => o.value);`);
+  const stellungen = await cdp.evaluate<string[]>(`return [...(${einstellung("When merging rules")}).querySelector("select").options].map((o) => o.value);`);
   const gelesen: string[] = [];
   for (const modus of ["delete", "archive", "deprecate"]) {
     await cdp.evaluate(`
@@ -1041,7 +1050,7 @@ async function pruefeEinstellungsgruppe(cdp: Cdp): Promise<void> {
     `);
     gelesen.push((await gespeichert()).modus ?? "(fehlt)");
   }
-  const feld = `document.querySelector('.modal.mod-settings input[placeholder="_Archive"]')`;
+  const feld = `${tabEl}?.querySelector('input[placeholder="_Archive"]')`;
   const tippe = async (wert: string): Promise<string> => {
     await cdp.evaluate(`
       const i = ${feld};
@@ -1092,7 +1101,7 @@ async function pruefeOhneAscii(cdp: Cdp, root: string): Promise<void> {
 }
 
 /** Bilder des Tabs, des Zusammenführen-Dialogs und der Einstellungsgruppe, hell und dunkel. */
-async function nimmBilder(cdp: Cdp, root: string, ziel: string, geraet: string): Promise<void> {
+async function nimmBilder(cdp: Cdp, root: string, ziel: string, geraet: string, port: number, vault: string): Promise<void> {
   await seedeRegeln(cdp, root);
   await cdp.evaluate(`app.plugins.plugins["${PLUGIN_ID}"].pluginData.rulesChangedAt = new Date().toISOString(); return true;`);
   for (const [thema, kurz] of [["moonstone", "hell"], ["obsidian", "dunkel"]] as const) {
@@ -1104,7 +1113,11 @@ async function nimmBilder(cdp: Cdp, root: string, ziel: string, geraet: string):
     await cdp.evaluate(`(${zeile("gsmokealpha")}).querySelector('[aria-label="Merge into another rule"]').click(); await new Promise((r) => setTimeout(r, 800)); return true;`);
     writeFileSync(join(ziel, `zusammenfuehren-${geraet}-${kurz}.png`), await capture(cdp));
     await oeffneEinstellungen(cdp);
-    writeFileSync(join(ziel, `einstellungen-${geraet}-${kurz}.png`), await capture(cdp));
+    // Am Desktop zeichnet Obsidian die Einstellungen in ein eigenes Fenster, am Telefon (emuliert) in das Hauptfenster.
+    const fenster = await attachTo("settings", port, vault).catch(() => null);
+    writeFileSync(join(ziel, `einstellungen-${geraet}-${kurz}.png`), await capture(fenster ?? cdp));
+    console.log(`  Bild einstellungen-${geraet}-${kurz}: ${fenster ? "Einstellungsfenster" : "Hauptfenster"}`);
+    fenster?.close();
     await schliesseEinstellungen(cdp);
   }
   await cdp.evaluate(`app.changeTheme("moonstone"); return true;`);
@@ -1669,7 +1682,7 @@ async function main(): Promise<void> {
     ] as const) {
       await bilanz.punkt(name, () => pruefeVeraltete(cdp, root, art, name));
     }
-    await bilanz.punkt(EINSTELLUNGEN_PUNKT, () => pruefeEinstellungsgruppe(cdp));
+    await bilanz.punkt(EINSTELLUNGEN_PUNKT, () => pruefeEinstellungsgruppe(cdp).finally(() => schliesseEinstellungen(cdp)));
     await schliesseModale(cdp);
     await entferneRegelProben(cdp, root);
     await bilanz.punkt(OHNE_ASCII_PUNKT, () => pruefeOhneAscii(cdp, root));
@@ -1680,7 +1693,7 @@ async function main(): Promise<void> {
     // Bilder zuletzt: die Mobil-Emulation lädt die App neu.
     const bilderOrdner = args.value("bilder");
     if (bilderOrdner !== undefined) {
-      await nimmBilder(cdp, root, bilderOrdner, "desktop");
+      await nimmBilder(cdp, root, bilderOrdner, "desktop", port, vault);
       const mobil = await mobilEin(cdp, async () => {
         const neu = await attachTo("workspace", port, vault);
         if (!neu) throw new Error("Nach emulateMobile kein Fenster");
@@ -1688,7 +1701,7 @@ async function main(): Promise<void> {
         return neu;
       });
       try {
-        await nimmBilder(mobil, root, bilderOrdner, "mobil");
+        await nimmBilder(mobil, root, bilderOrdner, "mobil", port, vault);
       } finally {
         // Beide Wechsel laden Obsidian neu: danach gilt nur eine frische Verbindung (das Aufräumen unten nutzt sie).
         await mobilAus(mobil);
