@@ -4,13 +4,18 @@ All notable changes to the Finance Ledger plugin. Format after [Keep a Changelog
 
 ## [Unreleased]
 
+### Changed
+
+- The whole plugin code moved into the shared library (obsidian-kit, app `finance-ledger`); the plugin only vendors it. Nothing changes for you: same views, commands, command line actions, settings and notes.
+
+## [0.14.0] — 2026-12-05
+
 ### Added
 
 - **Commands at Obsidian's command line interface** (Obsidian 1.12.2 or newer): `finance-ledger:status`, `finance-ledger:tbc`, `finance-ledger:balances`, `finance-ledger:categories` and `finance-ledger:rule-check`. All of them only read; lists are cut at `limit=` (20 without it), and `format=json` gives an answer for scripts. See "Command line" in the README.
 
 ### Changed
 
-- The whole plugin code moved into the shared library (obsidian-kit, app `finance-ledger`); the plugin only vendors it. Nothing changes for you: same views, commands, command line actions, settings and notes.
 - The spacing of the block with the amount preview in the settings now comes from the shared building blocks (`SETTING_BODY_HOST_CSS`); the plugin's own rule is gone. The block sits a little closer to the top of its card.
 - Kit pins move to obsidian-kit 0.126.0 and code-kit 0.105.0, including the shared command line binding (`cli-actions`, `cli-contract`).
 
