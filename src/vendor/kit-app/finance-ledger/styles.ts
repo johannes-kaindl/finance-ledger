@@ -631,6 +631,10 @@ body {
 .fl-rules { padding: 0 var(--fl-space-2) var(--fl-space-3); }
 .fl-rules-section { margin-top: var(--fl-space-3); }
 .fl-rules-actions { margin-top: var(--fl-space-2); }
+/* Die Konfliktzeile trägt zwei Dateinamen als Knöpfe: sie stehen unter dem Muster, sonst drücken sie es in der Seitenleiste auf Breite null. */
+.fl-rules-conflicts .setting-item:not(.setting-item-heading) { flex-wrap: wrap; row-gap: var(--fl-space-2); }
+.fl-rules-conflicts .setting-item:not(.setting-item-heading) .setting-item-info { flex: 1 0 100%; }
+.fl-rules-conflicts .setting-item:not(.setting-item-heading) .setting-item-control { flex-wrap: wrap; justify-content: flex-start; }
 .fl-rules-history summary { cursor: pointer; font-weight: 600; }
 .fl-rebuild-hint {
   display: flex;

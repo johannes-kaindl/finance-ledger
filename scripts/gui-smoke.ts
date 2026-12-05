@@ -867,7 +867,7 @@ async function regelStand(cdp: Cdp, root: string): Promise<string> {
 
 async function pruefeTabRegeln(cdp: Cdp, root: string): Promise<void> {
   await seedeRegeln(cdp, root);
-  const t = await cdp.evaluate<{ reihen: string[]; gruppe: string; desc: string; veraltet: string[]; konflikt: string; halb: string[] }>(`
+  const t = await cdp.evaluate<{ reihen: string[]; gruppe: string; desc: string; veraltet: string[]; konflikt: string; konfliktBreite: number; halb: string[] }>(`
     const body = document.querySelector(".fl-rules");
     const namen = (cls) => [...body.querySelectorAll(cls + " .setting-item:not(.setting-item-heading) .setting-item-name")].map((n) => n.textContent);
     return {
@@ -876,14 +876,16 @@ async function pruefeTabRegeln(cdp: Cdp, root: string): Promise<void> {
       desc: (${zeile("gsmokealpha")})?.querySelector(".setting-item-description")?.textContent ?? "",
       veraltet: namen(".fl-rules-deprecated"),
       konflikt: body.querySelector(".fl-rules-conflicts")?.textContent ?? "",
+      // Sichtbar, nicht nur im DOM: die Knöpfe hatten das Muster auf Breite null gedrückt (Bildbefund 2026-12-05).
+      konfliktBreite: Math.round(body.querySelector(".fl-rules-conflicts .setting-item:not(.setting-item-heading) .setting-item-name")?.getBoundingClientRect().width ?? 0),
       halb: namen(".fl-rules-incomplete"),
     };
   `);
   const soll = ["fl-rules-conflicts", "fl-rules-incomplete", "fl-rules-group"];
   const ok = soll.every((x, i) => t.reihen[i] === x) && t.gruppe === `${SMOKE_KONTO} (3)` && /0 matches in the journal · priority 910/.test(t.desc)
-    && t.veraltet.includes("gsmoke-alt.md") && !t.veraltet.includes("gui-smoke-fremd.md") && t.konflikt.includes("gsmokedoppelt") && t.halb.includes("gsmoke-halb.md");
+    && t.veraltet.includes("gsmoke-alt.md") && !t.veraltet.includes("gui-smoke-fremd.md") && t.konflikt.includes("gsmokedoppelt") && t.konfliktBreite > 100 && t.halb.includes("gsmoke-halb.md");
   record("Tab Regeln: Konflikte und unvollständige oben, Gruppen nach Konto mit Trefferzahl, veraltete getrennt", ok,
-    `Abfolge ${t.reihen.slice(0, 3).join(", ")} · Gruppe „${t.gruppe}“ · Zeile „${t.desc}“ · veraltet ${t.veraltet.join(", ")} · unvollständig ${t.halb.join(", ")}`);
+    `Abfolge ${t.reihen.slice(0, 3).join(", ")} · Gruppe „${t.gruppe}“ · Zeile „${t.desc}“ · veraltet ${t.veraltet.join(", ")} · unvollständig ${t.halb.join(", ")} · Konfliktmuster ${t.konfliktBreite} px breit`);
 }
 
 async function pruefeBearbeiten(cdp: Cdp, root: string): Promise<void> {
