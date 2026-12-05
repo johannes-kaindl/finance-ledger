@@ -26,7 +26,7 @@ Obsidian-Plugin, das hledger-Journale als filterbare Tabellen mit Saldo- und Kat
 
 **Slice-10 Detail-Pages-Layer:** Der Importer schreibt 7 zusätzliche Wikilink-Achsen, 2 neue Notizklassen (Transaktionstypen + Mandate) und eine Lebensbereich-Schicht in den Vault. Plugin-Code unverändert (tolerant gegen erweiterte Notizschemas).
 
-**Tests:** 684 grün. **Bundle-Größe:** ~165 kB (`main.js`).
+**Tests:** die Fachtests laufen in obsidian-kit (`tests/apps/finance-ledger/`), Verdrahtung und Bundle-Wächter hier. **Bundle-Größe:** ~295 kB (`main.js`).
 
 ## Funktionen
 
@@ -244,7 +244,7 @@ Monatsberichte tragen einen Budget-Abschnitt: Soll (12-Monats-Mittel) / Ist / Pr
 
 ```bash
 npm install                # einmalig
-npm test                   # vitest run (684 grün)
+npm test                   # vitest run (Verdrahtung und Bundle-Wächter)
 npm run build              # esbuild → main.js (Repo-Root)
 npm run dev                # esbuild --watch (Sourcemap inline, kein Minify)
 npm run deploy             # build + manifest.json, main.js, styles.css ins Vault kopieren

@@ -26,7 +26,7 @@ An Obsidian plugin that renders hledger journals as filterable tables with balan
 
 **Slice-10 detail-pages layer:** the importer writes 7 additional wikilink axes, 2 new note classes (transaction types + mandates) and a life-area layer into the vault. Plugin code unchanged (tolerant of extended note schemas).
 
-**Tests:** 684 green. **Bundle size:** ~165 kB (`main.js`).
+**Tests:** feature tests run in obsidian-kit (`tests/apps/finance-ledger/`), wiring and bundle guard here. **Bundle size:** ~295 kB (`main.js`).
 
 ## Features
 
@@ -255,7 +255,7 @@ Monthly reports carry a budget section: target (12-month average) / actual / for
 
 ```bash
 npm install                # once
-npm test                   # vitest run (684 green)
+npm test                   # vitest run (wiring and bundle guard)
 npm run build              # esbuild → main.js (repo root)
 npm run dev                # esbuild --watch (inline sourcemap, no minify)
 npm run deploy             # build + copy manifest.json, main.js, styles.css into a vault
