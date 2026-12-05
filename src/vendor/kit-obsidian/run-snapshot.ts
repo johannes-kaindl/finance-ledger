@@ -45,7 +45,7 @@
 //
 // ── Ausdünnen (`pruneRuns`, und am Ende von `finish`) ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 // Kit-GFS (`selectGfsRetention`, Vorgabe `DEFAULT_GFS_POLICY`) über alle Läufe des Plugins, neue und alte zusammen. Der jüngste Lauf bleibt immer (`keepNewest`), der eben
-// abgeschlossene auch (`protect`). Ein Fehler beim Ausdünnen macht den Lauf nicht ungültig.
+// abgeschlossene auch (`protect`), dazu was der Träger über `keep` nennt. Ein Fehler beim Ausdünnen macht den Lauf nicht ungültig.
 //
 // ── Schreibwege ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 // `io` liest und schreibt die Dateien des Laufs (nicht die Schnappschüsse). Die Vorgabe `vaultRunIo(app)` nimmt für Dateien im Vault-Index die Vault-API (`modify`, `create`,
@@ -90,6 +90,11 @@ export interface RunSnapshotOptions {
   io?: RunSnapshotIo;
   policy?: GfsPolicy;
   calendar?: GfsCalendar;
+  /**
+   * Läufe (`id`), die das Ausdünnen zusätzlich zur Staffelung behält, etwa solche, die etwas gelöscht haben. Gefragt bei jedem Ausdünnen (`pruneRuns`, `finish`) mit dem Stand von
+   * da, neueste zuerst. Der Aufrufer begrenzt die Zahl selbst; ohne `keep` ändert sich nichts. Wirft es, wird nichts gelöscht (`pruneError`).
+   */
+  keep?: (runs: readonly RunInfo[]) => readonly string[];
 }
 
 export interface RunInfo {
@@ -348,7 +353,7 @@ export async function pruneRuns(
 ): Promise<string[]> {
   const { runs } = await listRuns(app, o);
   const { drop } = selectGfsRetention(runs.map((r) => ({ name: r.id, time: r.time })), (o.now ?? new Date()).getTime(), {
-    policy: o.policy ?? DEFAULT_GFS_POLICY, calendar: o.calendar, keepNewest: true, protect: o.protect ?? [],
+    policy: o.policy ?? DEFAULT_GFS_POLICY, calendar: o.calendar, keepNewest: true, protect: [...(o.protect ?? []), ...(o.keep?.(runs) ?? [])],
   });
   const root = pluginDir(app, o.pluginId);
   for (const id of drop) await app.vault.adapter.rmdir(`${root}/${id}`, true);

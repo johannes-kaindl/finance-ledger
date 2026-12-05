@@ -1,5 +1,6 @@
 // vendored from obsidian-kit@0.127.0, src/apps/finance-ledger/obsidian/categorizer-rules/loader.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { App } from 'obsidian';
+import type { RuleNote } from '../../core/import/rules';
 import { baseName } from '../../../../kit/rel-path';
 
 export interface CategorizerRule {
@@ -12,7 +13,15 @@ export interface CategorizerRule {
   noteFile: string;
   /** Vault-Pfad der Notiz (Schreibwege der Regel-Verwaltung). */
   path: string;
+  /** Platz der Notiz in der Reihenfolge des Vaults (`compareRuleOrder`). */
+  order?: number;
 }
+
+/** Die eine Abbildung auf die Form des Kerns, für Importer und Vorschau: `sourceFile` ist der Vault-Pfad. */
+export const toRuleNote = (r: CategorizerRule): RuleNote => ({
+  pattern: r.pattern, patternType: r.patternType, ledgerAccount: r.ledgerAccount, priority: r.priority, tags: r.tags, aliases: r.aliases,
+  sourceFile: r.path, order: r.order,
+});
 
 export interface ConflictWarning {
   pattern: string;
@@ -86,6 +95,7 @@ export function scanRuleNotes(app: App): RuleNoteEntry[] {
         aliases: strings(fm['aliases']),
         noteFile: name,
         path,
+        order: out.length,
       };
     }
     out.push({ path, name, deprecated: fm['deprecated'] === true, rule, ledgerAccount: ledgerAccount ?? '' });

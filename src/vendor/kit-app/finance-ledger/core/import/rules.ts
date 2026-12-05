@@ -8,6 +8,8 @@
  * fertige, sortierte Liste und wendet sie an.
  */
 
+import { baseName } from "../../../../kit/rel-path";
+
 export interface MatchRule {
 	/** Kleingeschriebener Suchbegriff; er muss im Namen der Gegenseite vorkommen. */
 	pattern: string;
@@ -39,7 +41,21 @@ export interface RuleNote {
 	priority: number;
 	tags: string[];
 	aliases: string[];
+	/** Dateiname oder Vault-Pfad der Notiz; sortiert wird nach dem Dateinamen. */
 	sourceFile: string;
+	/** Platz der Notiz in der Reihenfolge des Vaults: entscheidet zwischen gleichnamigen Notizen gleicher Priorität. Fehlt er, die Eingabereihenfolge. */
+	order?: number;
+}
+
+/**
+ * Die eine Reihenfolge der Regeln, für Importer, Vorschau und Liste: `priority` aufsteigend, dann der Dateiname (nicht der Pfad — so bucht der
+ * Importer seit jeher), dann die Reihenfolge des Vaults.
+ */
+export function compareRuleOrder(
+	a: { priority: number; path: string; order?: number },
+	b: { priority: number; path: string; order?: number },
+): number {
+	return a.priority - b.priority || compareCodepoints(baseName(a.path), baseName(b.path)) || (a.order ?? 0) - (b.order ?? 0);
 }
 
 /**
@@ -54,9 +70,8 @@ export interface RuleNote {
  * Aliase werden zu eigenen Einträgen expandiert; sie erben Konto und Tags.
  */
 export function buildRules(notes: readonly RuleNote[]): CategorizerRules {
-	const sorted = [...notes].sort(
-		(a, b) => a.priority - b.priority || compareCodepoints(a.sourceFile, b.sourceFile),
-	);
+	const key = (n: RuleNote) => ({ priority: n.priority, path: n.sourceFile, order: n.order });
+	const sorted = [...notes].sort((a, b) => compareRuleOrder(key(a), key(b)));
 
 	const counterparty: MatchRule[] = [];
 	const paypal: MatchRule[] = [];

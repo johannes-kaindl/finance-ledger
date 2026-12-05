@@ -105,6 +105,9 @@ const DIMENSION_ORDNER = [
 const SPARZIEL_ORDNER = [{ ordner: "30-Sparziele" }] as const;
 
 /** Alle Prüfpunkte (Nenner der Bilanz). Zweig-Alternativen tragen einen Namen, nie zwei. */
+const EINSTELLUNGEN_PUNKT = "Einstellungen, Gruppe Regel-Verwaltung: die drei Stellungen und der Archivordner speichern über die Oberfläche in data.json";
+const OHNE_ASCII_PUNKT = "Regel aus einem Muster ohne ASCII-Zeichen heißt regel.md, „Zurückholen“ nimmt sie wieder weg";
+
 const PUNKTE = [
   "Plugin ist geladen",
   "Befehl ist registriert",
@@ -148,6 +151,8 @@ const PUNKTE = [
   "Zusammenführen (archivieren): Quelle im Archivordner und veraltet, Zurückholen byte-gleich",
   "Konto umbenennen: „Abbrechen“ schreibt nichts, Bestätigen ändert alle Regeln des Kontos",
   "Veraltete Regeln: „Abbrechen“ schreibt nichts, „Alle löschen“ lässt fremde Notizen stehen, Zurückholen byte-gleich",
+  EINSTELLUNGEN_PUNKT,
+  OHNE_ASCII_PUNKT,
   "Veraltete Regeln: „Alle archivieren“ verschiebt, Zurückholen byte-gleich",
   "Kategorien — Zeitrahmen schränkt ein und reist in den Ledger-Filter",
   "Neuaufbau fragt vorher; „Abbrechen“ schreibt nichts",
@@ -1006,7 +1011,87 @@ async function pruefeVeraltete(cdp: Cdp, root: string, art: "Delete all" | "Arch
     `Abbruch ${nachAbbruch === vorher ? "byte-gleich" : "GEÄNDERT"} · veraltete Regel ${wirkung ? "wie erwartet" : "NICHT wie erwartet"} · fremde Notiz ${fremd === null ? "WEG" : "da"} · zurückgeholt ${zurueck === vorher ? "byte-gleich" : "ABWEICHEND"}`);
 }
 
-/** Bilder des Tabs und des Zusammenführen-Dialogs, hell und dunkel. */
+const einstellung = (name: string): string => `[...document.querySelectorAll(".modal.mod-settings .setting-item")].find((z) => z.querySelector(".setting-item-name")?.textContent === ${JSON.stringify(name)})`;
+
+async function oeffneEinstellungen(cdp: Cdp): Promise<void> {
+  await schliesseModale(cdp);
+  await clearNotices(cdp);
+  await cdp.evaluate(`app.setting.open(); app.setting.openTabById("${PLUGIN_ID}"); await new Promise((r) => setTimeout(r, 1200)); return true;`);
+  await warte(cdp, einstellung("When merging rules"), "Einstellung „When merging rules“");
+  await cdp.evaluate(`(${einstellung("When merging rules")}).scrollIntoView({ block: "center" }); await new Promise((r) => setTimeout(r, 400)); return true;`);
+}
+
+const schliesseEinstellungen = (cdp: Cdp): Promise<unknown> => cdp.evaluate(`app.setting.close(); await new Promise((r) => setTimeout(r, 500)); return true;`);
+
+async function pruefeEinstellungsgruppe(cdp: Cdp): Promise<void> {
+  const gespeichert = (): Promise<{ modus?: string; ordner?: string }> => cdp.evaluate(`
+    const d = JSON.parse(await app.vault.adapter.read(app.vault.configDir + "/plugins/${PLUGIN_ID}/data.json"));
+    return { modus: d.mergeSourceMode, ordner: d.ruleArchiveFolder };
+  `);
+  await oeffneEinstellungen(cdp);
+  const stellungen = await cdp.evaluate<string[]>(`return [...(${einstellung("When merging rules")}).querySelectorAll("select option")].map((o) => o.value);`);
+  const gelesen: string[] = [];
+  for (const modus of ["delete", "archive", "deprecate"]) {
+    await cdp.evaluate(`
+      const s = (${einstellung("When merging rules")}).querySelector("select");
+      s.value = ${JSON.stringify(modus)};
+      s.dispatchEvent(new Event("change", { bubbles: true }));
+      await new Promise((r) => setTimeout(r, 1000));
+      return true;
+    `);
+    gelesen.push((await gespeichert()).modus ?? "(fehlt)");
+  }
+  const feld = `document.querySelector('.modal.mod-settings input[placeholder="_Archive"]')`;
+  const tippe = async (wert: string): Promise<string> => {
+    await cdp.evaluate(`
+      const i = ${feld};
+      i.focus();
+      i.value = ${JSON.stringify(wert)};
+      i.dispatchEvent(new Event("input", { bubbles: true }));
+      i.blur();
+      await new Promise((r) => setTimeout(r, 1200));
+      return true;
+    `);
+    return (await gespeichert()).ordner ?? "(fehlt)";
+  };
+  await warte(cdp, feld, "Feld Archivordner");
+  const gesetzt = await tippe("gsmoke-archiv");
+  const geleert = await tippe("");
+  await schliesseEinstellungen(cdp);
+  record(EINSTELLUNGEN_PUNKT, stellungen.join() === "deprecate,delete,archive" && gelesen.join() === "delete,archive,deprecate" && gesetzt === "gsmoke-archiv" && geleert === "",
+    `Stellungen ${stellungen.join(", ")} · data.json nacheinander ${gelesen.join(", ")} · Archivordner „${gesetzt}“, geleert „${geleert}“`);
+}
+
+async function pruefeOhneAscii(cdp: Cdp, root: string): Promise<void> {
+  const ordner = regelPfade(root).ordner;
+  const vorher = await listeDateien(cdp, ordner);
+  await schliesseModale(cdp);
+  await cdp.evaluate(`app.commands.executeCommandById(${JSON.stringify(TBC_COMMAND_ID)}); return true;`);
+  const knopf = `[...document.querySelectorAll("table button")].find((b) => /^Classify$/.test(b.textContent.trim()))`;
+  await warte(cdp, knopf, "„Classify“-Knopf im TBC-Tab");
+  if (!(await clickReal(cdp, knopf))) throw new Vorbedingung("Klick auf „Classify“ erreichte den Knopf nicht");
+  await warte(cdp, `document.querySelector(".modal-container input[list]")`, "Regel-Dialog");
+  await cdp.evaluate(`
+    const muster = document.querySelector(".modal-container input");
+    muster.value = "€€";
+    muster.dispatchEvent(new Event("input", { bubbles: true }));
+    const konto = document.querySelector(".modal-container input[list]");
+    konto.value = ${JSON.stringify(SMOKE_KONTO)};
+    konto.dispatchEvent(new Event("input", { bubbles: true }));
+    return true;
+  `);
+  await clearNotices(cdp);
+  const gespeichert = await oben(cdp, "Save rule");
+  await warte(cdp, `!document.querySelector(".modal-container")`, "Dialog zu");
+  const neu = (await listeDateien(cdp, ordner)).filter((f) => !vorher.includes(f));
+  await oeffneRegeln(cdp);
+  const geholt = await holeZurueck(cdp);
+  const danach = await listeDateien(cdp, ordner);
+  record(OHNE_ASCII_PUNKT, gespeichert && neu.join() === `${ordner}/regel.md` && geholt && danach.join("|") === vorher.join("|"),
+    `neu ${neu.join(", ") || "nichts"} · zurückgeholt ${geholt ? "bestätigt" : "ohne Rückfrage"} · Ordner ${danach.join("|") === vorher.join("|") ? "wie vorher" : "ABWEICHEND"}`);
+}
+
+/** Bilder des Tabs, des Zusammenführen-Dialogs und der Einstellungsgruppe, hell und dunkel. */
 async function nimmBilder(cdp: Cdp, root: string, ziel: string, geraet: string): Promise<void> {
   await seedeRegeln(cdp, root);
   await cdp.evaluate(`app.plugins.plugins["${PLUGIN_ID}"].pluginData.rulesChangedAt = new Date().toISOString(); return true;`);
@@ -1018,7 +1103,9 @@ async function nimmBilder(cdp: Cdp, root: string, ziel: string, geraet: string):
     writeFileSync(join(ziel, `regeln-${geraet}-${kurz}.png`), await capture(cdp));
     await cdp.evaluate(`(${zeile("gsmokealpha")}).querySelector('[aria-label="Merge into another rule"]').click(); await new Promise((r) => setTimeout(r, 800)); return true;`);
     writeFileSync(join(ziel, `zusammenfuehren-${geraet}-${kurz}.png`), await capture(cdp));
-    await schliesseModale(cdp);
+    await oeffneEinstellungen(cdp);
+    writeFileSync(join(ziel, `einstellungen-${geraet}-${kurz}.png`), await capture(cdp));
+    await schliesseEinstellungen(cdp);
   }
   await cdp.evaluate(`app.changeTheme("moonstone"); return true;`);
   await entferneRegelProben(cdp, root);
@@ -1582,8 +1669,10 @@ async function main(): Promise<void> {
     ] as const) {
       await bilanz.punkt(name, () => pruefeVeraltete(cdp, root, art, name));
     }
+    await bilanz.punkt(EINSTELLUNGEN_PUNKT, () => pruefeEinstellungsgruppe(cdp));
     await schliesseModale(cdp);
     await entferneRegelProben(cdp, root);
+    await bilanz.punkt(OHNE_ASCII_PUNKT, () => pruefeOhneAscii(cdp, root));
     console.log("── Rückfrage vor dem Überschreiben");
     await bilanz.punkt("Neuaufbau fragt vorher; „Abbrechen“ schreibt nichts", () => pruefeRueckfrage(cdp, root));
     console.log("── Kategorien: Zeitrahmen");

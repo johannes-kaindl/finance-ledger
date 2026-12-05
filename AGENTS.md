@@ -45,7 +45,7 @@ Das Plugin lädt **kein** Node-Modul, auch nicht dynamisch und auch nicht hinter
 
 ### Schnappschüsse der Regel-Änderungen
 
-Vor jedem Schreibvorgang an den Categorizer-Regeln entsteht ein Lauf (Kit `run-snapshot`) unter `<configDir>/plugins/finance-ledger/snapshots/by-run/`, aufbewahrt nach Kit-GFS; alte Dateien unter `<financeRoot>/.fl-snapshots/` werden nur noch gelesen. Regeln und Grund: Regel apps-finance-ledger-snapshots in obsidian-kit.
+Vor jedem Schreibvorgang an den Categorizer-Regeln entsteht ein Lauf (Kit `run-snapshot`) unter `<configDir>/plugins/finance-ledger/snapshots/by-run/`, aufbewahrt nach Kit-GFS (Läufe mit gelöschten Notizen zusätzlich, die neuesten 50); alte Dateien unter `<financeRoot>/.fl-snapshots/` werden nur noch gelesen. Regeln und Grund: Regel apps-finance-ledger-snapshots in obsidian-kit.
 
 ## Commands
 

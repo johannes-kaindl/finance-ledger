@@ -8,7 +8,7 @@
 import type { App } from 'obsidian';
 import { patchFrontmatter, type FrontmatterPatchSpec } from '../../../../kit/frontmatter-patch';
 import { locateFrontmatter, parseFrontmatter } from '../../../../kit/frontmatter';
-import { startRunSnapshot, vaultRunIo, type RunHandle, type RunSnapshotIo } from '../../../../kit-obsidian/run-snapshot';
+import { startRunSnapshot, vaultRunIo, type RunHandle, type RunInfo, type RunSnapshotIo, type RunSnapshotOptions } from '../../../../kit-obsidian/run-snapshot';
 import { errorMessage } from '../../../../kit/error-message';
 import { baseName } from '../../../../kit/rel-path';
 import { isInFolder } from '../../../../kit/folder-scope';
@@ -16,6 +16,22 @@ import { mergedAliases } from '../../core/rules/ruleView';
 
 /** Plugin-Id: Ablage der Läufe unter `<configDir>/plugins/finance-ledger/snapshots/by-run/` und Aufrufer-Kennung für `createNote`. */
 export const RULES_PLUGIN_ID = 'finance-ledger';
+
+/** So viele Läufe, die Notizen gelöscht haben, bleiben über die Staffelung hinaus; ältere dünnt die Kit-GFS aus wie jeden Lauf. */
+export const DELETE_RUNS_KEPT = 50;
+
+/** Hat der Lauf eine Notiz gelöscht? `meta.removes` steht schon vor der ersten Änderung da und zählt auch für einen abgebrochenen Lauf. */
+const removedSomething = (run: RunInfo): boolean =>
+  run.manifest.meta?.['removes'] === true || run.manifest.entries.some((e) => e.existed && e.movedFrom === undefined && e.afterAbsent === true);
+
+/**
+ * Die Einstellungen JEDES Laufs der Regel-Verwaltung — jeder Lauf dünnt am Ende alle aus. Gelöschte Notizen sind nur über ihren Lauf sicher
+ * zurückholbar (der Papierkorb kann auf „endgültig löschen“ stehen), deshalb fallen diese Läufe nicht durch spätere desselben Tages heraus.
+ */
+export const RULE_RUN_OPTIONS: RunSnapshotOptions = {
+  pluginId: RULES_PLUGIN_ID,
+  keep: (runs) => runs.filter(removedSomething).slice(0, DELETE_RUNS_KEPT).map((r) => r.id),
+};
 
 /** Art eines Laufs, steht in `manifest.meta.kind` und trägt die Beschriftung in der Stände-Liste. */
 export type RuleRunKind = 'create' | 'edit' | 'merge' | 'rename' | 'archive' | 'delete' | 'restore';
@@ -57,6 +73,8 @@ interface Step {
   run: (io: RunSnapshotIo) => Promise<void>;
   /** Ziel eines Umbenennens: dann `captureMove` statt `capture`. */
   moveTo?: string;
+  /** Der Schritt löscht die Notiz. */
+  removes?: boolean;
 }
 
 /** Führt die Schritte als einen Lauf aus. Ohne Schritte entsteht kein Lauf. */
@@ -70,7 +88,8 @@ export async function runRuleSteps(
   const io = vaultRunIo(app);
   let handle: RunHandle;
   try {
-    handle = await startRunSnapshot(app, { pluginId: RULES_PLUGIN_ID, origin: label, meta: { kind } });
+    const meta = steps.some((s) => s.removes) ? { kind, removes: true } : { kind };
+    handle = await startRunSnapshot(app, { ...RULE_RUN_OPTIONS, origin: label, meta });
     // Alle Vorabstände VOR der ersten Änderung: scheitert einer, ist noch nichts geschrieben.
     await handle.capture(steps.filter((s) => s.moveTo === undefined).map((s) => s.path));
     for (const s of steps) if (s.moveTo !== undefined) await handle.captureMove(s.path, s.moveTo);
@@ -211,7 +230,7 @@ export async function mergeRules(app: App, options: MergeOptions): Promise<RuleR
   const steps: Step[] = [writeStep(targetPath, patched(target, { aliases, updated: stamp(now) }))];
   const deprecated = (): string => patched(source, { deprecated: true, updated: stamp(now) });
   if (mode === 'delete') {
-    steps.push({ path: sourcePath, run: (w) => w.remove(sourcePath) });
+    steps.push({ path: sourcePath, removes: true, run: (w) => w.remove(sourcePath) });
   } else if (mode === 'deprecate') {
     steps.push(writeStep(sourcePath, deprecated()));
   } else {
@@ -278,7 +297,7 @@ export async function archiveDeprecatedRules(app: App, paths: readonly string[],
 
 export async function deleteDeprecatedRules(app: App, paths: readonly string[]): Promise<RuleRunResult> {
   const { ok, skipped } = await deprecatedOnly(vaultRunIo(app), paths);
-  const steps: Step[] = ok.map((path) => ({ path, run: (w) => w.remove(path) }));
+  const steps: Step[] = ok.map((path) => ({ path, removes: true, run: (w) => w.remove(path) }));
   const res = await runRuleSteps(app, 'delete', `delete ${steps.length} deprecated rules`, steps);
   return { ...res, skipped };
 }

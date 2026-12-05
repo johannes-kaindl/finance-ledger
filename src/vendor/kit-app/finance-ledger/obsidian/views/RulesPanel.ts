@@ -9,9 +9,8 @@ import { watchFolder } from '../../../../kit-obsidian/watch-folder';
 import { errorMessage } from '../../../../kit/error-message';
 import { isInFolder } from '../../../../kit/folder-scope';
 import { groupByAccount, ruleHits } from '../../core/rules/ruleView';
-import type { RuleNote } from '../../core/import/rules';
 import type { Transaction } from '../../core/parser/ledger';
-import { loadCategorizerRules, scanRuleNotes, type CategorizerRule, type RuleNoteEntry } from '../categorizer-rules/loader';
+import { loadCategorizerRules, scanRuleNotes, toRuleNote, type CategorizerRule, type RuleNoteEntry } from '../categorizer-rules/loader';
 import {
   archiveDeprecatedRules, deleteDeprecatedRules, mergeRules, renameAccountInRules, RuleRunError, type RuleRunResult,
 } from '../categorizer-rules/ops';
@@ -37,10 +36,6 @@ export interface RulesAccessor {
   loadData: () => Promise<PluginData>;
   saveData: (data: PluginData) => Promise<void>;
 }
-
-export const toRuleNote = (r: CategorizerRule): RuleNote => ({
-  pattern: r.pattern, patternType: r.patternType, ledgerAccount: r.ledgerAccount, priority: r.priority, tags: r.tags, aliases: r.aliases, sourceFile: r.path,
-});
 
 interface RulesModel {
   entries: RuleNoteEntry[];

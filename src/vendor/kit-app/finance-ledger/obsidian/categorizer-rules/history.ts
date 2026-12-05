@@ -14,7 +14,7 @@ import { stampedName, timeFromStampedName } from '../../../../kit/rotation';
 import { baseName } from '../../../../kit/rel-path';
 import { isInFolder } from '../../../../kit/folder-scope';
 import { isRecord } from '../../../../kit/is-record';
-import { RULES_PLUGIN_ID, RuleRunError, runRuleSteps, type RuleRunKind } from './ops';
+import { RULE_RUN_OPTIONS, RULES_PLUGIN_ID, RuleRunError, runRuleSteps, type RuleRunKind } from './ops';
 
 const LEGACY_AFFIXES = { prefix: 'rules-', suffix: '.json' } as const;
 const KINDS: readonly RuleRunKind[] = ['create', 'edit', 'merge', 'rename', 'archive', 'delete', 'restore'];
@@ -168,7 +168,7 @@ export async function restoreHistory(app: App, entry: HistoryEntry, options: { f
   const wanted = new Set([...plan.clean, ...plan.changed]);
   const entries = (runs.find((r) => r.id === entry.id)?.manifest.entries ?? []).filter((e) => wanted.has(e.path));
   const paths = [...new Set(entries.flatMap((e) => (e.movedFrom === undefined ? [e.path] : [e.path, e.movedFrom])))];
-  const safety = await startRunSnapshot(app, { pluginId: RULES_PLUGIN_ID, origin: `before restoring ${entry.label}`, meta: { kind: 'restore' } });
+  const safety = await startRunSnapshot(app, { ...RULE_RUN_OPTIONS, origin: `before restoring ${entry.label}`, meta: { kind: 'restore' } });
   await safety.capture(paths);
   try {
     return restoreResult(await restoreRun(app, { pluginId: RULES_PLUGIN_ID, id: entry.id, force: plan.changed }), safety.id);

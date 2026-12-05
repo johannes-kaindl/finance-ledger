@@ -7,7 +7,7 @@
  */
 
 import { parsePaypalRecipient } from "../import/paypal";
-import { buildRules, findMatchingRule, type CategorizerRules, type MatchRule, type RuleNote } from "../import/rules";
+import { buildRules, compareRuleOrder, findMatchingRule, type CategorizerRules, type MatchRule, type RuleNote } from "../import/rules";
 import type { Transaction } from "../parser/ledger";
 
 /**
@@ -128,8 +128,8 @@ export function renameImpact(rules: readonly { ledgerAccount: string; deprecated
 	return impact;
 }
 
-/** Regeln nach Konto gruppiert: Konten alphabetisch, je Gruppe in Importer-Reihenfolge (Priorität, dann Pfad). */
-export function groupByAccount<R extends { ledgerAccount: string; priority: number; path: string }>(
+/** Regeln nach Konto gruppiert: Konten alphabetisch, je Gruppe in Importer-Reihenfolge (`compareRuleOrder`). */
+export function groupByAccount<R extends { ledgerAccount: string; priority: number; path: string; order?: number }>(
 	rules: readonly R[],
 ): { account: string; rules: R[] }[] {
 	const groups = new Map<string, R[]>();
@@ -138,7 +138,7 @@ export function groupByAccount<R extends { ledgerAccount: string; priority: numb
 		.sort(([a], [b]) => a.localeCompare(b))
 		.map(([account, list]) => ({
 			account,
-			rules: list.sort((a, b) => a.priority - b.priority || (a.path < b.path ? -1 : a.path > b.path ? 1 : 0)),
+			rules: list.sort(compareRuleOrder),
 		}));
 }
 

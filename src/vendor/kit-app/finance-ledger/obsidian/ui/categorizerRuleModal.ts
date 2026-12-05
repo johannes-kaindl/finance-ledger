@@ -1,10 +1,9 @@
 // vendored from obsidian-kit@0.127.0, src/apps/finance-ledger/obsidian/ui/categorizerRuleModal.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { App, Modal, Notice, Setting, setIcon } from 'obsidian';
 import type { Transaction } from '../../core/parser/ledger';
-import { loadCategorizerRules, type CategorizerRule } from '../categorizer-rules/loader';
+import { loadCategorizerRules, toRuleNote, type CategorizerRule } from '../categorizer-rules/loader';
 import { editRule, RuleRunError, type RuleChanges } from '../categorizer-rules/ops';
 import { accountChanges } from '../../core/rules/ruleView';
-import type { RuleNote } from '../../core/import/rules';
 import { confirmAction } from '../../../../kit-obsidian/confirm';
 import { checkRulePattern } from '../categorizer-rules/check';
 import { createCategorizerRule } from '../categorizer-rules/writer';
@@ -208,7 +207,9 @@ export class CategorizerRuleModal extends Modal {
       const aliases = splitList(aliasesInput.value);
 
       if (edit) {
-        const priority = Number((priorityInput)?.value ?? edit.priority);
+        // Ein geleertes Feld ist keine 0.
+        const typed = (priorityInput)?.value ?? String(edit.priority);
+        const priority = typed.trim() === '' ? Number.NaN : Number(typed);
         if (!Number.isFinite(priority)) {
           new Notice(t('notice.rulePriorityInvalid'));
           return;
@@ -267,13 +268,22 @@ export class CategorizerRuleModal extends Modal {
     return { ...rules, counterpartyRules: rules.counterpartyRules.filter(r => r.path !== own), paypalRules: rules.paypalRules.filter(r => r.path !== own) };
   }
 
-  /** Rückfrage mit der Wirkung aufs Journal, dann der Lauf. Ein Abbruch lässt den Dialog offen. */
+  private saving = false;
+
+  /** Rückfrage mit der Wirkung aufs Journal, dann der Lauf. Ein Abbruch lässt den Dialog offen. Solange Rückfrage oder Lauf offen sind, zählt kein zweiter Klick. */
   async saveEdit(edit: CategorizerRule, changes: RuleChanges): Promise<void> {
+    if (this.saving) return;
+    this.saving = true;
+    try {
+      await this.confirmAndEdit(edit, changes);
+    } finally {
+      this.saving = false;
+    }
+  }
+
+  private async confirmAndEdit(edit: CategorizerRule, changes: RuleChanges): Promise<void> {
     const loaded = loadCategorizerRules(this.app);
-    const note = (r: CategorizerRule): RuleNote => ({
-      pattern: r.pattern, patternType: r.patternType, ledgerAccount: r.ledgerAccount, priority: r.priority, tags: r.tags, aliases: r.aliases, sourceFile: r.path,
-    });
-    const before = [...loaded.counterpartyRules, ...loaded.paypalRules].map(note);
+    const before = [...loaded.counterpartyRules, ...loaded.paypalRules].map(toRuleNote);
     const after = before.map(n => (n.sourceFile === edit.path ? { ...n, ...changes } : n));
     const moved = accountChanges(before, after, this.params.allTransactions);
     const ok = await confirmAction(this.app, {

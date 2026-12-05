@@ -12,7 +12,7 @@
  */
 
 import { parseYaml, type App } from "obsidian";
-import { loadCategorizerRules } from "./categorizer-rules/loader";
+import { loadCategorizerRules, toRuleNote } from "./categorizer-rules/loader";
 import { createImporterContext } from "../core/config/context";
 import { parseSparzieleConfig, type SparzielSpec } from "../core/config/sparziele";
 import { parseVertraegeConfig, type VertragSpec } from "../core/config/vertraege";
@@ -123,15 +123,7 @@ function collectRuleNotes(app: App): {
 	const { counterpartyRules, paypalRules, incomplete } =
 		loadCategorizerRules(app);
 	return {
-		notes: [...counterpartyRules, ...paypalRules].map((rule) => ({
-			pattern: rule.pattern,
-			patternType: rule.patternType,
-			ledgerAccount: rule.ledgerAccount,
-			priority: rule.priority,
-			tags: rule.tags,
-			aliases: rule.aliases,
-			sourceFile: rule.noteFile,
-		})),
+		notes: [...counterpartyRules, ...paypalRules].map(toRuleNote),
 		incomplete,
 	};
 }

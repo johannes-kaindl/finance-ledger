@@ -1,10 +1,11 @@
 // vendored from obsidian-kit@0.127.0, src/apps/finance-ledger/obsidian/categorizer-rules/writer.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
-import type { App, TFile } from 'obsidian';
+import { normalizePath, type App, type TFile } from 'obsidian';
 import type { CategorizerRule, CategorizerRulesResult, ConflictWarning } from './loader';
 import { createNote } from '../../../../kit-obsidian/create-note';
+import { safeFileName } from '../../../../kit-obsidian/safe-file-name';
 import { startRunSnapshot } from '../../../../kit-obsidian/run-snapshot';
 import { quoteScalar } from '../../../../kit/frontmatter';
-import { RULES_PLUGIN_ID } from './ops';
+import { RULE_RUN_OPTIONS, RULES_PLUGIN_ID } from './ops';
 
 export interface CreateRuleParams {
   pattern: string;
@@ -31,8 +32,9 @@ export interface CreateRuleResult {
   conflicts: ConflictWarning[];
 }
 
+/** Dateiname einer Regel ohne `.md`. Bleibt von einem Muster kein Zeichen übrig (etwa „€€“), heißt die Notiz `regel`; nur ein leeres Muster gibt `''`. */
 export function slugifyPattern(pattern: string): string {
-  return pattern
+  const slug = pattern
     .toLowerCase()
     .replace(/ä/g, 'ae')
     .replace(/ö/g, 'oe')
@@ -46,6 +48,7 @@ export function slugifyPattern(pattern: string): string {
     .replace(/[^a-z0-9-]/g, '')
     .replace(/-+/g, '-')
     .replace(/^-|-$/g, '');
+  return slug !== '' || pattern.trim() === '' ? slug : 'regel';
 }
 
 export function nextAvailablePriority(
@@ -158,9 +161,13 @@ export async function createCategorizerRule(
 
   // Schnappschuss VOR dem Schreiben. Scheitert er, wird nicht geschrieben: eine
   // Sicherung, die man im Fehlerfall überspringt, ist keine.
-  const path = `${rulesFolder}/${slug}.md`;
+  // Gesichert wird der Name, unter dem `createNote` wirklich anlegt: dieselbe Bereinigung (`filename-sanitizer` oder Kit), sonst zeigte der Lauf
+  // auf eine Datei, die es nicht gibt, und die Regel bliebe beim Zurückholen liegen.
+  const folder = normalizePath(rulesFolder.trim());
+  const fileName = safeFileName(app, `${slug}.md`, { caller: RULES_PLUGIN_ID }).name;
+  const path = folder === '' || folder === '/' ? fileName : `${folder}/${fileName}`;
   const run = options?.snapshot
-    ? await startRunSnapshot(app, { pluginId: RULES_PLUGIN_ID, origin: `create ${slug}.md`, meta: { kind: 'create' } })
+    ? await startRunSnapshot(app, { ...RULE_RUN_OPTIONS, origin: `create ${fileName}`, meta: { kind: 'create' } })
     : null;
   await run?.capture([path]);
 
@@ -172,6 +179,11 @@ export async function createCategorizerRule(
   try {
     const made = await createNote(app, { folder: rulesFolder, name: slug, content, caller: RULES_PLUGIN_ID, ifExists: 'reject' });
     if (!made.ok) throw new Error(made.message);
+    if (run && made.path !== path) {
+      // Zwei Antworten der Bereinigung auf denselben Namen: eine Notiz, die der Lauf nicht kennt, bleibt nicht liegen.
+      await app.fileManager.trashFile(made.file);
+      throw new Error(`${made.path}: unexpected file name (expected ${path}), nothing was created`);
+    }
     file = made.file;
   } finally {
     await run?.finish();
