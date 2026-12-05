@@ -46,6 +46,7 @@
  */
 
 import { execFileSync } from "node:child_process";
+import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { cwd } from "node:process";
 
@@ -65,6 +66,8 @@ import {
   type Cdp,
 } from "../../tools/obsidian-cdp/cdp.js";
 import { buildVault, requireEigenerBuild, stagingVaultDir } from "../../tools/obsidian-cdp/vault.js";
+import { mobilAus, mobilEin } from "../../tools/obsidian-cdp/chat-layout.js";
+import { capture } from "../../tools/obsidian-cdp/shot.js";
 
 const REPO_NAME = "finance-ledger";
 const PLUGIN_ID = "finance-ledger";
@@ -137,7 +140,15 @@ const PUNKTE = [
   "…und der Import-Report ebenso",
   "Import-Modal liest die Konten aus konten.yaml",
   "CSV-Vorschau zählt neu und Duplikate",
-  "Regel-Schreibvorgang legt Schnappschuss mit Vorzustand an und rotiert",
+  "Regel anlegen sichert als Lauf; alte Schnappschüsse bleiben liegen; „Zurückholen“ nimmt die neue Regel wieder weg",
+  "Tab Regeln: Konflikte und unvollständige oben, Gruppen nach Konto mit Trefferzahl, veraltete getrennt",
+  "Regel bearbeiten: „Abbrechen“ schreibt nichts, Bestätigen ändert die Notiz und zeigt den Neuaufbau-Hinweis",
+  "Zusammenführen (als veraltet markieren): Muster wird Alias, Zurückholen byte-gleich",
+  "Zusammenführen (löschen): Muster wird Alias, Zurückholen byte-gleich",
+  "Zusammenführen (archivieren): Quelle im Archivordner und veraltet, Zurückholen byte-gleich",
+  "Konto umbenennen: „Abbrechen“ schreibt nichts, Bestätigen ändert alle Regeln des Kontos",
+  "Veraltete Regeln: „Abbrechen“ schreibt nichts, „Alle löschen“ lässt fremde Notizen stehen, Zurückholen byte-gleich",
+  "Veraltete Regeln: „Alle archivieren“ verschiebt, Zurückholen byte-gleich",
   "Kategorien — Zeitrahmen schränkt ein und reist in den Ledger-Filter",
   "Neuaufbau fragt vorher; „Abbrechen“ schreibt nichts",
 ] as const;
@@ -734,48 +745,288 @@ async function pruefeSchnappschuss(cdp: Cdp, root: string): Promise<void> {
 
   const regelnNachher = await listeDateien(cdp, regelOrdner);
   const neueRegeln = regelnNachher.filter((p) => !regelnVorher.includes(p));
+  const alt = [...gueltig, ...fremd];
   const snapsNachher = await listeDateien(cdp, snapOrdner);
-  const neu = snapsNachher.filter((p) => !gueltig.includes(p) && !fremd.includes(p) && /rules-.*\.json$/.test(p));
-  const neuerSnap = neu[0];
-  let vorzustandOk = false;
-  let grund = "";
-  if (neuerSnap === undefined) {
-    grund = "kein neuer Schnappschuss";
-  } else {
-    const roh = await cdp.evaluate<string>(`return await app.vault.adapter.read(${JSON.stringify(neuerSnap)});`);
-    const snap = JSON.parse(roh) as { files: { path: string; content: string }[] };
-    const imSnap = Object.fromEntries(snap.files.map((f) => [f.path, f.content]));
-    const gleich =
-      Object.keys(imSnap).length === regelnVorher.length &&
-      regelnVorher.every((p) => imSnap[p] === inhaltVorher[p]);
-    vorzustandOk = gleich && !Object.keys(imSnap).some((p) => neueRegeln.includes(p));
-    if (!vorzustandOk) grund = "Inhalt des Schnappschusses weicht vom Vorzustand ab";
+  const altDa = alt.filter((p) => snapsNachher.includes(p)).length;
+  const zusaetzlich = snapsNachher.filter((p) => !alt.includes(p)).length;
+  const laeufe = await cdp.evaluate<number>(`
+    const dir = app.vault.configDir + "/plugins/${PLUGIN_ID}/snapshots/by-run";
+    return (await app.vault.adapter.exists(dir)) ? (await app.vault.adapter.list(dir)).folders.length : 0;
+  `);
+  await oeffneRegeln(cdp);
+  const geholt = await holeZurueck(cdp);
+  const regelnZurueck = await listeDateien(cdp, regelOrdner);
+  let gleich = regelnZurueck.join("|") === regelnVorher.join("|");
+  for (const pfad of regelnVorher) {
+    if ((await readNote(cdp, pfad)) !== inhaltVorher[pfad]) gleich = false;
   }
-  const gueltigDa = snapsNachher.filter((p) => gueltig.includes(p)).length + neu.length;
-  const entfernt = gueltig.length - snapsNachher.filter((p) => gueltig.includes(p)).length;
-  // Staffel „heute" behält 6; dazu kommt der älteste Eintrag des Tages/der Woche/des Monats (derselbe).
-  const rotiert = entfernt >= 1 && gueltigDa <= 7;
-  const fremdDa = fremd.filter((p) => snapsNachher.includes(p)).length;
-  const ok = vorzustandOk && rotiert && fremdDa === fremd.length && neueRegeln.length === 1;
   record(
-    "Regel-Schreibvorgang legt Schnappschuss mit Vorzustand an und rotiert",
-    ok,
-    ok
-      ? `Schnappschuss mit ${regelnVorher.length} Regeln (Vorzustand) · ${entfernt} von ${gueltig.length} Altbestand rotiert, ${gueltigDa} gültige übrig · ${fremdDa}/${fremd.length} Fremdnamen erhalten`
-      : [
-          grund,
-          rotiert ? "" : `Rotation: ${entfernt} entfernt, ${gueltigDa} gültige übrig`,
-          fremdDa === fremd.length ? "" : `Fremdnamen: ${fremdDa}/${fremd.length} erhalten`,
-          neueRegeln.length === 1 ? "" : `${neueRegeln.length} neue Regel-Notizen (Soll 1)`,
-        ].filter(Boolean).join(" · "),
+    "Regel anlegen sichert als Lauf; alte Schnappschüsse bleiben liegen; „Zurückholen“ nimmt die neue Regel wieder weg",
+    neueRegeln.length === 1 && laeufe >= 1 && altDa === alt.length && zusaetzlich === 0 && geholt && gleich,
+    `${neueRegeln.length} neue Regel · ${laeufe} Läufe im configDir · ${altDa}/${alt.length} alte Schnappschüsse da, ${zusaetzlich} neue im alten Ordner · Zurückholen ${geholt ? "bestätigt" : "ohne Rückfrage"}, Regel-Ordner ${gleich ? "byte-gleich zum Vorzustand" : "ABWEICHEND"}`,
   );
+  await raeumeSchnappschuesse(cdp, root);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Tab „Regeln“: eigene Regel-Notizen mit dem Smoke-Konto (die `raeumeAuf` wieder entfernt) und eine fremde Notiz als Gegenprobe.
+// ---------------------------------------------------------------------------------------------
+
+const oberstes = `[...document.querySelectorAll(".modal-container")].pop()`;
+
+/** Klickt im obersten Dialog den Knopf mit genau diesem Text. */
+async function oben(cdp: Cdp, text: string): Promise<boolean> {
+  const ok = await pollUntil<boolean>(
+    cdp,
+    `
+      const b = [...(${oberstes}?.querySelectorAll("button") ?? [])].find((x) => x.textContent.trim() === ${JSON.stringify(text)} && !x.disabled);
+      if (!b) return null;
+      b.click();
+      return true;
+    `,
+    8000,
+    200,
+  );
+  await cdp.evaluate(`await new Promise((r) => setTimeout(r, 500)); return true;`);
+  return ok === true;
+}
+
+async function warte(cdp: Cdp, ausdruck: string, was: string): Promise<void> {
+  if (!(await pollUntil<boolean>(cdp, `return (${ausdruck}) ? true : null;`, 15_000, 300))) throw new Vorbedingung(`Nicht erreicht: ${was}`);
+}
+
+const zeile = (muster: string): string => `[...document.querySelectorAll(".fl-rules-group .setting-item")].find((z) => z.querySelector(".setting-item-name")?.textContent === ${JSON.stringify(muster)})`;
+
+async function oeffneRegeln(cdp: Cdp): Promise<void> {
+  await schliesseModale(cdp);
+  await clearNotices(cdp);
+  await cdp.evaluate(`app.commands.executeCommandById("${PLUGIN_ID}:open-categorizer-rules"); await new Promise((r) => setTimeout(r, 1200)); return true;`);
+  await warte(cdp, `document.querySelector(".fl-rules")`, "Tab Regeln");
+}
+
+/** „Frühere Stände“ aufklappen, den obersten zurückholen und die Rückfrage bestätigen. */
+async function holeZurueck(cdp: Cdp): Promise<boolean> {
+  await clearNotices(cdp);
+  await warte(cdp, `document.querySelector(".fl-rules-history .setting-item button")`, "Frühere Stände");
+  await cdp.evaluate(`
+    const d = document.querySelector(".fl-rules-history");
+    d.open = true;
+    d.querySelector(".setting-item button").click();
+    return true;
+  `);
+  const ok = await oben(cdp, "Restore");
+  await cdp.evaluate(`await new Promise((r) => setTimeout(r, 1200)); return true;`);
+  return ok;
+}
+
+const regelPfade = (root: string): { ordner: string; archiv: string; fremd: string; a: string; b: string; alt: string; halb: string; k: string } => {
+  const ordner = `${root}/55-Categorizer-Rules`;
+  return { ordner, archiv: `${ordner}/_Archive`, fremd: `${root}/gui-smoke-fremd.md`, a: `${ordner}/gsmoke-a.md`, b: `${ordner}/gsmoke-b.md`, alt: `${ordner}/gsmoke-alt.md`, halb: `${ordner}/gsmoke-halb.md`, k: `${ordner}/gsmoke-k.md` };
+};
+
+function regelText(muster: string, prioritaet: number, extra: { deprecated?: boolean; aliases?: string[] } = {}): string {
+  const aliase = extra.aliases?.length ? `aliases:\n${extra.aliases.map((x) => `  - ${x}`).join("\n")}\n` : "aliases: []\n";
+  return `---\nkategorie: categorizer-rule\npattern: ${muster}\npattern_type: substring\nledger_account: ${SMOKE_KONTO}\npriority: ${prioritaet}\ntags: []\n${aliase}notes: ""\ndeprecated: ${extra.deprecated === true}\ncreated: 2026-01-01T00:00:00\nupdated: 2026-01-01T00:00:00\n---\nGUI-Smoke.\n`;
+}
+
+async function entferneRegelProben(cdp: Cdp, root: string): Promise<void> {
+  const p = regelPfade(root);
+  const dateien = [...(await listeDateien(cdp, p.ordner)), ...(await listeDateien(cdp, p.archiv))].filter((f) => /\/gsmoke-[^/]*\.md$/.test(f));
+  for (const f of [...dateien, p.fremd]) {
+    await cdp.evaluate(`if (await app.vault.adapter.exists(${JSON.stringify(f)})) await app.vault.adapter.remove(${JSON.stringify(f)}); return true;`);
+  }
+}
+
+async function legeAn(cdp: Cdp, pfad: string, text: string): Promise<void> {
+  await cdp.evaluate(`await app.vault.create(${JSON.stringify(pfad)}, ${JSON.stringify(text)}); return true;`);
+  await warte(cdp, `app.metadataCache.getFileCache(app.vault.getAbstractFileByPath(${JSON.stringify(pfad)}))?.frontmatter?.kategorie`, `Cache für ${pfad}`);
+}
+
+async function seedeRegeln(cdp: Cdp, root: string): Promise<void> {
+  const p = regelPfade(root);
+  await entferneRegelProben(cdp, root);
+  await cdp.evaluate(`await new Promise((r) => setTimeout(r, 800)); return true;`);
+  await legeAn(cdp, p.a, regelText("gsmokealpha", 910));
+  await legeAn(cdp, p.b, regelText("gsmokebeta", 920, { aliases: ["gsmokedoppelt"] }));
+  await legeAn(cdp, p.k, regelText("gsmokedoppelt", 930));
+  await legeAn(cdp, p.alt, regelText("gsmokealt", 940, { deprecated: true }));
+  await legeAn(cdp, p.halb, "---\nkategorie: categorizer-rule\npattern: gsmokehalb\n---\nunvollständig\n");
+  await legeAn(cdp, p.fremd, "---\nkategorie: notiz\ndeprecated: true\n---\nfremd\n");
+  await oeffneRegeln(cdp);
+  await warte(cdp, zeile("gsmokealpha"), "Zeile gsmokealpha");
+}
+
+/** Alle Regel-Notizen samt Archiv und der fremden Notiz, Pfad und Inhalt. */
+async function regelStand(cdp: Cdp, root: string): Promise<string> {
+  const p = regelPfade(root);
+  const dateien = [...(await listeDateien(cdp, p.ordner)), ...(await listeDateien(cdp, p.archiv)), p.fremd];
+  const teile: string[] = [];
+  for (const f of dateien) teile.push(`${f}\n${(await readNote(cdp, f)) ?? "(fehlt)"}`);
+  return teile.join("\n=====\n");
+}
+
+async function pruefeTabRegeln(cdp: Cdp, root: string): Promise<void> {
+  await seedeRegeln(cdp, root);
+  const t = await cdp.evaluate<{ reihen: string[]; gruppe: string; desc: string; veraltet: string[]; konflikt: string; halb: string[] }>(`
+    const body = document.querySelector(".fl-rules");
+    const namen = (cls) => [...body.querySelectorAll(cls + " .setting-item:not(.setting-item-heading) .setting-item-name")].map((n) => n.textContent);
+    return {
+      reihen: [...body.children].map((c) => [...c.classList].find((x) => x.startsWith("fl-rules-") && x !== "fl-rules-section")).filter(Boolean),
+      gruppe: [...body.querySelectorAll(".fl-rules-group .setting-item-heading")].map((n) => n.textContent.trim()).find((x) => x.startsWith(${JSON.stringify(SMOKE_KONTO)})) ?? "",
+      desc: (${zeile("gsmokealpha")})?.querySelector(".setting-item-description")?.textContent ?? "",
+      veraltet: namen(".fl-rules-deprecated"),
+      konflikt: body.querySelector(".fl-rules-conflicts")?.textContent ?? "",
+      halb: namen(".fl-rules-incomplete"),
+    };
+  `);
+  const soll = ["fl-rules-conflicts", "fl-rules-incomplete", "fl-rules-group"];
+  const ok = soll.every((x, i) => t.reihen[i] === x) && t.gruppe === `${SMOKE_KONTO} (3)` && /0 matches in the journal · priority 910/.test(t.desc)
+    && t.veraltet.includes("gsmoke-alt.md") && !t.veraltet.includes("gui-smoke-fremd.md") && t.konflikt.includes("gsmokedoppelt") && t.halb.includes("gsmoke-halb.md");
+  record("Tab Regeln: Konflikte und unvollständige oben, Gruppen nach Konto mit Trefferzahl, veraltete getrennt", ok,
+    `Abfolge ${t.reihen.slice(0, 3).join(", ")} · Gruppe „${t.gruppe}“ · Zeile „${t.desc}“ · veraltet ${t.veraltet.join(", ")} · unvollständig ${t.halb.join(", ")}`);
+}
+
+async function pruefeBearbeiten(cdp: Cdp, root: string): Promise<void> {
+  const p = regelPfade(root);
+  await seedeRegeln(cdp, root);
+  const vorher = await regelStand(cdp, root);
+  await cdp.evaluate(`(${zeile("gsmokealpha")}).querySelector('[aria-label="Edit rule"]').click(); return true;`);
+  await warte(cdp, `document.querySelector(".modal-container input[list]")`, "Bearbeiten-Dialog");
+  await cdp.evaluate(`
+    const i = document.querySelector(".modal-container input[list]");
+    i.value = ${JSON.stringify(`${SMOKE_KONTO}:Neu`)};
+    i.dispatchEvent(new Event("input", { bubbles: true }));
+    return true;
+  `);
+  const gespeichert = await oben(cdp, "Save changes");
+  const abgebrochen = await oben(cdp, "Cancel");
+  const nachAbbruch = await regelStand(cdp, root);
+  await oben(cdp, "Save changes");
+  await oben(cdp, "Save changes");
+  await warte(cdp, `!document.querySelector(".modal-container")`, "Dialog zu");
+  const text = (await readNote(cdp, p.a)) ?? "";
+  const hinweis = await pollUntil<boolean>(cdp, `return document.querySelector(".fl-rebuild-hint button") ? true : null;`, 8000, 300);
+  record("Regel bearbeiten: „Abbrechen“ schreibt nichts, Bestätigen ändert die Notiz und zeigt den Neuaufbau-Hinweis",
+    gespeichert && abgebrochen && nachAbbruch === vorher && text.includes(`${SMOKE_KONTO}:Neu`) && /priority: 910/.test(text) && hinweis === true,
+    `Abbruch: ${nachAbbruch === vorher ? "byte-gleich" : "GEÄNDERT"} · Konto ${text.includes(":Neu") ? "geändert" : "unverändert"} · Hinweis ${hinweis ? "da" : "fehlt"}`);
+}
+
+async function pruefeZusammenfuehren(cdp: Cdp, root: string, modus: "deprecate" | "delete" | "archive", name: (typeof PUNKTE)[number]): Promise<void> {
+  const p = regelPfade(root);
+  await seedeRegeln(cdp, root);
+  await cdp.evaluate(`app.plugins.plugins["${PLUGIN_ID}"].pluginData.mergeSourceMode = ${JSON.stringify(modus)}; return true;`);
+  await oeffneRegeln(cdp);
+  await warte(cdp, zeile("gsmokealpha"), "Zeile gsmokealpha");
+  const vorher = await regelStand(cdp, root);
+  const waehle = async (): Promise<void> => {
+    await cdp.evaluate(`(${zeile("gsmokealpha")}).querySelector('[aria-label="Merge into another rule"]').click(); return true;`);
+    await warte(cdp, `document.querySelector(".modal-container select")`, "Zusammenführen-Dialog");
+    await cdp.evaluate(`
+      const s = document.querySelector(".modal-container select");
+      s.value = ${JSON.stringify(p.b)};
+      s.dispatchEvent(new Event("change", { bubbles: true }));
+      return true;
+    `);
+  };
+  await waehle();
+  await oben(cdp, "Merge…");
+  const abgebrochen = await oben(cdp, "Cancel");
+  const nachAbbruch = await regelStand(cdp, root);
+  await oben(cdp, "Merge…");
+  const bestaetigt = await oben(cdp, "Merge");
+  await warte(cdp, `!document.querySelector(".modal-container")`, "Dialog zu");
+  await cdp.evaluate(`await new Promise((r) => setTimeout(r, 1500)); return true;`);
+  const ziel = (await readNote(cdp, p.b)) ?? "";
+  const quelle = await readNote(cdp, p.a);
+  const archiv = await readNote(cdp, `${p.archiv}/gsmoke-a.md`);
+  const stellung = modus === "delete" ? quelle === null && archiv === null
+    : modus === "deprecate" ? /deprecated: true/.test(quelle ?? "") && archiv === null
+    : quelle === null && /deprecated: true/.test(archiv ?? "");
+  const geholt = await holeZurueck(cdp);
+  const zurueck = await regelStand(cdp, root);
+  record(name, abgebrochen && nachAbbruch === vorher && bestaetigt && /- gsmokealpha/.test(ziel) && stellung && geholt && zurueck === vorher,
+    `Abbruch ${nachAbbruch === vorher ? "byte-gleich" : "GEÄNDERT"} · Alias ${/- gsmokealpha/.test(ziel) ? "im Ziel" : "fehlt"} · Stellung ${stellung ? "erfüllt" : "NICHT erfüllt"} · zurückgeholt ${zurueck === vorher ? "byte-gleich" : "ABWEICHEND"}`);
+  await cdp.evaluate(`app.plugins.plugins["${PLUGIN_ID}"].pluginData.mergeSourceMode = "deprecate"; return true;`);
+}
+
+async function pruefeUmbenennen(cdp: Cdp, root: string): Promise<void> {
+  const p = regelPfade(root);
+  await seedeRegeln(cdp, root);
+  const vorher = await regelStand(cdp, root);
+  await cdp.evaluate(`[...document.querySelectorAll(".fl-view-header button")].find((b) => b.textContent.trim() === "Rename account…" && b.offsetParent).click(); return true;`);
+  await warte(cdp, `document.querySelector(".modal-container select")`, "Umbenennen-Dialog");
+  await cdp.evaluate(`
+    const s = document.querySelector(".modal-container select");
+    s.value = ${JSON.stringify(SMOKE_KONTO)};
+    s.dispatchEvent(new Event("change", { bubbles: true }));
+    const i = document.querySelector(".modal-container input[list]");
+    i.value = ${JSON.stringify(`${SMOKE_KONTO}:Um`)};
+    i.dispatchEvent(new Event("input", { bubbles: true }));
+    return true;
+  `);
+  const vorschauText = await cdp.evaluate<string>(`return ${oberstes}.querySelector(".fl-surface").textContent;`);
+  await oben(cdp, "Rename…");
+  const abgebrochen = await oben(cdp, "Cancel");
+  const nachAbbruch = await regelStand(cdp, root);
+  await oben(cdp, "Rename…");
+  const bestaetigt = await oben(cdp, "Rename");
+  await warte(cdp, `!document.querySelector(".modal-container")`, "Dialog zu");
+  await cdp.evaluate(`await new Promise((r) => setTimeout(r, 1500)); return true;`);
+  let umbenannt = 0;
+  for (const f of [p.a, p.b, p.k, p.alt]) if (((await readNote(cdp, f)) ?? "").includes(`ledger_account: ${SMOKE_KONTO}:Um`)) umbenannt++;
+  const geholt = await holeZurueck(cdp);
+  const zurueck = await regelStand(cdp, root);
+  record("Konto umbenennen: „Abbrechen“ schreibt nichts, Bestätigen ändert alle Regeln des Kontos",
+    abgebrochen && nachAbbruch === vorher && bestaetigt && umbenannt === 4 && geholt && zurueck === vorher,
+    `Vorschau „${vorschauText}“ · Abbruch ${nachAbbruch === vorher ? "byte-gleich" : "GEÄNDERT"} · ${umbenannt}/4 umbenannt · zurückgeholt ${zurueck === vorher ? "byte-gleich" : "ABWEICHEND"}`);
+}
+
+async function pruefeVeraltete(cdp: Cdp, root: string, art: "Delete all" | "Archive all", name: (typeof PUNKTE)[number]): Promise<void> {
+  const p = regelPfade(root);
+  await seedeRegeln(cdp, root);
+  const vorher = await regelStand(cdp, root);
+  const druecke = async (): Promise<void> => {
+    await cdp.evaluate(`[...document.querySelectorAll(".fl-rules-deprecated button")].find((b) => b.textContent.trim() === ${JSON.stringify(art)}).click(); return true;`);
+  };
+  await druecke();
+  const abgebrochen = await oben(cdp, "Cancel");
+  const nachAbbruch = await regelStand(cdp, root);
+  await druecke();
+  const bestaetigt = await oben(cdp, art);
+  await cdp.evaluate(`await new Promise((r) => setTimeout(r, 1500)); return true;`);
+  const alt = await readNote(cdp, p.alt);
+  const archiv = await readNote(cdp, `${p.archiv}/gsmoke-alt.md`);
+  const fremd = await readNote(cdp, p.fremd);
+  const wirkung = alt === null && (art === "Delete all" ? archiv === null : archiv !== null);
+  const geholt = await holeZurueck(cdp);
+  const zurueck = await regelStand(cdp, root);
+  record(name, abgebrochen && nachAbbruch === vorher && bestaetigt && wirkung && fremd !== null && geholt && zurueck === vorher,
+    `Abbruch ${nachAbbruch === vorher ? "byte-gleich" : "GEÄNDERT"} · veraltete Regel ${wirkung ? "wie erwartet" : "NICHT wie erwartet"} · fremde Notiz ${fremd === null ? "WEG" : "da"} · zurückgeholt ${zurueck === vorher ? "byte-gleich" : "ABWEICHEND"}`);
+}
+
+/** Bilder des Tabs und des Zusammenführen-Dialogs, hell und dunkel. */
+async function nimmBilder(cdp: Cdp, root: string, ziel: string, geraet: string): Promise<void> {
+  await seedeRegeln(cdp, root);
+  await cdp.evaluate(`app.plugins.plugins["${PLUGIN_ID}"].pluginData.rulesChangedAt = new Date().toISOString(); return true;`);
+  for (const [thema, kurz] of [["moonstone", "hell"], ["obsidian", "dunkel"]] as const) {
+    await cdp.evaluate(`app.changeTheme(${JSON.stringify(thema)}); await new Promise((r) => setTimeout(r, 800)); return true;`);
+    await oeffneRegeln(cdp);
+    await warte(cdp, zeile("gsmokealpha"), "Zeile gsmokealpha");
+    await cdp.evaluate(`(${zeile("gsmokealpha")}).closest(".fl-rules-group").scrollIntoView({ block: "center" }); document.querySelector(".fl-rules").scrollTop = 0; await new Promise((r) => setTimeout(r, 500)); return true;`);
+    writeFileSync(join(ziel, `regeln-${geraet}-${kurz}.png`), await capture(cdp));
+    await cdp.evaluate(`(${zeile("gsmokealpha")}).querySelector('[aria-label="Merge into another rule"]').click(); await new Promise((r) => setTimeout(r, 800)); return true;`);
+    writeFileSync(join(ziel, `zusammenfuehren-${geraet}-${kurz}.png`), await capture(cdp));
+    await schliesseModale(cdp);
+  }
+  await cdp.evaluate(`app.changeTheme("moonstone"); return true;`);
+  await entferneRegelProben(cdp, root);
 }
 
 async function main(): Promise<void> {
   const args = parseArgs(process.argv.slice(2));
 
   if (args.has("setup")) {
-    const vaultDir = stagingVaultDir(REPO_NAME);
+    const vaultDir = stagingVaultDir(args.value("vault") ?? REPO_NAME);
     console.log(`Staging-Vault: ${vaultDir}`);
     for (const zeile of buildVault({
       repoRoot: cwd(),
@@ -1307,9 +1558,44 @@ async function main(): Promise<void> {
     await bilanz.punkt("Import-Modal liest die Konten aus konten.yaml", () => pruefeKontenModal(cdp, root));
     await bilanz.punkt("CSV-Vorschau zählt neu und Duplikate", () => pruefeVorschau(cdp, root));
     await bilanz.punkt(
-      "Regel-Schreibvorgang legt Schnappschuss mit Vorzustand an und rotiert",
+      "Regel anlegen sichert als Lauf; alte Schnappschüsse bleiben liegen; „Zurückholen“ nimmt die neue Regel wieder weg",
       () => pruefeSchnappschuss(cdp, root),
     );
+    console.log("── Tab Regeln");
+    await bilanz.punkt("Tab Regeln: Konflikte und unvollständige oben, Gruppen nach Konto mit Trefferzahl, veraltete getrennt", () => pruefeTabRegeln(cdp, root));
+    await bilanz.punkt("Regel bearbeiten: „Abbrechen“ schreibt nichts, Bestätigen ändert die Notiz und zeigt den Neuaufbau-Hinweis", () => pruefeBearbeiten(cdp, root));
+    for (const [modus, name] of [
+      ["deprecate", "Zusammenführen (als veraltet markieren): Muster wird Alias, Zurückholen byte-gleich"],
+      ["delete", "Zusammenführen (löschen): Muster wird Alias, Zurückholen byte-gleich"],
+      ["archive", "Zusammenführen (archivieren): Quelle im Archivordner und veraltet, Zurückholen byte-gleich"],
+    ] as const) {
+      await bilanz.punkt(name, () => pruefeZusammenfuehren(cdp, root, modus, name));
+    }
+    await bilanz.punkt("Konto umbenennen: „Abbrechen“ schreibt nichts, Bestätigen ändert alle Regeln des Kontos", () => pruefeUmbenennen(cdp, root));
+    for (const [art, name] of [
+      ["Delete all", "Veraltete Regeln: „Abbrechen“ schreibt nichts, „Alle löschen“ lässt fremde Notizen stehen, Zurückholen byte-gleich"],
+      ["Archive all", "Veraltete Regeln: „Alle archivieren“ verschiebt, Zurückholen byte-gleich"],
+    ] as const) {
+      await bilanz.punkt(name, () => pruefeVeraltete(cdp, root, art, name));
+    }
+    await schliesseModale(cdp);
+    await entferneRegelProben(cdp, root);
+    const bilderOrdner = args.value("bilder");
+    if (bilderOrdner !== undefined) {
+      await nimmBilder(cdp, root, bilderOrdner, "desktop");
+      const mobil = await mobilEin(cdp, async () => {
+        const neu = await attachTo("workspace", port, vault);
+        if (!neu) throw new Error("Nach emulateMobile kein Fenster");
+        await bereiteInstanzVor(neu, { pluginIds: [PLUGIN_ID], nurVault: vault, sprache: "en" });
+        return neu;
+      });
+      try {
+        await nimmBilder(mobil, root, bilderOrdner, "mobil");
+      } finally {
+        await mobilAus(mobil);
+        mobil.close();
+      }
+    }
     console.log("── Rückfrage vor dem Überschreiben");
     await bilanz.punkt("Neuaufbau fragt vorher; „Abbrechen“ schreibt nichts", () => pruefeRueckfrage(cdp, root));
     console.log("── Kategorien: Zeitrahmen");
