@@ -125,7 +125,7 @@ interface Shot {
  * was der Nutzer auch einrichten müsste — und lädt das Plugin danach neu, damit die
  * Views wirklich neu bauen (ein gesetzter Wert ist kein hergestellter Zustand).
  *
- * `pluginData` statt `settings`: so heißt das Feld in diesem Plugin (`src/main.ts`).
+ * `pluginData` statt `settings`: so heißt das Feld in diesem Plugin (`obsidian/app.ts` der App).
  */
 async function finanzordnerEinstellen(cdp: Cdp, ordner: string): Promise<void> {
   await cdp.evaluate(`
