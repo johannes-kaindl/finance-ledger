@@ -1,12 +1,10 @@
 // vendored from obsidian-kit@0.127.0, src/apps/finance-ledger/obsidian/categorizer-rules/writer.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { App, TFile } from 'obsidian';
 import type { CategorizerRule, CategorizerRulesResult, ConflictWarning } from './loader';
-import type { VaultPort } from '../../core/ports';
-import { snapshotRules } from '../../core/snapshot/ruleSnapshot';
 import { createNote } from '../../../../kit-obsidian/create-note';
-
-/** Kennung fuer den filename-sanitizer (createNote). */
-const PLUGIN_ID = 'finance-ledger';
+import { startRunSnapshot } from '../../../../kit-obsidian/run-snapshot';
+import { quoteScalar } from '../../../../kit/frontmatter';
+import { RULES_PLUGIN_ID } from './ops';
 
 export interface CreateRuleParams {
   pattern: string;
@@ -18,21 +16,12 @@ export interface CreateRuleParams {
   priorityHint?: number;
 }
 
-export interface CreateRuleSnapshotDeps {
-  vault: VaultPort;
-  /** Ablageort der Schnappschüsse — aus `resolveFinancePaths`, nie ein Literal. */
-  snapshotsFolder: string;
-}
-
 export interface CreateRuleOptions {
   /**
-   * Schnappschuss des Regel-Ordners vor dem Schreiben.
-   *
-   * Optional, weil die Einheitstests den Schreibvorgang ohne Vault prüfen; im
-   * Produktivpfad setzt ihn das Regel-Modal. Fehlt er, entsteht kein
-   * Schnappschuss — und das ist dann eine Aussage des Aufrufers, kein Zufall.
+   * Der Schreibvorgang als Lauf des Kit-Bausteins `run-snapshot`: sein Zurückholen löscht die angelegte Notiz wieder.
+   * Optional, weil die Einheitstests den Schreibvorgang ohne Platte prüfen; im Produktivpfad setzt ihn das Regel-Modal.
    */
-  snapshot?: CreateRuleSnapshotDeps;
+  snapshot?: boolean;
 }
 
 export interface CreateRuleResult {
@@ -93,20 +82,20 @@ function buildFrontmatter(
   const aliases = params.aliases ?? [];
 
   const tagsYaml =
-    tags.length > 0 ? tags.map(t => `  - ${t}`).join('\n') : '  - ';
+    tags.length > 0 ? tags.map(t => `  - ${quoteScalar(t)}`).join('\n') : '  - ';
   const aliasesYaml =
-    aliases.length > 0 ? aliases.map(a => `  - ${a}`).join('\n') : '  - ';
+    aliases.length > 0 ? aliases.map(a => `  - ${quoteScalar(a)}`).join('\n') : '  - ';
 
   return (
     `---\n` +
     `kategorie: categorizer-rule\n` +
-    `pattern: ${params.pattern}\n` +
+    `pattern: ${quoteScalar(params.pattern)}\n` +
     `pattern_type: ${params.patternType}\n` +
-    `ledger_account: ${params.ledgerAccount}\n` +
+    `ledger_account: ${quoteScalar(params.ledgerAccount)}\n` +
     `priority: ${priority}\n` +
     `tags:\n${tagsYaml}\n` +
     `aliases:\n${aliasesYaml}\n` +
-    `notes: "${params.notes ?? ''}"\n` +
+    `notes: "${(params.notes ?? '').replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\r?\n/g, ' ')}"\n` +
     `deprecated: false\n` +
     `created_by: jay-plugin\n` +
     `created_at: ${isoDate}\n` +
@@ -169,25 +158,24 @@ export async function createCategorizerRule(
 
   // Schnappschuss VOR dem Schreiben. Scheitert er, wird nicht geschrieben: eine
   // Sicherung, die man im Fehlerfall überspringt, ist keine.
-  //
-  // Vorgänger war ein `git commit` im Vault, der nie lief — der einzige Weg dorthin
-  // war ein `options.vaultPath`, das kein Aufrufer setzte (gemessen 2026-10-03).
-  if (options?.snapshot) {
-    await snapshotRules({
-      vault: options.snapshot.vault,
-      rulesFolder,
-      snapshotsFolder: options.snapshot.snapshotsFolder,
-      reason: `vor Regel-Schreibvorgang: ${slug}`,
-    });
-  }
+  const path = `${rulesFolder}/${slug}.md`;
+  const run = options?.snapshot
+    ? await startRunSnapshot(app, { pluginId: RULES_PLUGIN_ID, origin: `create ${slug}.md`, meta: { kind: 'create' } })
+    : null;
+  await run?.capture([path]);
 
   const content = buildFrontmatter(params, slug, priority, new Date());
   // Kit `createNote` (Welle 39): reserviert den Pfad gegen ein gleichzeitiges Anlegen (Obsidians `vault.create` ueberschreibt sonst still) und
   // legt den Ordner an. `ifExists: "reject"`: der Slug steht auch im Frontmatter, ein nummerierter Dateiname liefe auseinander; ein belegter Name
   // ist wie bisher ein Fehler (vorher warf `vault.create` „file already exists“).
-  const made = await createNote(app, { folder: rulesFolder, name: slug, content, caller: PLUGIN_ID, ifExists: 'reject' });
-  if (!made.ok) throw new Error(made.message);
-  const file = made.file;
+  let file: TFile;
+  try {
+    const made = await createNote(app, { folder: rulesFolder, name: slug, content, caller: RULES_PLUGIN_ID, ifExists: 'reject' });
+    if (!made.ok) throw new Error(made.message);
+    file = made.file;
+  } finally {
+    await run?.finish();
+  }
 
   return { file, slug, priority, conflicts };
 }

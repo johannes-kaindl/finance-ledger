@@ -1,7 +1,7 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.127.0"
+      "ref": "ae6eb65d"
     },
     "code-kit": {
       "ref": "0.106.0"
@@ -28,7 +28,11 @@
         "rotation",
         "sha256",
         "split-list",
-        "string-list"
+        "string-list",
+        "bytes-equal",
+        "debounce",
+        "fnv1a",
+        "run-manifest"
       ]
     },
     {
@@ -49,7 +53,8 @@
         "frontmatter-patch",
         "filename-sanitizer-source",
         "vault-path",
-        "link-target"
+        "link-target",
+        "plugin-id"
       ],
       "rewrite": [
         [
@@ -84,7 +89,11 @@
         "safe-file-name",
         "setting-body-host",
         "settings_walker",
-        "sidebar-view"
+        "sidebar-view",
+        "choice-modal",
+        "file-snapshot",
+        "run-snapshot",
+        "watch-folder"
       ],
       "rewrite": [
         [
@@ -364,9 +373,9 @@
       ]
     },
     {
-      "dir": "src/vendor/kit-app/finance-ledger/core/snapshot",
+      "dir": "src/vendor/kit-app/finance-ledger/core/rules",
       "source": "obsidian-kit",
-      "fromDir": "src/apps/finance-ledger/core/snapshot",
+      "fromDir": "src/apps/finance-ledger/core/rules",
       "rewrite": [
         [
           "../../../../obsidian/",

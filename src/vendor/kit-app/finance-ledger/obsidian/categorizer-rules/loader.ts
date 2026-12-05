@@ -1,5 +1,6 @@
 // vendored from obsidian-kit@0.127.0, src/apps/finance-ledger/obsidian/categorizer-rules/loader.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { App } from 'obsidian';
+import { baseName } from '../../../../kit/rel-path';
 
 export interface CategorizerRule {
   pattern: string;
@@ -9,6 +10,8 @@ export interface CategorizerRule {
   tags: string[];
   aliases: string[];
   noteFile: string;
+  /** Vault-Pfad der Notiz (Schreibwege der Regel-Verwaltung). */
+  path: string;
 }
 
 export interface ConflictWarning {
@@ -34,22 +37,32 @@ export interface CategorizerRulesResult {
   incomplete: string[];
 }
 
-export function loadCategorizerRules(app: App): CategorizerRulesResult {
-  const cpRules: CategorizerRule[] = [];
-  const ppRules: CategorizerRule[] = [];
-  const conflicts: ConflictWarning[] = [];
-  const incomplete: string[] = [];
+/** Eine Notiz mit `kategorie: categorizer-rule`, wie die Regel-Verwaltung sie sieht — auch veraltete und unvollständige. */
+export interface RuleNoteEntry {
+  path: string;
+  name: string;
+  deprecated: boolean;
+  /** `null`, wenn ein Pflichtfeld fehlt oder der Typ unbekannt ist. */
+  rule: CategorizerRule | null;
+  /** Das Konto, auch bei unvollständigen Notizen; leer, wenn keins dasteht. */
+  ledgerAccount: string;
+}
 
-  // pattern → filename of first occurrence (for conflict detection)
-  const seenPatterns = new Map<string, string>();
+function strings(raw: unknown): string[] {
+  return Array.isArray(raw) ? raw.filter((t): t is string => t !== null && t !== undefined) : [];
+}
 
+/** Alle Regel-Notizen des Vaults aus dem Metadaten-Cache. Der eine Ort, der den Frontmatter-Vertrag liest. */
+export function scanRuleNotes(app: App): RuleNoteEntry[] {
+  const out: RuleNoteEntry[] = [];
   for (const file of app.vault.getMarkdownFiles()) {
     const fm: Record<string, unknown> | undefined =
       app.metadataCache.getFileCache(file)?.frontmatter;
     if (!fm) continue;
     if (fm['kategorie'] !== 'categorizer-rule') continue;
-    if (fm['deprecated'] === true) continue;
 
+    const path = file.path ?? file.name;
+    const name = file.name ?? baseName(path);
     const rawPattern = fm['pattern'];
     const rawPatternType = fm['pattern_type'];
     const rawLedgerAccount = fm['ledger_account'];
@@ -62,46 +75,52 @@ export function loadCategorizerRules(app: App): CategorizerRulesResult {
       typeof rawLedgerAccount === 'string' ? rawLedgerAccount : undefined;
     const priority: number | undefined = typeof rawPriority === 'number' ? rawPriority : undefined;
 
-    if (!pattern || !patternType || !ledgerAccount || priority === undefined) {
-      incomplete.push(file.name);
+    let rule: CategorizerRule | null = null;
+    if (pattern && (patternType === 'substring' || patternType === 'paypal-sub') && ledgerAccount && priority !== undefined) {
+      rule = {
+        pattern,
+        patternType,
+        ledgerAccount,
+        priority: Number(priority),
+        tags: strings(fm['tags']),
+        aliases: strings(fm['aliases']),
+        noteFile: name,
+        path,
+      };
+    }
+    out.push({ path, name, deprecated: fm['deprecated'] === true, rule, ledgerAccount: ledgerAccount ?? '' });
+  }
+  return out;
+}
+
+export function loadCategorizerRules(app: App): CategorizerRulesResult {
+  const cpRules: CategorizerRule[] = [];
+  const ppRules: CategorizerRule[] = [];
+  const conflicts: ConflictWarning[] = [];
+  const incomplete: string[] = [];
+
+  // pattern → filename of first occurrence (for conflict detection)
+  const seenPatterns = new Map<string, string>();
+
+  for (const entry of scanRuleNotes(app)) {
+    if (entry.deprecated) continue;
+    const rule = entry.rule;
+    if (!rule) {
+      incomplete.push(entry.name);
       continue;
     }
-    if (patternType !== 'substring' && patternType !== 'paypal-sub') {
-      incomplete.push(file.name);
-      continue;
-    }
-
-    const rawTags: unknown = fm['tags'];
-    const tags: string[] = Array.isArray(rawTags)
-      ? rawTags.filter((t): t is string => t !== null && t !== undefined)
-      : [];
-
-    const rawAliases: unknown = fm['aliases'];
-    const aliases: string[] = Array.isArray(rawAliases)
-      ? rawAliases.filter((a): a is string => a !== null && a !== undefined)
-      : [];
-
-    const rule: CategorizerRule = {
-      pattern,
-      patternType,
-      ledgerAccount,
-      priority: Number(priority),
-      tags,
-      aliases,
-      noteFile: file.name,
-    };
 
     // Conflict check: primary pattern + all aliases
-    for (const p of [pattern, ...aliases]) {
+    for (const p of [rule.pattern, ...rule.aliases]) {
       const existing = seenPatterns.get(p);
       if (existing) {
-        conflicts.push({ pattern: p, fileA: existing, fileB: file.name });
+        conflicts.push({ pattern: p, fileA: existing, fileB: rule.noteFile });
       } else {
-        seenPatterns.set(p, file.name);
+        seenPatterns.set(p, rule.noteFile);
       }
     }
 
-    if (patternType === 'paypal-sub') {
+    if (rule.patternType === 'paypal-sub') {
       ppRules.push(rule);
     } else {
       cpRules.push(rule);

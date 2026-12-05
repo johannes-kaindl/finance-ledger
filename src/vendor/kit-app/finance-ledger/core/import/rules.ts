@@ -13,6 +13,8 @@ export interface MatchRule {
 	pattern: string;
 	ledgerAccount: string;
 	tags: readonly string[];
+	/** Die Notiz, aus der der Eintrag stammt (`RuleNote.sourceFile`): für Trefferzählung und Vorschau, die Kategorisierung liest sie nicht. */
+	source?: string;
 }
 
 export interface CategorizerRules {
@@ -68,6 +70,7 @@ export function buildRules(notes: readonly RuleNote[]): CategorizerRules {
 				pattern: pattern.toLowerCase(),
 				ledgerAccount: note.ledgerAccount,
 				tags: [...note.tags],
+				source: note.sourceFile,
 			});
 		}
 	}

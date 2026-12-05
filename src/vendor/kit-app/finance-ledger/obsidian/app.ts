@@ -7,6 +7,7 @@ import { LedgerPanel } from './views/LedgerPanel';
 import { CategoryPanel } from './views/CategoryPanel';
 import { SaldoPanel } from './views/SaldoPanel';
 import { TBCPanel } from './views/TBCPanel';
+import { RulesPanel } from './views/RulesPanel';
 import { FinanceHubView, VIEW_TYPE_HUB } from './views/hub/FinanceHubView';
 import type { FinancePanel, FinanceTabId, HubNavigate } from './views/hub/panelTypes';
 import { FinanceSettingTab } from './ui/settingsTab';
@@ -74,6 +75,7 @@ export class FinanceLedgerApp {
         new CategoryPanel(plugin.app, getPaths, navigate, getDisplay),
         new SaldoPanel(plugin.app, getPaths, getDisplay),
         new TBCPanel(plugin.app, accessor, getPaths, getDisplay),
+        new RulesPanel(plugin.app, accessor, getPaths, navigate, () => this.rebuildJournal()),
       ];
       hubRef = new FinanceHubView(leaf, panels, 'dashboard');
       return hubRef;
@@ -111,12 +113,34 @@ export class FinanceLedgerApp {
       { id: 'open-category-overview', nameKey: 'cmd.openCategory', tab: 'category' },
       { id: 'open-saldo-overview', nameKey: 'cmd.openSaldo', tab: 'saldo' },
       { id: 'open-tbc-triage', nameKey: 'cmd.openTbc', tab: 'tbc' },
+      { id: 'open-categorizer-rules', nameKey: 'cmd.openRules', tab: 'rules' },
     ];
     for (const cmd of tabCommands) {
       plugin.addCommand({
         id: cmd.id,
         name: t(cmd.nameKey),
         callback: () => this.activateHub(cmd.tab),
+      });
+    }
+
+    // UI-STANDARD §11: jede Aktion des Tabs „Regeln“, die in den Vault schreibt, hat einen Befehl; er öffnet den Tab und fragt wie der Knopf.
+    const ruleCommands: ReadonlyArray<{ id: string; nameKey: string; run: (panel: RulesPanel) => Promise<void> }> = [
+      { id: 'rename-account-in-rules', nameKey: 'cmd.renameAccount', run: (p) => p.renameAccount() },
+      { id: 'archive-deprecated-rules', nameKey: 'cmd.archiveDeprecated', run: (p) => p.archiveDeprecated() },
+      { id: 'delete-deprecated-rules', nameKey: 'cmd.deleteDeprecated', run: (p) => p.deleteDeprecated() },
+      { id: 'restore-last-rule-change', nameKey: 'cmd.restoreRules', run: (p) => p.restoreLast() },
+    ];
+    for (const cmd of ruleCommands) {
+      plugin.addCommand({
+        id: cmd.id,
+        name: t(cmd.nameKey),
+        callback: () => {
+          void this.activateHub('rules').then((view) => {
+            const panel = view?.panelOf('rules');
+            if (panel instanceof RulesPanel) return cmd.run(panel);
+            return undefined;
+          });
+        },
       });
     }
 
@@ -216,12 +240,19 @@ export class FinanceLedgerApp {
         );
       }
       new Notice(lines.join('\n\n'), REBUILD_NOTICE_MS);
+      await this.saveRebuildState();
       this.refreshFinanceHub();
     } catch (e) {
       // ConfigError und InputFormatError tragen eine Meldung, die für sich
       // steht — sie wird unverändert gezeigt, nie als Stacktrace.
       new Notice(t('notice.rebuildError', (e as Error).message), 15_000);
     }
+  }
+
+  /** Wie nach den Re-Import-Knöpfen: Zeitpunkt festhalten, Zähler der neuen Regeln zurücksetzen. */
+  private async saveRebuildState(): Promise<void> {
+    this.pluginData = { ...this.pluginData, lastReimportTimestamp: new Date().toISOString(), rulesAddedSinceReimport: 0 };
+    await this.plugin.saveData(this.pluginData);
   }
 
   private resolvePaths(): ResolvedFinancePaths {
@@ -247,10 +278,12 @@ export class FinanceLedgerApp {
 
   // Leaves werden bewusst nicht beim Unload detached (Obsidian-Vorgabe: würde das User-Layout zerstören).
 
-  private async activateHub(tab?: FinanceTabId): Promise<void> {
+  private async activateHub(tab?: FinanceTabId): Promise<FinanceHubView | null> {
     const leaf = await openSidebarView(this.plugin.app.workspace, VIEW_TYPE_HUB);
     // Erst nach dem Aufdecken: eine zurückgestellte Ansicht (deferred view) ist vorher noch kein FinanceHubView.
-    if (tab && leaf?.view instanceof FinanceHubView) leaf.view.showTab(tab);
+    const view = leaf?.view instanceof FinanceHubView ? leaf.view : null;
+    if (tab) view?.showTab(tab);
+    return view;
   }
 
   private async handleProtocol(params: Record<string, string>): Promise<void> {

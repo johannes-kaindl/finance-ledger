@@ -296,6 +296,7 @@ export class TBCPanel implements FinancePanel {
           onSuccess: async () => {
             const data = await this.accessor.loadData();
             data.rulesAddedSinceReimport++;
+            data.rulesChangedAt = new Date().toISOString();
             await this.accessor.saveData(data);
             this.updateCounter(data.rulesAddedSinceReimport);
             // Re-run the triage: the counterparty now has a matching rule, so

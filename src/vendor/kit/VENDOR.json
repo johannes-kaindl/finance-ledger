@@ -2,13 +2,13 @@
   "source": "code-kit",
   "version": "0.106.0",
   "sha": "2398781",
-  "vendored": "cli-contract.ts, ensure-dir.ts, error-message.ts, filename-policy.ts, fold-case.ts, folder-scope.ts, i18n.ts, is-record.ts, local-stamp.ts, markdown-table.ts, marker-zone.ts, rel-path.ts, rotation.ts, sha256.ts, split-list.ts, string-list.ts, clipboard.ts",
+  "vendored": "cli-contract.ts, ensure-dir.ts, error-message.ts, filename-policy.ts, fold-case.ts, folder-scope.ts, i18n.ts, is-record.ts, local-stamp.ts, markdown-table.ts, marker-zone.ts, rel-path.ts, rotation.ts, sha256.ts, split-list.ts, string-list.ts, bytes-equal.ts, debounce.ts, fnv1a.ts, run-manifest.ts, clipboard.ts",
   "note": "Verbatim snapshot. Never hand-edit. Pins in tools/kit-sync.json, re-vendor via tools/sync-kit.sh (zentrales kit-sync im Dach). Bis Welle 12 stand hier ein files-Array mit einem Eintrag je Datei — kit-sync kennt nur die flache VENDOR.json-Form (source/version/sha/vendored, abweichende Pins im vendored-Text und im Datei-Header), deshalb ersetzt.",
   "code_kit_version": "0.97.0",
   "code_kit_sha": "d472452",
   "code_kit_vendored": "ensure-dir.ts, i18n.ts, local-stamp.ts, markdown-table.ts, marker-zone.ts, rotation.ts, sha256.ts, split-list.ts, string-list.ts, rel-path.ts, error-message.ts, filename-policy.ts, folder-scope.ts, is-record.ts, fold-case.ts, cli-contract.ts (code-kit@0.103.0, d268922), clipboard.ts",
   "license": "AGPL-3.0-or-later",
   "obsidian_kit_version": "0.127.0",
-  "obsidian_kit_sha": "4984490",
-  "obsidian_kit_vendored": "callout.ts, frontmatter.ts, frontmatter-patch.ts, filename-sanitizer-source.ts, vault-path.ts, link-target.ts"
+  "obsidian_kit_sha": "ae6eb65",
+  "obsidian_kit_vendored": "callout.ts, frontmatter.ts, frontmatter-patch.ts, filename-sanitizer-source.ts, vault-path.ts, link-target.ts, plugin-id.ts"
 }

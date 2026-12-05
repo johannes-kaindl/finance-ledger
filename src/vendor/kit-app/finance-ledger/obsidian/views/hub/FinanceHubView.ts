@@ -58,6 +58,11 @@ export class FinanceHubView extends ItemView {
     this.navState = id;
   }
 
+  /** The panel behind a tab, for commands that act on it. */
+  panelOf(id: FinanceTabId): FinancePanel | undefined {
+    return this.panels.find((p) => p.id === id);
+  }
+
   /** Re-render the currently active panel (e.g. after a CSV import). */
   refresh(): void {
     this.ctrl?.refreshActive();

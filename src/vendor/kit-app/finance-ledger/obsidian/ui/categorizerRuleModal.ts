@@ -1,10 +1,13 @@
 // vendored from obsidian-kit@0.127.0, src/apps/finance-ledger/obsidian/ui/categorizerRuleModal.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { App, Modal, Notice, Setting, setIcon } from 'obsidian';
 import type { Transaction } from '../../core/parser/ledger';
-import { loadCategorizerRules } from '../categorizer-rules/loader';
+import { loadCategorizerRules, type CategorizerRule } from '../categorizer-rules/loader';
+import { editRule, RuleRunError, type RuleChanges } from '../categorizer-rules/ops';
+import { accountChanges } from '../../core/rules/ruleView';
+import type { RuleNote } from '../../core/import/rules';
+import { confirmAction } from '../../../../kit-obsidian/confirm';
 import { checkRulePattern } from '../categorizer-rules/check';
 import { createCategorizerRule } from '../categorizer-rules/writer';
-import { ObsidianVaultPort } from '../vault-port';
 import { loadAccountSuggestions } from '../categorizer-rules/accountSuggestions';
 import type { ResolvedFinancePaths } from '../state/financePaths';
 import { t } from '../../strings';
@@ -16,6 +19,8 @@ export interface RuleModalParams {
   counterparty: string;
   allTransactions: Transaction[];
   onSuccess: () => Promise<void>;
+  /** Gesetzt: Bearbeiten-Modus für diese Regel statt Anlegen. */
+  edit?: CategorizerRule;
 }
 
 export class CategorizerRuleModal extends Modal {
@@ -29,7 +34,9 @@ export class CategorizerRuleModal extends Modal {
   onOpen(): void {
     const { contentEl } = this;
     contentEl.empty();
-    contentEl.createEl('h3', { text: t('modal.categorizerRule.title') });
+    const edit = this.params.edit;
+    const editedFm: Record<string, unknown> | undefined = edit ? this.frontmatterOf(edit.path) : undefined;
+    contentEl.createEl('h3', { text: t(edit ? 'modal.categorizerRule.editTitle' : 'modal.categorizerRule.title') });
 
     // Pattern input
     let patternInput!: HTMLInputElement;
@@ -37,7 +44,7 @@ export class CategorizerRuleModal extends Modal {
       .setName(t('modal.categorizerRule.pattern.name'))
       .setDesc(t('modal.categorizerRule.pattern.desc'))
       .addText(text => {
-        text.setValue(this.params.counterparty.toLowerCase());
+        text.setValue(edit ? edit.pattern : this.params.counterparty.toLowerCase());
         patternInput = text.inputEl;
       });
 
@@ -48,7 +55,7 @@ export class CategorizerRuleModal extends Modal {
       .addDropdown(dd => {
         dd.addOption('substring', t('modal.categorizerRule.patternType.substring'))
           .addOption('paypal-sub', t('modal.categorizerRule.patternType.paypalSub'))
-          .setValue('substring');
+          .setValue(edit?.patternType ?? 'substring');
         typeSelect = dd.selectEl;
       });
 
@@ -61,6 +68,7 @@ export class CategorizerRuleModal extends Modal {
       .addText(text => {
         text.setPlaceholder(t('modal.categorizerRule.account.placeholder'));
         text.inputEl.setAttribute('list', datalistId);
+        if (edit) text.setValue(edit.ledgerAccount);
         accountInput = text.inputEl;
       });
     const datalist = contentEl.createEl('datalist');
@@ -82,21 +90,38 @@ export class CategorizerRuleModal extends Modal {
     new Setting(contentEl)
       .setName(t('modal.categorizerRule.tags.name'))
       .setDesc(t('modal.categorizerRule.tags.desc'))
-      .addText(text => { tagsInput = text.inputEl; });
+      .addText(text => { if (edit) text.setValue(edit.tags.join(', ')); tagsInput = text.inputEl; });
 
     // Aliases input
     let aliasesInput!: HTMLInputElement;
     new Setting(contentEl)
       .setName(t('modal.categorizerRule.aliases.name'))
       .setDesc(t('modal.categorizerRule.aliases.desc'))
-      .addText(text => { aliasesInput = text.inputEl; });
+      .addText(text => { if (edit) text.setValue(edit.aliases.join(', ')); aliasesInput = text.inputEl; });
 
     // Notes input
     let notesInput!: HTMLInputElement;
     new Setting(contentEl)
       .setName(t('modal.categorizerRule.note.name'))
       .setDesc(t('modal.categorizerRule.note.desc'))
-      .addText(text => { notesInput = text.inputEl; });
+      .addText(text => {
+        const note = editedFm?.['notes'];
+        if (typeof note === 'string') text.setValue(note);
+        notesInput = text.inputEl;
+      });
+
+    // Priorität: nur beim Bearbeiten; beim Anlegen wählt der Writer den nächsten freien Platz.
+    let priorityInput: HTMLInputElement | null = null;
+    if (edit) {
+      new Setting(contentEl)
+        .setName(t('modal.categorizerRule.priority.name'))
+        .setDesc(t('modal.categorizerRule.priority.desc'))
+        .addText(text => {
+          text.setValue(String(edit.priority));
+          text.inputEl.type = 'number';
+          priorityInput = text.inputEl;
+        });
+    }
 
     // Live preview section
     const preview = contentEl.createDiv({ cls: 'fl-surface' });
@@ -108,7 +133,7 @@ export class CategorizerRuleModal extends Modal {
     // Buttons declared before updatePreview so the closure can disable btnSave
     const btnRow = contentEl.createDiv({ cls: 'fl-row-actions' });
 
-    const btnSave = btnRow.createEl('button', { text: t('modal.categorizerRule.saveRule'), cls: 'fl-grow mod-cta' });
+    const btnSave = btnRow.createEl('button', { text: t(edit ? 'modal.categorizerRule.saveChanges' : 'modal.categorizerRule.saveRule'), cls: 'fl-grow mod-cta' });
 
     const updatePreview = () => {
       const pattern = patternInput.value.trim();
@@ -126,8 +151,8 @@ export class CategorizerRuleModal extends Modal {
         pattern,
         typeSelect.value as 'substring' | 'paypal-sub',
         this.params.allTransactions,
-        loadCategorizerRules(this.app),
-        slug => !!this.app.vault.getAbstractFileByPath(`${this.getPaths().rulesFolder}/${slug}.md`),
+        this.otherRules(),
+        slug => !edit && !!this.app.vault.getAbstractFileByPath(`${this.getPaths().rulesFolder}/${slug}.md`),
       );
 
       slugEl.toggleClass('fl-error', slugFileExists);
@@ -141,7 +166,7 @@ export class CategorizerRuleModal extends Modal {
           this.close();
         };
       } else {
-        slugEl.setText(t('modal.categorizerRule.slug', effectiveSlug));
+        slugEl.setText(edit ? t('modal.categorizerRule.file', edit.noteFile) : t('modal.categorizerRule.slug', effectiveSlug));
       }
 
       matchEl.empty();
@@ -162,7 +187,8 @@ export class CategorizerRuleModal extends Modal {
         conflictEl.createSpan({ text: t('modal.categorizerRule.noCollision') });
       }
 
-      btnSave.disabled = slugFileExists || hasPatternConflict;
+      // Beim Bearbeiten sperrt nur ein NEU vergebenes Muster: einen bestehenden Konflikt will man gerade lösen können (etwa über die Priorität).
+      btnSave.disabled = slugFileExists || (hasPatternConflict && pattern !== edit?.pattern);
     };
 
     typeSelect.onchange = updatePreview;
@@ -181,6 +207,24 @@ export class CategorizerRuleModal extends Modal {
       const tags = splitList(tagsInput.value);
       const aliases = splitList(aliasesInput.value);
 
+      if (edit) {
+        const priority = Number((priorityInput)?.value ?? edit.priority);
+        if (!Number.isFinite(priority)) {
+          new Notice(t('notice.rulePriorityInvalid'));
+          return;
+        }
+        // Nur was der Nutzer angefasst hat: eine Zeile, die der Dialog nicht darstellen kann, bleibt so stehen.
+        const notes = notesInput.value.trim();
+        const note = editedFm?.['notes'];
+        await this.saveEdit(edit, {
+          pattern, patternType, ledgerAccount, priority,
+          ...(tagsInput.value === edit.tags.join(', ') ? {} : { tags }),
+          ...(aliasesInput.value === edit.aliases.join(', ') ? {} : { aliases }),
+          ...(notes === (typeof note === 'string' ? note.trim() : '') ? {} : { notes }),
+        });
+        return;
+      }
+
       try {
         const existingRules = loadCategorizerRules(this.app);
         const paths = this.getPaths();
@@ -189,15 +233,7 @@ export class CategorizerRuleModal extends Modal {
           paths.rulesFolder,
           { pattern, patternType, ledgerAccount, tags, aliases, notes: notesInput.value.trim() || undefined },
           existingRules,
-          // Schnappschuss des Regel-Ordners vor dem Schreiben, GFS-rotiert. Der
-          // Vorgänger (git commit im Vault) stand hier nie — der Parameter dafür
-          // wurde von keinem Aufrufer gesetzt.
-          {
-            snapshot: {
-              vault: new ObsidianVaultPort(this.app),
-              snapshotsFolder: paths.snapshotsFolder,
-            },
-          },
+          { snapshot: true },
         );
 
         if (result.conflicts.length > 0) {
@@ -216,6 +252,47 @@ export class CategorizerRuleModal extends Modal {
 
     const btnCancel = btnRow.createEl('button', { text: t('common.cancel') });
     btnCancel.onclick = () => this.close();
+  }
+
+  private frontmatterOf(path: string): Record<string, unknown> | undefined {
+    const file = this.app.vault.getFileByPath(path);
+    return file ? this.app.metadataCache.getFileCache(file)?.frontmatter : undefined;
+  }
+
+  /** Die Regeln, gegen die das Muster geprüft wird — beim Bearbeiten ohne die bearbeitete selbst. */
+  private otherRules(): ReturnType<typeof loadCategorizerRules> {
+    const rules = loadCategorizerRules(this.app);
+    const own = this.params.edit?.path;
+    if (own === undefined) return rules;
+    return { ...rules, counterpartyRules: rules.counterpartyRules.filter(r => r.path !== own), paypalRules: rules.paypalRules.filter(r => r.path !== own) };
+  }
+
+  /** Rückfrage mit der Wirkung aufs Journal, dann der Lauf. Ein Abbruch lässt den Dialog offen. */
+  async saveEdit(edit: CategorizerRule, changes: RuleChanges): Promise<void> {
+    const loaded = loadCategorizerRules(this.app);
+    const note = (r: CategorizerRule): RuleNote => ({
+      pattern: r.pattern, patternType: r.patternType, ledgerAccount: r.ledgerAccount, priority: r.priority, tags: r.tags, aliases: r.aliases, sourceFile: r.path,
+    });
+    const before = [...loaded.counterpartyRules, ...loaded.paypalRules].map(note);
+    const after = before.map(n => (n.sourceFile === edit.path ? { ...n, ...changes } : n));
+    const moved = accountChanges(before, after, this.params.allTransactions);
+    const ok = await confirmAction(this.app, {
+      title: t('confirm.editRule.title', edit.noteFile),
+      message: [t('confirm.editRule.impact', moved)],
+      confirmLabel: t('modal.categorizerRule.saveChanges'),
+      cancelLabel: t('common.cancel'),
+      warning: false,
+    });
+    if (!ok) return;
+    try {
+      await editRule(this.app, edit.path, changes);
+      new Notice(t('notice.ruleChanged', edit.noteFile));
+    } catch (err) {
+      new Notice(t('rules.error', errorMessage(err)), 10_000);
+      if (!(err instanceof RuleRunError) || err.changed.length === 0) return;
+    }
+    this.close();
+    await this.params.onSuccess();
   }
 
   onClose(): void {

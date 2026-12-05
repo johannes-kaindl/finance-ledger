@@ -628,6 +628,19 @@ body {
 .fl-fs-md { font-size: var(--fl-fs-md); }
 .fl-fs-lg { font-size: var(--fl-fs-lg); }
 
+/* --- Rules tab --- */
+.fl-rules { padding: 0 var(--fl-space-2) var(--fl-space-3); }
+.fl-rules-section { margin-top: var(--fl-space-3); }
+.fl-rules-actions { margin-top: var(--fl-space-2); }
+.fl-rules-history summary { cursor: pointer; font-weight: 600; }
+.fl-rebuild-hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--fl-space-2);
+}
+
 /* Non-fatal parse diagnostics banner (H2/M1) — theme-variable based (§3) */
 .fl-diagnostics-banner {
   margin: 8px 0;

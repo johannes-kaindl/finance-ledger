@@ -138,6 +138,30 @@ export class FinanceSettingTab extends PluginSettingTab implements SettingContro
       },
       {
         type: 'group',
+        heading: t('settings.heading.rules'),
+        items: [
+          {
+            name: t('settings.mergeSourceMode.name'),
+            desc: t('settings.mergeSourceMode.desc'),
+            control: {
+              type: 'dropdown',
+              key: 'mergeSourceMode',
+              options: {
+                deprecate: t('settings.mergeSourceMode.deprecate'),
+                delete: t('settings.mergeSourceMode.delete'),
+                archive: t('settings.mergeSourceMode.archive'),
+              },
+            },
+          },
+          {
+            name: t('settings.ruleArchiveFolder.name'),
+            desc: t('settings.ruleArchiveFolder.desc'),
+            control: { type: 'folder', key: 'ruleArchiveFolder', placeholder: '_Archive' },
+          },
+        ],
+      },
+      {
+        type: 'group',
         heading: t('settings.heading.importerIntegration'),
         items: [
           {
@@ -177,6 +201,9 @@ export class FinanceSettingTab extends PluginSettingTab implements SettingContro
       }
       case 'financeRoot':
         data.financeRoot = String(value).trim();
+        break;
+      case 'ruleArchiveFolder':
+        data.ruleArchiveFolder = String(value).trim();
         break;
       case 'projektKey':
         data.projektKey = String(value).trim();
