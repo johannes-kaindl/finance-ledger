@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.128.0, src/apps/finance-ledger/obsidian/kontenSource.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.131.0, src/apps/finance-ledger/obsidian/kontenSource.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * `konten.yaml` aus dem Vault lesen — die eine Quelle für beide Nutzer.
  *

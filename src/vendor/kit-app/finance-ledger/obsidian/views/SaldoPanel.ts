@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.128.0, src/apps/finance-ledger/obsidian/views/SaldoPanel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.131.0, src/apps/finance-ledger/obsidian/views/SaldoPanel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { App, Notice } from 'obsidian';
 import { readAccountBalances } from '../ledgerReads';
 import { renderDiagnosticsBanner } from './diagnosticsBanner';

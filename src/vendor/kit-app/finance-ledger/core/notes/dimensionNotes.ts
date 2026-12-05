@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.128.0, src/apps/finance-ledger/core/notes/dimensionNotes.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.131.0, src/apps/finance-ledger/core/notes/dimensionNotes.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * Dimensions-Notizen (Etappe E6 des Importer-Ports, portiert aus `output/kategorie_notes.py`,
  * `empfaenger_notes.py` und `tx_typ_notes.py`): je Hauptkategorie, je Empfänger-Konto und je Tx-Typ-Klasse eine

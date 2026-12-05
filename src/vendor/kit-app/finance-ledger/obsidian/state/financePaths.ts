@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.128.0, src/apps/finance-ledger/obsidian/state/financePaths.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.131.0, src/apps/finance-ledger/obsidian/state/financePaths.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { normalizePath, type App } from 'obsidian';
 import { normalizeProjektKey, DEFAULT_PROJEKT_KEY } from '../../core/config/context';
 import { t } from '../../strings';

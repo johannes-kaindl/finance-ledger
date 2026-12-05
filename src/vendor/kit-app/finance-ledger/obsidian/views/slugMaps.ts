@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.128.0, src/apps/finance-ledger/obsidian/views/slugMaps.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.131.0, src/apps/finance-ledger/obsidian/views/slugMaps.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { App } from 'obsidian';
 import type { SlugMaps } from '../../core/views/helpers';
 import { isInFolder } from '../../../../kit/folder-scope';

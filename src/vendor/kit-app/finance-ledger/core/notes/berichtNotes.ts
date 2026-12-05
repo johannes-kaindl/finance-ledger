@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.128.0, src/apps/finance-ledger/core/notes/berichtNotes.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.131.0, src/apps/finance-ledger/core/notes/berichtNotes.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * Monats-, Quartals- und Jahresberichte (Etappe E5 des Importer-Ports, portiert aus `output/monatsbericht.py`,
  * `quartalsbericht.py` und `jahresbericht.py`).
