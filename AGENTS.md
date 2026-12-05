@@ -43,9 +43,9 @@ Das Plugin lädt **kein** Node-Modul, auch nicht dynamisch und auch nicht hinter
 
 **decimal.js mit ROUND_HALF_UP** — nie `Math.round`/Float-Arithmetik auf Beträgen (`Math.round(-0.5)` ergibt `-0`; kaufmännisch wird weg von der Null gerundet, und negative Beträge sind hier die Regel).
 
-### Schnappschüsse nach Großvater-Vater-Sohn
+### Schnappschüsse der Regel-Änderungen
 
-Vor jedem Schreibvorgang an den Categorizer-Regeln entsteht ein Schnappschuss unter `<financeRoot>/.fl-snapshots/`, aufbewahrt nach GFS (nicht „die letzten N"), den Zeitpunkt liest der Aufrufer aus dem Dateinamen, nie aus der mtime. Unbekannte Namen bleiben liegen. Regeln und Grund: Regel apps-finance-ledger-snapshots in obsidian-kit.
+Vor jedem Schreibvorgang an den Categorizer-Regeln entsteht ein Lauf (Kit `run-snapshot`) unter `<configDir>/plugins/finance-ledger/snapshots/by-run/`, aufbewahrt nach Kit-GFS; alte Dateien unter `<financeRoot>/.fl-snapshots/` werden nur noch gelesen. Regeln und Grund: Regel apps-finance-ledger-snapshots in obsidian-kit.
 
 ## Commands
 

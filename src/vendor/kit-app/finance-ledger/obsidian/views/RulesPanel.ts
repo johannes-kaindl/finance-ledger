@@ -67,6 +67,7 @@ export class RulesPanel implements FinancePanel {
   private busy = false;
   private drawing = 0;
   private historyOpen = false;
+  private historyAll = false;
   private shownRulePaths = new Set<string>();
 
   constructor(
@@ -258,11 +259,16 @@ export class RulesPanel implements FinancePanel {
     details.ontoggle = () => { this.historyOpen = details.open; };
     details.createEl('summary', { text: t('rules.history', m.history.length) });
     details.createEl('p', { cls: 'fl-muted fl-fs-sm', text: t('rules.history.desc') });
-    for (const entry of m.history.slice(0, HISTORY_SHOWN)) {
+    const shown = this.historyAll ? m.history : m.history.slice(0, HISTORY_SHOWN);
+    for (const entry of shown) {
       new Setting(details)
         .setName(historyTitle(entry))
         .setDesc(t('rules.history.row', new Date(entry.time).toLocaleString(getLang() === 'de' ? 'de-DE' : 'en'), entry.files))
         .addButton(b => b.setButtonText(t('rules.action.restore')).onClick(() => { void this.restore(entry); }));
+    }
+    // Alte Schnappschüsse sind die ältesten Einträge: ohne diesen Knopf rutschten sie nach zehn Läufen aus der Oberfläche.
+    if (shown.length < m.history.length) {
+      details.createEl('button', { text: t('rules.history.all', m.history.length) }).onclick = () => { this.historyAll = true; void this.render(); };
     }
   }
 

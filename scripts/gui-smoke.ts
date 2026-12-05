@@ -1050,10 +1050,12 @@ async function main(): Promise<void> {
   const keepBackup = args.has("keep-backup");
 
   console.log(`GUI-Smoke finance-ledger — Obsidian auf Port ${port}, Vault ${vault}\n`);
-  const cdp = await attachTo("workspace", port, vault);
-  if (!cdp) {
+  const erste = await attachTo("workspace", port, vault);
+  if (!erste) {
     throw new Error(`Kein Obsidian-Fenster mit dem Vault "${vault}" auf Port ${port}. Kopfkommentar: Zweitinstanz starten (nach --setup).`);
   }
+  // Veränderlich: nach der Mobil-Emulation (lädt neu) tritt eine frische Verbindung an diese Stelle.
+  let cdp: Cdp = erste;
   let rettung: string | null = null;
   let root = "";
   // Außerhalb des `try`, damit das `finally` die Spur auch nach einem Abbruch entfernt.
@@ -1580,6 +1582,11 @@ async function main(): Promise<void> {
     }
     await schliesseModale(cdp);
     await entferneRegelProben(cdp, root);
+    console.log("── Rückfrage vor dem Überschreiben");
+    await bilanz.punkt("Neuaufbau fragt vorher; „Abbrechen“ schreibt nichts", () => pruefeRueckfrage(cdp, root));
+    console.log("── Kategorien: Zeitrahmen");
+    await bilanz.punkt("Kategorien — Zeitrahmen schränkt ein und reist in den Ledger-Filter", () => pruefeKategorien(cdp, root));
+    // Bilder zuletzt: die Mobil-Emulation lädt die App neu.
     const bilderOrdner = args.value("bilder");
     if (bilderOrdner !== undefined) {
       await nimmBilder(cdp, root, bilderOrdner, "desktop");
@@ -1592,14 +1599,15 @@ async function main(): Promise<void> {
       try {
         await nimmBilder(mobil, root, bilderOrdner, "mobil");
       } finally {
+        // Beide Wechsel laden Obsidian neu: danach gilt nur eine frische Verbindung (das Aufräumen unten nutzt sie).
         await mobilAus(mobil);
         mobil.close();
+        const zurueck = await attachTo("workspace", port, vault);
+        if (!zurueck) throw new Error("Nach der Mobil-Emulation kein Fenster");
+        await bereiteInstanzVor(zurueck, { pluginIds: [PLUGIN_ID], nurVault: vault, sprache: "en" });
+        cdp = zurueck;
       }
     }
-    console.log("── Rückfrage vor dem Überschreiben");
-    await bilanz.punkt("Neuaufbau fragt vorher; „Abbrechen“ schreibt nichts", () => pruefeRueckfrage(cdp, root));
-    console.log("── Kategorien: Zeitrahmen");
-    await bilanz.punkt("Kategorien — Zeitrahmen schränkt ein und reist in den Ledger-Filter", () => pruefeKategorien(cdp, root));
   } finally {
     // Nach Ctrl-C räumt das Abbruch-Modul auf, druckt die Bilanz und beendet den Prozess; dieser Zweig darf
     // dann weder ein zweites Mal aufräumen noch die Bilanz ein zweites Mal drucken.

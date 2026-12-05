@@ -36,6 +36,7 @@ An Obsidian plugin that renders hledger journals as filterable tables with balan
 - **Balance overview** — **as-of-aware**: shows `opening balance (as-of date per account) + transactions after that date`. Transactions before the as-of date are filtered out, so the bootstrap workflow never double-counts. Accounts without `anfangssaldo_eur:` get a TBC marker.
 - **Category overview** — hierarchical aggregate of all categories with percentage share, for a period of your choice (this month, last month, this quarter, this year, last year or a free date range; the period travels with you when you click through to the ledger)
 - **TBC triage** — every `:tbc:` transaction with a one-click action: *assign account, save categorizer rule, remove tag*
+- **Categorizer rules** — every rule grouped by account with its number of matches in the journal, conflicts and incomplete rules on top; edit a rule, merge two rules (the pattern of the merged one becomes an alias; the merged rule is marked as deprecated, deleted or archived, as set in the settings), rename an account in all rules, and archive or delete deprecated rules. Every change asks first, and after it the tab offers to rebuild the journal.
 - **Finance dashboard** — five-card overview (balances, TBC backlog, recurring items, top spending categories, upcoming contract payments)
 
 ### Actions
@@ -43,7 +44,7 @@ An Obsidian plugin that renders hledger journals as filterable tables with balan
 - **Rebuild journal from CSVs (built-in)** — a command that produces `journal.ledger` and `accounts.ledger` inside the plugin: no Python, no `uv`, no subprocess. Works on mobile too. Account configuration comes from a `konten.yaml` in the vault (setting: *accounts file*).
 - **CSV import modal** — add several CSVs, see an anti-duplicate preview per file, then run the import. All of it inside the plugin: no Python, no subprocess, no temporary files outside the vault — so it works on mobile too.
 - **Re-import** — re-runs the built-in import with a UI lock and counter reset
-- **Snapshot before writing rules** — a dated copy of the rule folder, kept under grandfather-father-son rotation (the 6 newest of today, plus the oldest of each of the last 7 days, 4 weeks and 6 months)
+- **Snapshot before writing rules** — before every change the plugin saves the affected rule notes in its folder inside the vault configuration, kept under grandfather-father-son rotation (the 6 newest of today, plus the oldest of each of the last 7 days, 4 weeks and 6 months; the newest run always stays). **Restore…** under *Earlier states* in the rules tab brings back the state from before a change.
 - **Categorizer rule modal** — define a new pattern rule with a live match counter and conflict check; writes to `categorizer-rules/`
 - **Account suggestions** — type-ahead built from `accounts.ledger` plus a frontmatter crawl, deduplicated
 - **Deep-link URI** — `obsidian://finance?mode=ledger&filter=…` to drive the filters from outside
@@ -145,6 +146,10 @@ The pie-chart icon in the ribbon opens the dashboard. Everything else lives in t
 | `Open balance overview` | balance per account, corrected for the as-of date |
 | `Open category overview` | hierarchical category aggregate |
 | `Open TBC triage` | the open `:tbc:` transactions with one-click assignment |
+| `Open categorizer rules` | the rules tab |
+| `Rename account in rules` | asks for the old and the new account, then renames it in all rules |
+| `Archive deprecated rules` / `Delete deprecated rules` | moves or deletes all rules marked as deprecated, after a confirmation |
+| `Restore rules before the last change` | brings back the newest saved state, after a confirmation |
 | `Rebuild journal from CSVs (built-in)` | rebuilds `journal.ledger` and `accounts.ledger` — no external process |
 | `Import CSV` | multi-file upload with deduplication (desktop only) |
 
@@ -192,6 +197,7 @@ Settings → Community plugins → **Finance Ledger**:
 
 - **Amount display**: sign mode (*intuitive*: income +, expenses − · *accounting*: raw, as in hledger) plus a colour scheme (classic / monochrome / inverted) shown as swatch tiles with a live preview. Cash flow follows the setting, balances stay sign-based; colour follows the account type and is orthogonal to the sign.
 - Vault-relative paths to ledger, accounts, contracts and categorizer rules
+- **Rule management**: what happens to a merged rule (mark as deprecated, delete, archive) and the archive folder (empty: `_Archive` inside the rules folder)
 - `uv` binary path, with auto-detect fallback
 - Filter presets (create, edit, delete — stored locally)
 

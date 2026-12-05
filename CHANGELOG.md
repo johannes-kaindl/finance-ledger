@@ -4,7 +4,16 @@ All notable changes to the Finance Ledger plugin. Format after [Keep a Changelog
 
 ## [Unreleased]
 
+### Added
+
+- **Rules tab** in the finance view: categorizer rules grouped by account with their matches in the journal, conflicts and incomplete rules on top. Edit a rule, merge two rules (the merged pattern becomes an alias; the merged rule is marked as deprecated, deleted or archived, new setting), rename an account in all rules, archive or delete deprecated rules. Every change asks first; afterwards the tab offers to rebuild the journal.
+- Commands: open categorizer rules, rename account in rules, archive deprecated rules, delete deprecated rules, restore rules before the last change.
+- **Earlier states**: restore the rule notes from before any change. Files changed since then (for example by rebuilding the journal) are only overwritten if you choose so, and are saved first.
+
 ### Changed
+
+- Snapshots before rule changes are now saved per run in the plugin folder inside the vault configuration (`plugins/finance-ledger/snapshots/by-run/`), no longer under `<finance folder>/.fl-snapshots/`. Existing files there are neither deleted nor rewritten; they appear under *Earlier states* and can be restored from there.
+- Saving a new rule writes values YAML-safely (patterns or accounts with special characters no longer break the frontmatter).
 
 - The whole plugin code moved into the shared library (obsidian-kit, app `finance-ledger`); the plugin only vendors it. Nothing changes for you: same views, commands, command line actions, settings and notes.
 - Kit pins move to obsidian-kit 0.127.0 and code-kit 0.106.0.

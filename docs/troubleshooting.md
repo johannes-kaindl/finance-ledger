@@ -103,13 +103,15 @@ Each entry starts with what you see — the wording is the plugin's own English 
 
 **Fix:** run **Rebuild journal from CSVs (built-in)** once more. A report whose content did not change is not rewritten, and your own notes below the generated block stay.
 
-## Snapshots before a rule is written
+## Undo a change to the categorizer rules
 
-Each time you save a categorizer rule, the plugin first stores the previous state of the rule folder as a JSON file under `<finance folder>/.fl-snapshots/`.
+Before every change the plugin saves the affected rule notes. Open the finance view, tab **Rules**, section **Earlier states**, and choose **Restore…** on the entry (or run the command **Restore rules before the last change**).
 
-Retention follows grandfather-father-son: the six newest of today, plus the oldest snapshot of each of the last seven days, four weeks and six months — at most 23 files. Files whose names do not carry a timestamp are never deleted.
+If a file was changed since that run (rebuilding the journal rewrites the overview inside rule notes), a dialog lets you restore only the unchanged files or all of them; in the second case the current state is saved first.
 
-To go back to an earlier state, open the snapshot file: it lists every rule note with its full text at the time of the snapshot.
+The runs are stored in the vault configuration folder under `plugins/finance-ledger/snapshots/by-run/`. Retention follows grandfather-father-son: the six newest of today, plus the oldest of each of the last seven days, four weeks and six months; the newest run is always kept.
+
+Versions up to 0.14.0 stored snapshots as JSON files under `<finance folder>/.fl-snapshots/`. These files stay as they are, are listed under **Earlier states** too and can be restored there; rule notes created after such a snapshot are not removed by restoring it.
 
 ## Getting help
 

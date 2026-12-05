@@ -36,6 +36,7 @@ Obsidian-Plugin, das hledger-Journale als filterbare Tabellen mit Saldo- und Kat
 - **Saldo-Übersicht** — **Stand-Am-aware**: zeigt `Anfangssaldo (Stand-Am pro Konto) + Buchungen nach diesem Datum`. Buchungen vor dem Stand-Am werden gefiltert, damit der Bootstrap-Ablauf nichts doppelt zählt. Konten ohne `anfangssaldo_eur:` bekommen einen TBC-Marker.
 - **Kategorie-Übersicht** — hierarchisches Aggregat aller Kategorien mit Anteil in Prozent, für einen frei wählbaren Zeitraum (dieser Monat, letzter Monat, dieses Quartal, dieses Jahr, letztes Jahr oder ein eigener Datumsbereich; der Zeitraum geht beim Klick in den Ledger mit)
 - **TBC-Triage** — alle `:tbc:`-Buchungen mit einer Ein-Klick-Aktion: *Konto zuweisen, Categorizer-Regel speichern, Tag entfernen*
+- **Kategorisierungsregeln** — alle Regeln nach Konto gruppiert mit ihrer Trefferzahl im Journal, Konflikte und unvollständige Regeln oben; eine Regel bearbeiten, zwei Regeln zusammenführen (das Muster der zusammengeführten wird ein Alias; sie wird je nach Einstellung als veraltet markiert, gelöscht oder archiviert), ein Konto in allen Regeln umbenennen und veraltete Regeln archivieren oder löschen. Jede Änderung fragt vorher, danach bietet der Tab den Neuaufbau des Journals an.
 - **Finance-Dashboard** — Fünf-Karten-Übersicht (Saldi, TBC-Rückstand, Wiederkehrendes, größte Ausgabenkategorien, Vertrags-Auflauf)
 
 ### Aktionen
@@ -43,7 +44,7 @@ Obsidian-Plugin, das hledger-Journale als filterbare Tabellen mit Saldo- und Kat
 - **Journal aus CSVs neu aufbauen (eingebaut)** — Befehl, der `journal.ledger` und `accounts.ledger` direkt im Plugin erzeugt: kein Python, kein `uv`, kein Subprozess. Läuft auch mobil. Die Konten-Konfiguration kommt aus einer `konten.yaml` im Vault (Einstellung „Konten-Datei").
 - **CSV-Import-Modal** — mehrere CSVs hinzufügen, je Datei eine Anti-Duplikat-Vorschau ansehen, dann importieren. Alles im Plugin: kein Python, kein Subprozess und keine temporäre Datei außerhalb des Vaults — läuft deshalb auch mobil.
 - **Re-Import** — fährt den eingebauten Import erneut, mit UI-Sperre und Counter-Reset
-- **Schnappschuss vor dem Regel-Schreiben** — datierte Kopie des Regel-Ordners, aufbewahrt nach Großvater-Vater-Sohn (die 6 neuesten von heute, dazu je der älteste der letzten 7 Tage, 4 Wochen und 6 Monate)
+- **Schnappschuss vor dem Regel-Schreiben** — vor jeder Änderung sichert das Plugin die betroffenen Regel-Notizen in seinem Ordner in der Vault-Konfiguration, aufbewahrt nach Großvater-Vater-Sohn (die 6 neuesten von heute, dazu je der älteste der letzten 7 Tage, 4 Wochen und 6 Monate; der jüngste Lauf bleibt immer). **Zurückholen…** unter *Frühere Stände* im Tab „Regeln“ stellt den Stand vor einer Änderung wieder her.
 - **Categorizer-Rule-Modal** — neue Pattern-Regel definieren, mit Live-Trefferzähler und Konflikt-Prüfung; schreibt nach `categorizer-rules/`
 - **Konto-Vorschläge** — Type-Ahead aus `accounts.ledger` plus Frontmatter-Crawl, dedupliziert
 - **Deep-Link-URI** — `obsidian://finance?mode=ledger&filter=…` zur Filter-Steuerung von außen
@@ -145,6 +146,10 @@ Das Pie-Chart-Symbol in der Seitenleiste öffnet das Dashboard. Alles Weitere ü
 | `Open balance overview` | Kontostände je Konto, Stand-Am-korrigiert |
 | `Open category overview` | hierarchisches Kategorie-Aggregat |
 | `Open TBC triage` | die offenen `:tbc:`-Buchungen samt Ein-Klick-Zuordnung |
+| `Open categorizer rules` | der Tab „Regeln“ |
+| `Rename account in rules` | fragt altes und neues Konto ab und benennt es in allen Regeln um |
+| `Archive deprecated rules` / `Delete deprecated rules` | verschiebt oder löscht alle als veraltet markierten Regeln, nach Rückfrage |
+| `Restore rules before the last change` | holt den jüngsten gesicherten Stand zurück, nach Rückfrage |
 | `Rebuild journal from CSVs (built-in)` | baut `journal.ledger` und `accounts.ledger` neu — ohne externen Prozess |
 | `CSV importieren` | Mehrfach-Upload mit Dedup (nur Desktop) |
 
@@ -181,6 +186,7 @@ Einstellungen → Community-Plugins → **Finance Ledger**:
 
 - **Betragsdarstellung**: Vorzeichen-Modus (*intuitiv*: Einnahmen +, Ausgaben − · *buchhalterisch*: roh nach hledger) plus Farbschema (klassisch / monochrom / invertiert) als Swatch-Kacheln mit Live-Vorschau. Der Fluss folgt der Einstellung, Saldi bleiben vorzeichen-basiert; die Farbe hängt am Konto-Typ und ist orthogonal zum Vorzeichen.
 - Vault-relative Pfade zu Ledger, Konten, Verträgen und Categorizer-Rules
+- **Regel-Verwaltung**: was mit einer zusammengeführten Regel geschieht (als veraltet markieren, löschen, archivieren) und der Archivordner (leer: `_Archive` im Regel-Ordner)
 - `uv`-Binary-Pfad mit Auto-Detect-Fallback
 - Filter-Presets (anlegen, ändern, löschen — lokal gespeichert)
 
