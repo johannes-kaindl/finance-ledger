@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.127.0, src/apps/finance-ledger/core/config/sparziele.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.128.0, src/apps/finance-ledger/core/config/sparziele.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * `sparziele.yaml` — welche Sparziele eine eigene Notiz bekommen.
  *

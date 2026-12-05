@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.127.0, src/apps/finance-ledger/obsidian/ui/renameAccountModal.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.128.0, src/apps/finance-ledger/obsidian/ui/renameAccountModal.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Ein Konto in allen Regeln umbenennen: altes und neues Konto, Vorschau der Anzahl, Rückfrage.
 import { Modal, Setting, type App } from 'obsidian';
 import { confirmAction } from '../../../../kit-obsidian/confirm';

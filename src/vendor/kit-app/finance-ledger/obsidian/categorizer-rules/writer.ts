@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.127.0, src/apps/finance-ledger/obsidian/categorizer-rules/writer.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.128.0, src/apps/finance-ledger/obsidian/categorizer-rules/writer.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { normalizePath, type App, type TFile } from 'obsidian';
 import type { CategorizerRule, CategorizerRulesResult, ConflictWarning } from './loader';
 import { createNote } from '../../../../kit-obsidian/create-note';

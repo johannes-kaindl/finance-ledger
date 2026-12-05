@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.127.0, src/apps/finance-ledger/core/notes/vertragNotes.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.128.0, src/apps/finance-ledger/core/notes/vertragNotes.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * Vertrags-Notizen — je wiederkehrender Zahlung eine Notiz.
  *

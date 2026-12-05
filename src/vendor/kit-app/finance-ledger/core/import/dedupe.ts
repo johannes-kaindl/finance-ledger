@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.127.0, src/apps/finance-ledger/core/import/dedupe.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.128.0, src/apps/finance-ledger/core/import/dedupe.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * Identität einer Buchung — Grundlage jeder Dedupe-Entscheidung.
  *

@@ -17,7 +17,7 @@ All notable changes to the Finance Ledger plugin. Format after [Keep a Changelog
 - A new rule whose pattern leaves no character for a file name (for example “€€”) is saved as `regel.md` instead of `Untitled.md`.
 
 - The whole plugin code moved into the shared library (obsidian-kit, app `finance-ledger`); the plugin only vendors it. Nothing changes for you: same views, commands, command line actions, settings and notes.
-- Kit pins move to obsidian-kit 0.127.0 and code-kit 0.106.0.
+- Kit pins move to obsidian-kit 0.128.0 and code-kit 0.106.1. Restoring an earlier state is hardened in the shared library: a restore never overwrites, deletes or moves files that are not UTF-8 text.
 
 ## [0.14.0] — 2026-12-05
 

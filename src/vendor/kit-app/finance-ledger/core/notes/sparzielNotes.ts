@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.127.0, src/apps/finance-ledger/core/notes/sparzielNotes.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.128.0, src/apps/finance-ledger/core/notes/sparzielNotes.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * Sparziel-Notizen (Etappe E7 des Importer-Ports, portiert aus `output/sparziel.py`): je Eintrag aus
  * `sparziele.yaml` eine Notiz unter `30-Sparziele/` mit Kalkulation (Zielbetrag, Sparrate, ETA) und

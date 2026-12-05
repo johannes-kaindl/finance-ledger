@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.127.0, src/apps/finance-ledger/obsidian/categorizer-rules/loader.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.128.0, src/apps/finance-ledger/obsidian/categorizer-rules/loader.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { App } from 'obsidian';
 import type { RuleNote } from '../../core/import/rules';
 import { baseName } from '../../../../kit/rel-path';

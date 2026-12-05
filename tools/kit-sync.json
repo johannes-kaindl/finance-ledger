@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "8bd5dfb7"
+      "ref": "0.128.0"
     },
     "code-kit": {
-      "ref": "0.106.0"
+      "ref": "0.106.1"
     }
   },
   "targets": [
@@ -32,7 +32,8 @@
         "bytes-equal",
         "debounce",
         "fnv1a",
-        "run-manifest"
+        "run-manifest",
+        "text-window"
       ]
     },
     {
@@ -54,7 +55,10 @@
         "filename-sanitizer-source",
         "vault-path",
         "link-target",
-        "plugin-id"
+        "plugin-id",
+        "block-writer",
+        "note-edit",
+        "vault-write-guard"
       ],
       "rewrite": [
         [
@@ -93,7 +97,8 @@
         "choice-modal",
         "file-snapshot",
         "run-snapshot",
-        "watch-folder"
+        "watch-folder",
+        "write-ports"
       ],
       "rewrite": [
         [
