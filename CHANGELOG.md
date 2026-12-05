@@ -7,6 +7,7 @@ All notable changes to the Finance Ledger plugin. Format after [Keep a Changelog
 ### Changed
 
 - The whole plugin code moved into the shared library (obsidian-kit, app `finance-ledger`); the plugin only vendors it. Nothing changes for you: same views, commands, command line actions, settings and notes.
+- Kit pins move to obsidian-kit 0.127.0 and code-kit 0.106.0.
 
 ## [0.14.0] — 2026-12-05
 

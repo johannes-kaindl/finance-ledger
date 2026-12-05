@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.126.0, src/apps/finance-ledger/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.127.0, src/apps/finance-ledger/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // The plugin's actions at the Obsidian CLI (`finance-ledger:<name>`), under the contract of the kit (`cli-actions`).
 // All of them read. Each one translates parameters into the call the surface makes and the result into an answer; the work is in
 // `ledgerReads.ts`, `views/helpers.ts` and `categorizer-rules/`. Every list of personal data is cut at `limit=`, and nothing is

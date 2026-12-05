@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.126.0, src/apps/finance-ledger/core/import/preview.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.127.0, src/apps/finance-ledger/core/import/preview.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * Die Anti-Duplikat-Vorschau des Import-Dialogs — „12 neu, 95 bereits vorhanden".
  *

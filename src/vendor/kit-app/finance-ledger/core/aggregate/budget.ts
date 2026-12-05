@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.126.0, src/apps/finance-ledger/core/aggregate/budget.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.127.0, src/apps/finance-ledger/core/aggregate/budget.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * Budget-Schicht: Soll / Ist / Prognose / Diff / Ampel je Ausgaben-Kategorie und Monat (Etappe E4 des
  * Importer-Ports, portiert aus `output/budget.py`).

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.126.0, src/apps/finance-ledger/core/aggregate/kategorien.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.127.0, src/apps/finance-ledger/core/aggregate/kategorien.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * Kategorie-Vokabular der Berichte: welche Ausgaben-Konten zu welcher Kategorie gehören, welche davon „fix“
  * sind, wie Kategorien zu Lebensbereichen gruppiert werden und wie eine Buchung nach ihrem Buchungstext

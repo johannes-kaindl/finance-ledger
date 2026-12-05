@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.126.0, src/apps/finance-ledger/obsidian/views/hub/FinanceHubView.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.127.0, src/apps/finance-ledger/obsidian/views/hub/FinanceHubView.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { ItemView, WorkspaceLeaf, type ViewStateResult } from 'obsidian';
 import { buildHubInto } from '../../../../../kit-obsidian/hub';
 import type { FinancePanel, FinanceTabId, HubController } from './panelTypes';
