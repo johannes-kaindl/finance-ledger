@@ -31,14 +31,14 @@
 import { existsSync } from "node:fs";
 import { mkdir, readFile, readdir, stat, writeFile, rm } from "node:fs/promises";
 import { dirname, isAbsolute, join } from "node:path";
-import { createImporterContext } from "../src/core/config/context";
-import { parseVertraegeConfig } from "../src/core/config/vertraege";
-import { parseSparzieleConfig } from "../src/core/config/sparziele";
-import { parseKontenConfig } from "../src/core/config/konten";
-import { deriveOwnerNames } from "../src/core/import/categorize";
-import { runImport } from "../src/core/import/pipeline";
-import { buildRules, type RuleNote } from "../src/core/import/rules";
-import type { VaultPort } from "../src/core/ports";
+import { createImporterContext } from "../src/vendor/kit-app/finance-ledger/core/config/context";
+import { parseVertraegeConfig } from "../src/vendor/kit-app/finance-ledger/core/config/vertraege";
+import { parseSparzieleConfig } from "../src/vendor/kit-app/finance-ledger/core/config/sparziele";
+import { parseKontenConfig } from "../src/vendor/kit-app/finance-ledger/core/config/konten";
+import { deriveOwnerNames } from "../src/vendor/kit-app/finance-ledger/core/import/categorize";
+import { runImport } from "../src/vendor/kit-app/finance-ledger/core/import/pipeline";
+import { buildRules, type RuleNote } from "../src/vendor/kit-app/finance-ledger/core/import/rules";
+import type { VaultPort } from "../src/vendor/kit-app/finance-ledger/core/ports";
 
 const [configPath, targetVault, referenceVault] = process.argv.slice(2);
 

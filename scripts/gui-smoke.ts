@@ -49,8 +49,8 @@ import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 import { cwd } from "node:process";
 
-import { kategorieMapping } from "../src/core/aggregate/kategorien.js";
-import { normalizeWurzeln } from "../src/core/accounts/wurzeln.js";
+import { kategorieMapping } from "../src/vendor/kit-app/finance-ledger/core/aggregate/kategorien.js";
+import { normalizeWurzeln } from "../src/vendor/kit-app/finance-ledger/core/accounts/wurzeln.js";
 import { Vorbedingung, createBilanz, parseArgs, runDriver } from "../../tools/obsidian-cdp/bilanz.js";
 import {
   attachTo,

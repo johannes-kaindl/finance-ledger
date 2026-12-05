@@ -1,13 +1,44 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.117.0"
+      "ref": "ddea9ef"
     },
     "code-kit": {
-      "ref": "0.97.0"
+      "ref": "0.105.0"
     }
   },
   "targets": [
+    {
+      "dir": "src/vendor/kit",
+      "source": "code-kit",
+      "from": "src/ts/pure",
+      "modules": [
+        "cli-contract",
+        "ensure-dir",
+        "error-message",
+        "filename-policy",
+        "fold-case",
+        "folder-scope",
+        "i18n",
+        "is-record",
+        "local-stamp",
+        "markdown-table",
+        "marker-zone",
+        "rel-path",
+        "rotation",
+        "sha256",
+        "split-list",
+        "string-list"
+      ]
+    },
+    {
+      "dir": "src/vendor/kit",
+      "source": "code-kit",
+      "from": "src/ts/web",
+      "modules": [
+        "clipboard"
+      ]
+    },
     {
       "dir": "src/vendor/kit",
       "source": "obsidian-kit",
@@ -26,55 +57,9 @@
           "./"
         ],
         [
-          "../pure/",
+          "../vendor/code-kit/web/",
           "./"
         ]
-      ]
-    },
-    {
-      "dir": "src/vendor/kit",
-      "source": "code-kit",
-      "from": "src/ts/pure",
-      "modules": [
-        "ensure-dir",
-        "i18n",
-        "local-stamp",
-        "markdown-table",
-        "marker-zone",
-        "rotation",
-        "sha256",
-        "split-list",
-        "string-list",
-        "rel-path",
-        "error-message",
-        "filename-policy",
-        "folder-scope",
-        "is-record",
-        "fold-case",
-        {
-          "name": "cli-contract",
-          "ref": "0.103.0"
-        }
-      ]
-    },
-    {
-      "dir": "src/vendor/kit",
-      "source": "code-kit",
-      "from": "src/ts/web",
-      "modules": [
-        "clipboard"
-      ]
-    },
-    {
-      "dir": "tests/vendor/kit",
-      "source": "obsidian-kit",
-      "from": "src/testing",
-      "modules": [
-        "window-timers",
-        {
-          "name": "obsidian-mock",
-          "ref": "0.121.0"
-        }
       ]
     },
     {
@@ -82,26 +67,24 @@
       "source": "obsidian-kit",
       "from": "src/obsidian",
       "modules": [
+        "cli-actions",
         "confirm",
-        "hub",
-        "settings_walker",
+        "create-note",
+        "device-store",
         "folder-suggest",
         "help-setting",
-        "prompt-text",
-        "setting-body-host",
-        "create-note",
-        "path-reservation",
-        "safe-file-name",
-        "plugin-api",
-        "plugin-settings",
+        "hub",
         "open-note",
+        "path-reservation",
+        "plugin-api",
+        "plugin-language",
+        "plugin-settings",
+        "prompt-text",
         "resolve-link",
-        "sidebar-view",
-        "device-store",
-        {
-          "name": "cli-actions",
-          "ref": "0.121.0"
-        }
+        "safe-file-name",
+        "setting-body-host",
+        "settings_walker",
+        "sidebar-view"
       ],
       "rewrite": [
         [
@@ -109,8 +92,550 @@
           "../kit/"
         ],
         [
+          "../vendor/code-kit/web/",
+          "../kit/"
+        ],
+        [
           "../pure/",
           "../kit/"
+        ]
+      ]
+    },
+    {
+      "dir": "tests/vendor/kit",
+      "source": "obsidian-kit",
+      "from": "src/testing",
+      "modules": [
+        "obsidian-mock",
+        "kit-css"
+      ]
+    },
+    {
+      "dir": "src/vendor/kit-app/finance-ledger",
+      "source": "obsidian-kit",
+      "fromDir": "src/apps/finance-ledger",
+      "rewrite": [
+        [
+          "../../obsidian/",
+          "../../kit-obsidian/"
+        ],
+        [
+          "../../pure/",
+          "../../kit/"
+        ],
+        [
+          "../../vendor/code-kit/pure/",
+          "../../kit/"
+        ],
+        [
+          "../../vendor/code-kit/web/",
+          "../../kit/"
+        ]
+      ]
+    },
+    {
+      "dir": "src/vendor/kit-app/finance-ledger/core",
+      "source": "obsidian-kit",
+      "fromDir": "src/apps/finance-ledger/core",
+      "rewrite": [
+        [
+          "../../../obsidian/",
+          "../../../kit-obsidian/"
+        ],
+        [
+          "../../../pure/",
+          "../../../kit/"
+        ],
+        [
+          "../../../vendor/code-kit/pure/",
+          "../../../kit/"
+        ],
+        [
+          "../../../vendor/code-kit/web/",
+          "../../../kit/"
+        ]
+      ]
+    },
+    {
+      "dir": "src/vendor/kit-app/finance-ledger/core/accounts",
+      "source": "obsidian-kit",
+      "fromDir": "src/apps/finance-ledger/core/accounts",
+      "rewrite": [
+        [
+          "../../../../obsidian/",
+          "../../../../kit-obsidian/"
+        ],
+        [
+          "../../../../pure/",
+          "../../../../kit/"
+        ],
+        [
+          "../../../../vendor/code-kit/pure/",
+          "../../../../kit/"
+        ],
+        [
+          "../../../../vendor/code-kit/web/",
+          "../../../../kit/"
+        ]
+      ]
+    },
+    {
+      "dir": "src/vendor/kit-app/finance-ledger/core/aggregate",
+      "source": "obsidian-kit",
+      "fromDir": "src/apps/finance-ledger/core/aggregate",
+      "rewrite": [
+        [
+          "../../../../obsidian/",
+          "../../../../kit-obsidian/"
+        ],
+        [
+          "../../../../pure/",
+          "../../../../kit/"
+        ],
+        [
+          "../../../../vendor/code-kit/pure/",
+          "../../../../kit/"
+        ],
+        [
+          "../../../../vendor/code-kit/web/",
+          "../../../../kit/"
+        ]
+      ]
+    },
+    {
+      "dir": "src/vendor/kit-app/finance-ledger/core/aggregator",
+      "source": "obsidian-kit",
+      "fromDir": "src/apps/finance-ledger/core/aggregator",
+      "rewrite": [
+        [
+          "../../../../obsidian/",
+          "../../../../kit-obsidian/"
+        ],
+        [
+          "../../../../pure/",
+          "../../../../kit/"
+        ],
+        [
+          "../../../../vendor/code-kit/pure/",
+          "../../../../kit/"
+        ],
+        [
+          "../../../../vendor/code-kit/web/",
+          "../../../../kit/"
+        ]
+      ]
+    },
+    {
+      "dir": "src/vendor/kit-app/finance-ledger/core/config",
+      "source": "obsidian-kit",
+      "fromDir": "src/apps/finance-ledger/core/config",
+      "rewrite": [
+        [
+          "../../../../obsidian/",
+          "../../../../kit-obsidian/"
+        ],
+        [
+          "../../../../pure/",
+          "../../../../kit/"
+        ],
+        [
+          "../../../../vendor/code-kit/pure/",
+          "../../../../kit/"
+        ],
+        [
+          "../../../../vendor/code-kit/web/",
+          "../../../../kit/"
+        ]
+      ]
+    },
+    {
+      "dir": "src/vendor/kit-app/finance-ledger/core/csv",
+      "source": "obsidian-kit",
+      "fromDir": "src/apps/finance-ledger/core/csv",
+      "rewrite": [
+        [
+          "../../../../obsidian/",
+          "../../../../kit-obsidian/"
+        ],
+        [
+          "../../../../pure/",
+          "../../../../kit/"
+        ],
+        [
+          "../../../../vendor/code-kit/pure/",
+          "../../../../kit/"
+        ],
+        [
+          "../../../../vendor/code-kit/web/",
+          "../../../../kit/"
+        ]
+      ]
+    },
+    {
+      "dir": "src/vendor/kit-app/finance-ledger/core/import",
+      "source": "obsidian-kit",
+      "fromDir": "src/apps/finance-ledger/core/import",
+      "rewrite": [
+        [
+          "../../../../obsidian/",
+          "../../../../kit-obsidian/"
+        ],
+        [
+          "../../../../pure/",
+          "../../../../kit/"
+        ],
+        [
+          "../../../../vendor/code-kit/pure/",
+          "../../../../kit/"
+        ],
+        [
+          "../../../../vendor/code-kit/web/",
+          "../../../../kit/"
+        ]
+      ]
+    },
+    {
+      "dir": "src/vendor/kit-app/finance-ledger/core/import/parsers",
+      "source": "obsidian-kit",
+      "fromDir": "src/apps/finance-ledger/core/import/parsers",
+      "rewrite": [
+        [
+          "../../../../../obsidian/",
+          "../../../../../kit-obsidian/"
+        ],
+        [
+          "../../../../../pure/",
+          "../../../../../kit/"
+        ],
+        [
+          "../../../../../vendor/code-kit/pure/",
+          "../../../../../kit/"
+        ],
+        [
+          "../../../../../vendor/code-kit/web/",
+          "../../../../../kit/"
+        ]
+      ]
+    },
+    {
+      "dir": "src/vendor/kit-app/finance-ledger/core/notes",
+      "source": "obsidian-kit",
+      "fromDir": "src/apps/finance-ledger/core/notes",
+      "rewrite": [
+        [
+          "../../../../obsidian/",
+          "../../../../kit-obsidian/"
+        ],
+        [
+          "../../../../pure/",
+          "../../../../kit/"
+        ],
+        [
+          "../../../../vendor/code-kit/pure/",
+          "../../../../kit/"
+        ],
+        [
+          "../../../../vendor/code-kit/web/",
+          "../../../../kit/"
+        ]
+      ]
+    },
+    {
+      "dir": "src/vendor/kit-app/finance-ledger/core/parser",
+      "source": "obsidian-kit",
+      "fromDir": "src/apps/finance-ledger/core/parser",
+      "rewrite": [
+        [
+          "../../../../obsidian/",
+          "../../../../kit-obsidian/"
+        ],
+        [
+          "../../../../pure/",
+          "../../../../kit/"
+        ],
+        [
+          "../../../../vendor/code-kit/pure/",
+          "../../../../kit/"
+        ],
+        [
+          "../../../../vendor/code-kit/web/",
+          "../../../../kit/"
+        ]
+      ]
+    },
+    {
+      "dir": "src/vendor/kit-app/finance-ledger/core/snapshot",
+      "source": "obsidian-kit",
+      "fromDir": "src/apps/finance-ledger/core/snapshot",
+      "rewrite": [
+        [
+          "../../../../obsidian/",
+          "../../../../kit-obsidian/"
+        ],
+        [
+          "../../../../pure/",
+          "../../../../kit/"
+        ],
+        [
+          "../../../../vendor/code-kit/pure/",
+          "../../../../kit/"
+        ],
+        [
+          "../../../../vendor/code-kit/web/",
+          "../../../../kit/"
+        ]
+      ]
+    },
+    {
+      "dir": "src/vendor/kit-app/finance-ledger/core/state",
+      "source": "obsidian-kit",
+      "fromDir": "src/apps/finance-ledger/core/state",
+      "rewrite": [
+        [
+          "../../../../obsidian/",
+          "../../../../kit-obsidian/"
+        ],
+        [
+          "../../../../pure/",
+          "../../../../kit/"
+        ],
+        [
+          "../../../../vendor/code-kit/pure/",
+          "../../../../kit/"
+        ],
+        [
+          "../../../../vendor/code-kit/web/",
+          "../../../../kit/"
+        ]
+      ]
+    },
+    {
+      "dir": "src/vendor/kit-app/finance-ledger/core/text",
+      "source": "obsidian-kit",
+      "fromDir": "src/apps/finance-ledger/core/text",
+      "rewrite": [
+        [
+          "../../../../obsidian/",
+          "../../../../kit-obsidian/"
+        ],
+        [
+          "../../../../pure/",
+          "../../../../kit/"
+        ],
+        [
+          "../../../../vendor/code-kit/pure/",
+          "../../../../kit/"
+        ],
+        [
+          "../../../../vendor/code-kit/web/",
+          "../../../../kit/"
+        ]
+      ]
+    },
+    {
+      "dir": "src/vendor/kit-app/finance-ledger/core/views",
+      "source": "obsidian-kit",
+      "fromDir": "src/apps/finance-ledger/core/views",
+      "rewrite": [
+        [
+          "../../../../obsidian/",
+          "../../../../kit-obsidian/"
+        ],
+        [
+          "../../../../pure/",
+          "../../../../kit/"
+        ],
+        [
+          "../../../../vendor/code-kit/pure/",
+          "../../../../kit/"
+        ],
+        [
+          "../../../../vendor/code-kit/web/",
+          "../../../../kit/"
+        ]
+      ]
+    },
+    {
+      "dir": "src/vendor/kit-app/finance-ledger/obsidian",
+      "source": "obsidian-kit",
+      "fromDir": "src/apps/finance-ledger/obsidian",
+      "rewrite": [
+        [
+          "../../../obsidian/",
+          "../../../kit-obsidian/"
+        ],
+        [
+          "../../../pure/",
+          "../../../kit/"
+        ],
+        [
+          "../../../vendor/code-kit/pure/",
+          "../../../kit/"
+        ],
+        [
+          "../../../vendor/code-kit/web/",
+          "../../../kit/"
+        ]
+      ]
+    },
+    {
+      "dir": "src/vendor/kit-app/finance-ledger/obsidian/categorizer-rules",
+      "source": "obsidian-kit",
+      "fromDir": "src/apps/finance-ledger/obsidian/categorizer-rules",
+      "rewrite": [
+        [
+          "../../../../obsidian/",
+          "../../../../kit-obsidian/"
+        ],
+        [
+          "../../../../pure/",
+          "../../../../kit/"
+        ],
+        [
+          "../../../../vendor/code-kit/pure/",
+          "../../../../kit/"
+        ],
+        [
+          "../../../../vendor/code-kit/web/",
+          "../../../../kit/"
+        ]
+      ]
+    },
+    {
+      "dir": "src/vendor/kit-app/finance-ledger/obsidian/resolver",
+      "source": "obsidian-kit",
+      "fromDir": "src/apps/finance-ledger/obsidian/resolver",
+      "rewrite": [
+        [
+          "../../../../obsidian/",
+          "../../../../kit-obsidian/"
+        ],
+        [
+          "../../../../pure/",
+          "../../../../kit/"
+        ],
+        [
+          "../../../../vendor/code-kit/pure/",
+          "../../../../kit/"
+        ],
+        [
+          "../../../../vendor/code-kit/web/",
+          "../../../../kit/"
+        ]
+      ]
+    },
+    {
+      "dir": "src/vendor/kit-app/finance-ledger/obsidian/state",
+      "source": "obsidian-kit",
+      "fromDir": "src/apps/finance-ledger/obsidian/state",
+      "rewrite": [
+        [
+          "../../../../obsidian/",
+          "../../../../kit-obsidian/"
+        ],
+        [
+          "../../../../pure/",
+          "../../../../kit/"
+        ],
+        [
+          "../../../../vendor/code-kit/pure/",
+          "../../../../kit/"
+        ],
+        [
+          "../../../../vendor/code-kit/web/",
+          "../../../../kit/"
+        ]
+      ]
+    },
+    {
+      "dir": "src/vendor/kit-app/finance-ledger/obsidian/types",
+      "source": "obsidian-kit",
+      "fromDir": "src/apps/finance-ledger/obsidian/types",
+      "rewrite": [
+        [
+          "../../../../obsidian/",
+          "../../../../kit-obsidian/"
+        ],
+        [
+          "../../../../pure/",
+          "../../../../kit/"
+        ],
+        [
+          "../../../../vendor/code-kit/pure/",
+          "../../../../kit/"
+        ],
+        [
+          "../../../../vendor/code-kit/web/",
+          "../../../../kit/"
+        ]
+      ]
+    },
+    {
+      "dir": "src/vendor/kit-app/finance-ledger/obsidian/ui",
+      "source": "obsidian-kit",
+      "fromDir": "src/apps/finance-ledger/obsidian/ui",
+      "rewrite": [
+        [
+          "../../../../obsidian/",
+          "../../../../kit-obsidian/"
+        ],
+        [
+          "../../../../pure/",
+          "../../../../kit/"
+        ],
+        [
+          "../../../../vendor/code-kit/pure/",
+          "../../../../kit/"
+        ],
+        [
+          "../../../../vendor/code-kit/web/",
+          "../../../../kit/"
+        ]
+      ]
+    },
+    {
+      "dir": "src/vendor/kit-app/finance-ledger/obsidian/views",
+      "source": "obsidian-kit",
+      "fromDir": "src/apps/finance-ledger/obsidian/views",
+      "rewrite": [
+        [
+          "../../../../obsidian/",
+          "../../../../kit-obsidian/"
+        ],
+        [
+          "../../../../pure/",
+          "../../../../kit/"
+        ],
+        [
+          "../../../../vendor/code-kit/pure/",
+          "../../../../kit/"
+        ],
+        [
+          "../../../../vendor/code-kit/web/",
+          "../../../../kit/"
+        ]
+      ]
+    },
+    {
+      "dir": "src/vendor/kit-app/finance-ledger/obsidian/views/hub",
+      "source": "obsidian-kit",
+      "fromDir": "src/apps/finance-ledger/obsidian/views/hub",
+      "rewrite": [
+        [
+          "../../../../../obsidian/",
+          "../../../../../kit-obsidian/"
+        ],
+        [
+          "../../../../../pure/",
+          "../../../../../kit/"
+        ],
+        [
+          "../../../../../vendor/code-kit/pure/",
+          "../../../../../kit/"
+        ],
+        [
+          "../../../../../vendor/code-kit/web/",
+          "../../../../../kit/"
         ]
       ]
     }

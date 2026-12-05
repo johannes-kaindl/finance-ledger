@@ -21,6 +21,7 @@
     "build": "node esbuild.config.mjs",
     "test": "node scripts/check-no-abs-paths.mjs && node scripts/check-no-nul-bytes.mjs && vitest run",
     "test:watch": "vitest",
+    "styles": "node scripts/build-styles.mjs",
     "lint": "node scripts/check-no-inline-disables.mjs && eslint src --max-warnings 0",
     "typecheck": "tsc -p tsconfig.build.json --noEmit",
     "deploy": "npm run build && mkdir -p \"${OBSIDIAN_PLUGIN_DIR:?Set OBSIDIAN_PLUGIN_DIR to <vault>/.obsidian/plugins/finance-ledger}\" && cp manifest.json main.js styles.css \"${OBSIDIAN_PLUGIN_DIR}\"/",

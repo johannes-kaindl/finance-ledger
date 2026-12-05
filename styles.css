@@ -1,3 +1,6 @@
+/* Erzeugt von scripts/build-styles.mjs aus den vendorten CSS-Konstanten — nicht hier ändern, die Quelle liegt in obsidian-kit. Nur Theme-Variablen (UI-STANDARD §3). */
+
+/* ── FINANCE_LEDGER_CSS (src/vendor/kit-app/finance-ledger/styles.ts) ── */
 /* ============================================================================
    Store-CSS-Lint: welche Eigenschaften hier bewusst NICHT vorkommen
    ============================================================================
@@ -16,15 +19,15 @@
       die beiden Langformen half NICHT, es verdoppelte die Meldung auf 4 Zeilen:
       beide Langformen gehören zum selben Feature, dessen unvollständiger Teil
       die Linienstärke ist — die hier nie gesetzt wurde. Seither läuft die
-      gepunktete Unterstreichung über `border-bottom` (Feature „borders", kein
-      unvollständiges Teilfeature) plus `display: inline-block`, damit die Linie
+      gepunktete Unterstreichung über border-bottom (Feature „borders", kein
+      unvollständiges Teilfeature) plus display: inline-block, damit die Linie
       am Text endet und nicht über die volle Kartenbreite läuft.
 
    Praktische Folge für künftige Arbeit: Bei einer Lint-Meldung über ein
    „partially supported" Feature nicht die Schreibweise variieren, sondern die
    Eigenschaft durch eine aus einem anderen Feature ersetzen. Die Teilfeatures
-   eines Features lassen sich lokal nachsehen (`web-features` plus
-   `@mdn/browser-compat-data`); die Zuordnung Zeile → Feature nimmt der Store
+   eines Features lassen sich lokal nachsehen (web-features plus
+   @mdn/browser-compat-data); die Zuordnung Zeile → Feature nimmt der Store
    vor, nicht wir.
    ============================================================================ */
 
@@ -281,12 +284,12 @@ body {
 
 /* ============================================================================
    6. SVG ICON HARDENING — mobile-icons-fix continuity
-   Ensures icons render correctly on iOS where `currentColor` inheritance
-   and explicit `display` are required to avoid placeholder boxes.
+   Ensures icons render correctly on iOS where currentColor inheritance
+   and explicit display are required to avoid placeholder boxes.
 
    .finance-plugin is the umbrella root-class set by every plugin view's
    onOpen() — it catches any new icon site without needing per-class
-   additions here. Never set `fill` here: every icon is a Lucide line drawing,
+   additions here. Never set fill here: every icon is a Lucide line drawing,
    a fill turns it into a blob (tests/iconCss.test.ts).
    ============================================================================ */
 
@@ -548,7 +551,7 @@ body {
 }
 
 /* --- Category tree --- */
-/* Selector must out-specify `.fl-table td` (0,1,1), else the indent var loses. */
+/* Selector must out-specify .fl-table td (0,1,1), else the indent var loses. */
 .fl-table td.fl-tree-cell {
   padding: 3px 8px;
   padding-left: var(--fl-indent, 8px);
@@ -597,7 +600,7 @@ body {
   display: inline-block;
   border-bottom: 1px dotted currentColor;
 }
-/* Eine anklickbare Kennzahl-Zeile (Dashboard, Top-Kategorien) bleibt eine Flex-Zeile: `inline-block` oben
+/* Eine anklickbare Kennzahl-Zeile (Dashboard, Top-Kategorien) bleibt eine Flex-Zeile: inline-block oben
    ließ Name und Betrag ohne Abstand aneinanderkleben. Die Linie sitzt dann an den beiden Spans. */
 .fl-stat-row.fl-link-affordance {
   display: flex;
@@ -636,9 +639,7 @@ body {
   font-size: var(--fl-fs-sm);
 }
 
-/* Hub view — tab bar + mount-once panels (UI-STANDARD §4).
-   Uebernommen aus obsidian-kit@0.116.0, src/obsidian/hub.ts (HUB_CSS) — die Klassen
-   heissen seither .okit-hub-*, nicht mehr .fl-hub-*. Beim Re-Vendoring mitziehen. */
+/* ── HUB_CSS (src/vendor/kit-obsidian/hub.ts) ── */
 /* Hub-Tab-Leiste (obsidian-kit: buildHubInto). Die vier nummerierten Zutaten gehören
    zusammen — jede einzeln ist wirkungslos, s. Modulkopf von src/obsidian/hub.ts. */
 .okit-hub-root { display: flex; flex-direction: column; height: 100%; overflow: hidden; }
@@ -718,7 +719,7 @@ button.okit-hub-more.is-hidden { display: none; }
 .okit-hub-panel { height: 100%; overflow: auto; }
 .okit-hub-panel.is-hidden { display: none; }
 
-/* --- promptText (obsidian-kit prompt-text.ts, PROMPT_TEXT_CSS wortgleich; beim Re-Vendoring mitziehen) --- */
+/* ── PROMPT_TEXT_CSS (src/vendor/kit-obsidian/prompt-text.ts) ── */
 /* Ein Feld füllt die Zeile: eine Adresse oder ein Kommentar ist lang, und ein Feld von Standardbreite schnitt den Platzhalter ab (anysource-sideloader, asl-url-field). */
 .okit-prompt-field { display: block; width: 100%; box-sizing: border-box; }
 textarea.okit-prompt-field { resize: vertical; min-height: calc(var(--size-4-12) * 2); }
@@ -729,7 +730,7 @@ textarea.okit-prompt-field { resize: vertical; min-height: calc(var(--size-4-12)
 .okit-prompt-error { margin: var(--size-4-1) 0 0; color: var(--text-error); font-size: var(--font-ui-small); }
 .okit-prompt-error:empty { display: none; }
 
-/* Kit: setting-body-host (obsidian-kit 0.117.0, SETTING_BODY_HOST_CSS) */
+/* ── SETTING_BODY_HOST_CSS (src/vendor/kit-obsidian/setting-body-host.ts) ── */
 /* Der Wirt steht in der Kartengruppe wie eine Zeile: seitlicher Abstand und Trennlinie wie bei den Nachbarn. flow-root hält die Abstände der Kinder im Wirt. */
 .setting-group .okit-setting-body:not(.setting-item) { display: flow-root; position: relative; padding-inline: var(--setting-items-padding-x); }
 .setting-group .okit-setting-body:not(.setting-item):not(:first-child)::before {
