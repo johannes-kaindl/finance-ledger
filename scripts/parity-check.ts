@@ -4,7 +4,7 @@
  *
  * Solange der Python-Importer existiert, ist das der stärkste verfügbare Beleg
  * für Verhaltensgleichheit — und er kostet nichts. Das Skript importiert den
- * **Produktionscode** aus `src/core/`, spiegelt ihn also nicht (Muster aus
+ * **Produktionscode** aus der vendorten App (`src/vendor/kit-app/finance-ledger/core/`), spiegelt ihn also nicht (Muster aus
  * `obsidian-transmute/scripts/diagnose-lab.ts`).
  *
  * Ablauf:

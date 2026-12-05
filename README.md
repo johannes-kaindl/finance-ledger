@@ -64,7 +64,7 @@ The plugin **does not compute from raw data** — it reads the hledger journal t
 
 ### As-of-aware balance logic
 
-The plugin parses `opening_balances.ledger` with a small dedicated parser (`src/aggregator/openingBalances.ts`):
+The plugin parses `opening_balances.ledger` with a small dedicated parser (`src/vendor/kit-app/finance-ledger/core/aggregator/openingBalances.ts`):
 
 ```typescript
 parseOpeningBalances(text: string): Map<account, {amount, standAm}>
@@ -274,15 +274,16 @@ Then in Obsidian: Settings → Community plugins → turn off safe mode → enab
 
 | Path | Purpose |
 |------|---------|
-| `src/` | TypeScript sources (views, ui, parser, resolver, state, types, utils, aggregator, categorizer rules) |
-| `src/aggregator/openingBalances.ts` | as-of-aware parser for `opening_balances.ledger` |
-| `src/aggregator/saldo.ts` | as-of-aware `computeSaldo` |
-| `tests/` | vitest specs (684 tests green) |
+| `src/main.ts` | plugin shell: calls `mountFinanceLedger` |
+| `src/vendor/` | vendored sources of `obsidian-kit` and `code-kit`; the whole plugin code is the app `src/vendor/kit-app/finance-ledger/`, maintained in obsidian-kit `src/apps/finance-ledger/` |
+| `src/vendor/kit-app/finance-ledger/core/aggregator/openingBalances.ts` | as-of-aware parser for `opening_balances.ledger` |
+| `src/vendor/kit-app/finance-ledger/core/aggregator/saldo.ts` | as-of-aware `computeSaldo` |
+| `tests/` | wiring test and bundle guard; the feature tests live in obsidian-kit (`tests/apps/finance-ledger/`) |
 | `docs/design/` | canonical design-system source of truth |
 | `docs/design.md` | high-level design-system explanation |
-| `styles.css` | plugin styles with tokens and utilities |
+| `styles.css` | generated from the vendored CSS constants (`npm run styles`) |
 | `manifest.json` | Obsidian plugin manifest (id: `finance-ledger`) |
-| `main.js` | esbuild output (committed, as Obsidian plugins require) |
+| `main.js` | esbuild output (not tracked, attached to releases) |
 | `package.json` | npm scripts |
 | `esbuild.config.mjs` | bundle config |
 | `vitest.config.ts` | test config |

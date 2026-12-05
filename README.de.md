@@ -64,7 +64,7 @@ Das Plugin **rechnet nicht selbst aus Rohdaten** — es liest das hledger-Journa
 
 ### Stand-Am-aware Saldo-Logik
 
-Das Plugin parst `opening_balances.ledger` mit einem kleinen eigenen Parser (`src/aggregator/openingBalances.ts`):
+Das Plugin parst `opening_balances.ledger` mit einem kleinen eigenen Parser (`src/vendor/kit-app/finance-ledger/core/aggregator/openingBalances.ts`):
 
 ```typescript
 parseOpeningBalances(text: string): Map<account, {amount, standAm}>
@@ -263,15 +263,16 @@ Danach in Obsidian: Einstellungen → Community-Plugins → Safe Mode aus → **
 
 | Pfad | Zweck |
 |------|-------|
-| `src/` | TypeScript-Quellen (Views, UI, Parser, Resolver, State, Types, Utils, Aggregator, Categorizer-Rules) |
-| `src/aggregator/openingBalances.ts` | Stand-Am-aware Parser für `opening_balances.ledger` |
-| `src/aggregator/saldo.ts` | Stand-Am-aware `computeSaldo` |
-| `tests/` | Vitest-Specs (684 Tests grün) |
+| `src/main.ts` | Plugin-Hülle: ruft `mountFinanceLedger` |
+| `src/vendor/` | vendorte Quellen aus `obsidian-kit` und `code-kit`; der ganze Plugin-Code ist die App `src/vendor/kit-app/finance-ledger/`, gepflegt in obsidian-kit `src/apps/finance-ledger/` |
+| `src/vendor/kit-app/finance-ledger/core/aggregator/openingBalances.ts` | Stand-Am-aware Parser für `opening_balances.ledger` |
+| `src/vendor/kit-app/finance-ledger/core/aggregator/saldo.ts` | Stand-Am-aware `computeSaldo` |
+| `tests/` | Verdrahtungstest und Bundle-Wächter; die Fachtests laufen in obsidian-kit (`tests/apps/finance-ledger/`) |
 | `docs/design/` | kanonische Quelle des Design-Systems |
 | `docs/design.md` | Überblick über das Design-System |
-| `styles.css` | Plugin-Styles mit Tokens und Utilities |
+| `styles.css` | erzeugt aus den vendorten CSS-Konstanten (`npm run styles`) |
 | `manifest.json` | Obsidian-Plugin-Manifest (id: `finance-ledger`) |
-| `main.js` | esbuild-Ausgabe (committet, wie bei Obsidian-Plugins üblich) |
+| `main.js` | esbuild-Ausgabe (nicht getrackt, hängt am Release) |
 | `package.json` | npm-Scripts |
 | `esbuild.config.mjs` | Bundle-Konfiguration |
 | `vitest.config.ts` | Test-Konfiguration |

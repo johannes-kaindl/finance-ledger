@@ -192,10 +192,10 @@ Das verhindert Icon-Platzhalter auf iOS, wo `currentColor`-Inheritance manchmal 
 Plugin liest seit Slice-8 `opening_balances.ledger` zusätzlich zu `journal.ledger`. Pro Konto wird ein Anfangssaldo + Stand-Am-Datum extrahiert (vom Importer aus Konto-Note-Frontmatter geschrieben).
 
 ```typescript
-// src/aggregator/openingBalances.ts
+// src/vendor/kit-app/finance-ledger/core/aggregator/openingBalances.ts
 parseOpeningBalances(text): Map<account, {amount, standAm}>
 
-// src/aggregator/saldo.ts
+// src/vendor/kit-app/finance-ledger/core/aggregator/saldo.ts
 computeSaldo(account) = opening.amount + Sum(tx where tx.date > opening.standAm)
 ```
 
