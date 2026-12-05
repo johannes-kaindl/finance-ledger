@@ -4,6 +4,8 @@ All notable changes to the Finance Ledger plugin. Format after [Keep a Changelog
 
 ## [Unreleased]
 
+## [0.14.0] — 2026-12-05
+
 ### Added
 
 - **Commands at Obsidian's command line interface** (Obsidian 1.12.2 or newer): `finance-ledger:status`, `finance-ledger:tbc`, `finance-ledger:balances`, `finance-ledger:categories` and `finance-ledger:rule-check`. All of them only read; lists are cut at `limit=` (20 without it), and `format=json` gives an answer for scripts. See "Command line" in the README.
