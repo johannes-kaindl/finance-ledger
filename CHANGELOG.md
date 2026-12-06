@@ -4,6 +4,8 @@ All notable changes to the Finance Ledger plugin. Format after [Keep a Changelog
 
 ## [Unreleased]
 
+## [0.16.0] — 2026-12-06
+
 ### Changed
 
 - **Settings page:** the settings open as one overview with four sub-pages: Rules, Storage, Appearance and Advanced. The finance folder is chosen from your vault's folders, and a Storage warning appears when the finance folder is empty. A trailing slash in a stored finance folder or rule archive folder is dropped when the plugin loads; your other values are kept.
