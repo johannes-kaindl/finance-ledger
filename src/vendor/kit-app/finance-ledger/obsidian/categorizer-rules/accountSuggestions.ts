@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.131.0, src/apps/finance-ledger/obsidian/categorizer-rules/accountSuggestions.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.136.0, src/apps/finance-ledger/obsidian/categorizer-rules/accountSuggestions.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { App } from 'obsidian';
 
 export interface AccountSuggestionsResult {

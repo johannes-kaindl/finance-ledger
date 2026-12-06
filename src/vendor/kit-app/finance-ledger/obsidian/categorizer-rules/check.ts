@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.131.0, src/apps/finance-ledger/obsidian/categorizer-rules/check.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.136.0, src/apps/finance-ledger/obsidian/categorizer-rules/check.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // The check of a new rule pattern, shared by the live preview of the rule dialog and `finance-ledger:rule-check`.
 import type { CategorizerRulesResult } from './loader';
 import { slugifyPattern } from './writer';

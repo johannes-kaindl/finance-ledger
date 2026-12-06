@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.131.0, src/apps/finance-ledger/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.136.0, src/apps/finance-ledger/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Der Ablauf des Plugins: Einstellungen laden, Hub-Ansicht, Ribbon, Befehle, Protokoll-Handler, Neuaufbau und die Aktionen am Obsidian-CLI. `mountFinanceLedger` (`../index.ts`) ruft `load`.
 import { Notice, WorkspaceLeaf, type Plugin } from 'obsidian';
 import { t } from '../strings';
@@ -13,7 +13,7 @@ import type { FinancePanel, FinanceTabId, HubNavigate } from './views/hub/panelT
 import { FinanceSettingTab } from './ui/settingsTab';
 import { ImportCSVModal } from './ui/importCSVModal';
 import { invalidateKonten } from '../core/state/konten';
-import { DEFAULT_PLUGIN_DATA } from './types/plugin-data';
+import { DEFAULT_PLUGIN_DATA, mergeLoadedPluginData } from './types/plugin-data';
 import type { PluginData } from './types/plugin-data';
 import { resolveFinancePaths, type ResolvedFinancePaths } from './state/financePaths';
 import { setStorageApp, loadState, saveState } from './state/filterState';
@@ -46,7 +46,7 @@ export class FinanceLedgerApp {
     invalidateKonten();
 
     const loaded = (await plugin.loadData()) as Partial<PluginData> | null;
-    this.pluginData = { ...DEFAULT_PLUGIN_DATA, ...(loaded ?? {}) };
+    this.pluginData = mergeLoadedPluginData(loaded);
 
     const accessor: Accessor = {
       loadData: () => Promise.resolve({ ...this.pluginData }),

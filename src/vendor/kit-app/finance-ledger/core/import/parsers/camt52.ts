@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.131.0, src/apps/finance-ledger/core/import/parsers/camt52.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.136.0, src/apps/finance-ledger/core/import/parsers/camt52.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * Parser für Sparkasse CAMT.52 v8 CSV (Latin-1, Semikolon-getrennt).
  *

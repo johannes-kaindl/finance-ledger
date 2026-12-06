@@ -1,7 +1,8 @@
-// vendored from obsidian-kit@0.131.0, src/apps/finance-ledger/obsidian/types/plugin-data.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.136.0, src/apps/finance-ledger/obsidian/types/plugin-data.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { DEFAULT_PATH_SETTINGS, type FinancePathSettings } from '../state/financePaths';
 import type { SignMode, ColorScheme } from '../../core/views/helpers';
 import type { MergeSourceMode } from '../categorizer-rules/ops';
+import { normalizeFolder } from '../../../../kit/folder-hide';
 
 export interface PluginData extends FinancePathSettings {
   lastReimportTimestamp: string | null;
@@ -36,3 +37,18 @@ export const DEFAULT_PLUGIN_DATA: PluginData = {
   signMode: 'intuitive',
   colorScheme: 'classic',
 };
+
+/**
+ * Der geladene Stand aus `data.json`, gegen die Vorgaben gemerged und mit normalisierten Vault-Ordnern: ohne Leerraum und ohne Schrägstrich am Ende
+ * (`Finance/` aus einer Zeit vor der Ordnerauswahl wird `Finance`). Ein Wert, der kein Text ist, fällt auf die Vorgabe zurück. Geschrieben wird erst beim
+ * nächsten Speichern; die Unterordner (relativ zu `financeRoot`) bleiben, wie sie sind, `resolveFinancePaths` fügt sie mit `normalizePath` zusammen.
+ */
+export function mergeLoadedPluginData(loaded: Partial<PluginData> | null | undefined): PluginData {
+  const merged = { ...DEFAULT_PLUGIN_DATA, ...(loaded ?? {}) };
+  const folder = (value: unknown, fallback: string): string => (typeof value === 'string' ? normalizeFolder(value) : fallback);
+  return {
+    ...merged,
+    financeRoot: folder(merged.financeRoot, DEFAULT_PLUGIN_DATA.financeRoot),
+    ruleArchiveFolder: folder(merged.ruleArchiveFolder, DEFAULT_PLUGIN_DATA.ruleArchiveFolder),
+  };
+}

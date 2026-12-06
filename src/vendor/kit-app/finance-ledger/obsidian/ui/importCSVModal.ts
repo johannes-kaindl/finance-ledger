@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.131.0, src/apps/finance-ledger/obsidian/ui/importCSVModal.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.136.0, src/apps/finance-ledger/obsidian/ui/importCSVModal.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { App, Modal, Notice, Setting, normalizePath, setIcon } from 'obsidian';
 import type { KontenConfig } from '../../core/config/konten';
 import { previewCsv, type CsvPreviewResult } from '../../core/import/preview';

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.131.0, src/apps/finance-ledger/obsidian/ui/settingsTab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.136.0, src/apps/finance-ledger/obsidian/ui/settingsTab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import {
   App,
   Plugin,
@@ -10,8 +10,9 @@ import {
 import type { PluginData } from '../types/plugin-data';
 import type { FinancePathSettings } from '../state/financePaths';
 import { formatMoneyAmount, type ColorScheme } from '../../core/views/helpers';
-import { t } from '../../strings';
-import { githubHelpUrls, helpSettingDefinition } from '../../../../kit-obsidian/help-setting';
+import { getLang, t } from '../../strings';
+import { normalizeFolder } from '../../../../kit/folder-hide';
+import { installSettingsOverviewRefresh, settingsOverviewDefinitions, type SettingsArea } from '../../../../kit-obsidian/settings-overview';
 import { settingBodyHost, type SettingControlHost } from '../../../../kit-obsidian/settings_walker';
 
 export type SettingsAccessor = {
@@ -32,8 +33,13 @@ const COLOR_SCHEMES: ReadonlyArray<{ id: ColorScheme; nameKey: string; descKey: 
 const PREVIEW_INCOME_RAW = -2500;
 const PREVIEW_EXPENSE_RAW = 900;
 
-/** Reine Text-Pfadfelder (kein `financeRoot` — das bekommt Placeholder + eigenen Platz). */
-const ADVANCED_PATH_FIELDS: ReadonlyArray<{ key: keyof FinancePathSettings; nameKey: string; placeholder: string }> = [
+/**
+ * Unterordner und Dateinamen relativ zu `financeRoot` (kein `financeRoot` selbst — das ist ein Vault-Ordner und bekommt die Ordnerauswahl).
+ * Sie bleiben Text: der Vorschlag des Kit-Bausteins `folder` listet Ordner des ganzen Vaults mit Vault-Pfad (`Finance/Ledger`), gespeichert wird
+ * hier aber der Teil unter `financeRoot` (`Ledger`); ein gewählter Vorschlag würde den Finanzordner doppelt vorn tragen
+ * (`resolveFinancePaths` hängt ihn an). Dateinamen (`journalFile` …) sind ohnehin keine Ordner.
+ */
+const PATH_FIELDS: ReadonlyArray<{ key: keyof FinancePathSettings; nameKey: string; placeholder: string }> = [
   { key: 'ledgerSubdir', nameKey: 'settings.field.ledgerSubdir', placeholder: 'Ledger' },
   { key: 'journalFile', nameKey: 'settings.field.journalFile', placeholder: 'journal.ledger' },
   { key: 'openingBalancesFile', nameKey: 'settings.field.openingBalancesFile', placeholder: 'opening_balances.ledger' },
@@ -64,124 +70,111 @@ export class FinanceSettingTab extends PluginSettingTab implements SettingContro
     super(app, plugin);
     this.accessor = accessor;
     this.refreshHub = refreshHub;
+    installSettingsOverviewRefresh(this, () => this.areas());
   }
 
   // ── Die eine Wahrheit ────────────────────────────────────────────────────
-  // Der Generic-Parameter bindet jeden `key` an ein echtes Feld von `PluginData`:
-  // ein Tippfehler bricht den Build, statt zur Laufzeit stumm ins Leere zu greifen.
-  getSettingDefinitions(): SettingDefinitionItem<keyof PluginData>[] {
-    return [
-      // §8 Hilfe-Zeile: erstes Element, vor jeder Überschrift.
-      helpSettingDefinition({
-        ...githubHelpUrls('finance-ledger'),
-        texts: {
-          name: t('settings.help.name'),
-          desc: t('settings.help.desc'),
-          openDocs: t('settings.help.openDocs'),
-          reportIssue: t('settings.help.reportIssue'),
+  // Die Seite kommt aus der Kit-Übersicht (Hilfe-Zeile, Bereiche, ab 20 Zeilen Unterseiten). Der Generic-Parameter der Zeilen bindet jeden `key`
+  // an ein echtes Feld von `PluginData`: ein Tippfehler bricht den Build, statt zur Laufzeit stumm ins Leere zu greifen.
+  getSettingDefinitions(): SettingDefinitionItem[] {
+    return settingsOverviewDefinitions({ help: { repo: 'finance-ledger' }, areas: this.areas(), lang: getLang() });
+  }
+
+  /** Fachbereich „Regeln“, dann Ablage, Darstellung und Erweitert (fest benannt vom Kit). */
+  private areas(): SettingsArea[] {
+    const rules: SettingGroupItem<keyof PluginData>[] = [
+      {
+        name: t('settings.mergeSourceMode.name'),
+        desc: t('settings.mergeSourceMode.desc'),
+        control: {
+          type: 'dropdown',
+          key: 'mergeSourceMode',
+          options: {
+            deprecate: t('settings.mergeSourceMode.deprecate'),
+            delete: t('settings.mergeSourceMode.delete'),
+            archive: t('settings.mergeSourceMode.archive'),
+          },
         },
-      }),
-      {
-        type: 'group',
-        heading: t('settings.heading.amountDisplay'),
-        items: [
-          {
-            name: '',
-            render: (setting: Setting): (() => void) => this.renderAmountDisplayIntro(setting),
-          },
-          {
-            name: t('settings.signMode.name'),
-            desc: t('settings.signMode.desc'),
-            control: {
-              type: 'dropdown',
-              key: 'signMode',
-              options: {
-                intuitive: t('settings.signMode.intuitive'),
-                accounting: t('settings.signMode.accounting'),
-              },
-            },
-          },
-          {
-            name: t('settings.colorScheme.name'),
-            render: (setting: Setting): void => this.renderColorSchemeTiles(setting),
-          },
-        ],
       },
       {
-        type: 'group',
-        heading: t('settings.heading.vaultPaths'),
-        items: [
-          {
-            name: t('settings.financeRoot.name'),
-            desc: t('settings.financeRoot.desc'),
-            control: { type: 'text', key: 'financeRoot', placeholder: 'Finance' },
-          },
-          {
-            name: t('settings.projektKey.name'),
-            desc: t('settings.projektKey.desc'),
-            control: { type: 'text', key: 'projektKey', placeholder: 'projektbezug' },
-          },
-        ],
+        name: t('settings.ruleArchiveFolder.name'),
+        desc: t('settings.ruleArchiveFolder.desc'),
+        control: { type: 'folder', key: 'ruleArchiveFolder', placeholder: '_Archive' },
+      },
+    ];
+    const storage: SettingGroupItem<keyof PluginData>[] = [
+      {
+        name: t('settings.financeRoot.name'),
+        desc: t('settings.financeRoot.desc'),
+        control: { type: 'folder', key: 'financeRoot', placeholder: 'Finance' },
+      },
+      this.hinweisItem(t('settings.paths.hint')),
+      ...PATH_FIELDS.map(
+        (field): SettingGroupItem<keyof PluginData> => ({
+          name: t(field.nameKey),
+          control: { type: 'text', key: field.key, placeholder: field.placeholder },
+        }),
+      ),
+    ];
+    const appearance: SettingGroupItem<keyof PluginData>[] = [
+      {
+        name: '',
+        render: (setting: Setting): (() => void) => this.renderAmountDisplayIntro(setting),
       },
       {
-        type: 'group',
-        heading: t('settings.heading.advancedPaths'),
-        items: [
-          this.hinweisItem(t('settings.advancedPaths.desc')),
-          ...ADVANCED_PATH_FIELDS.map(
-            (field): SettingGroupItem<keyof PluginData> => ({
-              name: t(field.nameKey),
-              control: { type: 'text', key: field.key, placeholder: field.placeholder },
-            }),
-          ),
-        ],
+        name: t('settings.signMode.name'),
+        desc: t('settings.signMode.desc'),
+        control: {
+          type: 'dropdown',
+          key: 'signMode',
+          options: {
+            intuitive: t('settings.signMode.intuitive'),
+            accounting: t('settings.signMode.accounting'),
+          },
+        },
       },
       {
-        type: 'group',
-        heading: t('settings.heading.rules'),
-        items: [
-          {
-            name: t('settings.mergeSourceMode.name'),
-            desc: t('settings.mergeSourceMode.desc'),
-            control: {
-              type: 'dropdown',
-              key: 'mergeSourceMode',
-              options: {
-                deprecate: t('settings.mergeSourceMode.deprecate'),
-                delete: t('settings.mergeSourceMode.delete'),
-                archive: t('settings.mergeSourceMode.archive'),
-              },
-            },
-          },
-          {
-            name: t('settings.ruleArchiveFolder.name'),
-            desc: t('settings.ruleArchiveFolder.desc'),
-            control: { type: 'folder', key: 'ruleArchiveFolder', placeholder: '_Archive' },
-          },
-        ],
+        name: t('settings.colorScheme.name'),
+        render: (setting: Setting): void => this.renderColorSchemeTiles(setting),
+      },
+    ];
+    const advanced: SettingGroupItem<keyof PluginData>[] = [
+      {
+        name: t('settings.projektKey.name'),
+        desc: t('settings.projektKey.desc'),
+        control: { type: 'text', key: 'projektKey', placeholder: 'projektbezug' },
       },
       {
-        type: 'group',
-        heading: t('settings.heading.importerIntegration'),
-        items: [
-          {
-            name: t('settings.importerCwd.name'),
-            desc: t('settings.importerCwd.desc'),
-            control: {
-              type: 'text',
-              key: 'importerCwd',
-              placeholder: '/absolute/path/to/26-011-finanzplan-importer',
-            },
-          },
-        ],
+        name: t('settings.importerCwd.name'),
+        desc: t('settings.importerCwd.desc'),
+        // Ein Pfad auf dem Rechner, nicht im Vault: keine Ordnerauswahl des Vaults, sondern Text.
+        control: { type: 'text', key: 'importerCwd', placeholder: '/absolute/path/to/26-011-finanzplan-importer' },
       },
+    ];
+    return [
+      { kind: 'fach', name: t('settings.area.rules'), desc: t('settings.area.rulesDesc'), items: rules },
+      // Ein leerer Finanzordner heißt „nicht eingerichtet“ (der Leerzustand öffnet dann diesen Tab): das Warnzeichen zeigt, welche Unterseite gemeint ist.
+      {
+        kind: 'storage', items: storage,
+        status: () => (this.financeRootEmpty() ? 'warning' : null),
+        displayValue: () => (this.financeRootEmpty() ? t('settings.status.noFinanceRoot') : this.financeRoot()),
+      },
+      { kind: 'appearance', items: appearance },
+      { kind: 'advanced', items: advanced },
     ];
   }
 
-  /** Informationszeile ohne Steuerelement (Muster aus `anysource-sideloader`). */
+  /** Erklärzeile ohne Steuerelement als `render`-Zeile (wie `descRow` der Kit-Übersicht): Obsidian zeichnet eine Zeile ohne Namen und ohne Bedienelement nicht (gemessen an anysource-sideloader, 1.13.7). */
   private hinweisItem(text: string): SettingGroupItem<keyof PluginData> {
-    return { name: '', desc: text, render: (row: Setting): void => void row.setDesc(text) };
+    return { name: '', searchable: false, render: (setting) => { setting.setName('').setDesc(text); } };
   }
+
+  private financeRoot(): string {
+    const root = (this.accessor.getData() as unknown as Record<string, unknown>).financeRoot;
+    return typeof root === 'string' ? root.trim() : '';
+  }
+
+  private financeRootEmpty(): boolean { return this.financeRoot() === ''; }
 
   // ── SettingControlHost ───────────────────────────────────────────────────
   getControlValue(key: string): unknown {
@@ -199,11 +192,12 @@ export class FinanceSettingTab extends PluginSettingTab implements SettingContro
         data.importerCwd = String(value).trim();
         break;
       }
+      // Vault-Ordner (Ordnerauswahl): ohne Schrägstrich am Ende speichern, wie der Vorschlag den Pfad liefert.
       case 'financeRoot':
-        data.financeRoot = String(value).trim();
+        data.financeRoot = normalizeFolder(String(value));
         break;
       case 'ruleArchiveFolder':
-        data.ruleArchiveFolder = String(value).trim();
+        data.ruleArchiveFolder = normalizeFolder(String(value));
         break;
       case 'projektKey':
         data.projektKey = String(value).trim();
@@ -283,5 +277,5 @@ export class FinanceSettingTab extends PluginSettingTab implements SettingContro
 }
 
 function isPathField(key: string): key is keyof FinancePathSettings {
-  return ADVANCED_PATH_FIELDS.some((f) => f.key === key);
+  return PATH_FIELDS.some((f) => f.key === key);
 }

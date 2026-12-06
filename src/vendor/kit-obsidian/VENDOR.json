@@ -1,8 +1,8 @@
 {
   "source": "obsidian-kit",
-  "version": "0.131.0",
-  "sha": "69c04ad",
-  "vendored": "cli-actions.ts, confirm.ts, create-note.ts, device-store.ts, folder-suggest.ts, help-setting.ts, hub.ts, open-note.ts, path-reservation.ts, plugin-api.ts, plugin-language.ts, plugin-settings.ts, prompt-text.ts, resolve-link.ts, safe-file-name.ts, setting-body-host.ts, settings_walker.ts, sidebar-view.ts, choice-modal.ts, file-snapshot.ts, run-snapshot.ts, watch-folder.ts, write-ports.ts",
+  "version": "0.136.0",
+  "sha": "1d73562",
+  "vendored": "cli-actions.ts, confirm.ts, create-note.ts, device-store.ts, folder-suggest.ts, help-setting.ts, hub.ts, open-note.ts, path-reservation.ts, plugin-api.ts, plugin-language.ts, plugin-settings.ts, prompt-text.ts, resolve-link.ts, safe-file-name.ts, setting-body-host.ts, settings_walker.ts, sidebar-view.ts, choice-modal.ts, file-snapshot.ts, run-snapshot.ts, watch-folder.ts, write-ports.ts, settings-overview.ts, status-indicator.ts",
   "note": "Verbatim snapshot. Never hand-edit. Pins in tools/kit-sync.json, re-vendor via tools/sync-kit.sh (zentrales kit-sync im Dach). version/sha gelten nur fuer confirm.ts/hub.ts; abweichende Pins stehen im vendored-Text und im Datei-Header. Bis Welle 12 stand hier ein files-Array mit einem Eintrag je Datei — kit-sync kennt nur die flache VENDOR.json-Form, deshalb ersetzt.",
   "license": "AGPL-3.0-or-later"
 }
