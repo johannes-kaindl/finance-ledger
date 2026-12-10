@@ -1,4 +1,5 @@
-// vendored from obsidian-kit@0.136.0, src/apps/finance-ledger/core/aggregator/saldo.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.145.0, src/apps/finance-ledger/core/aggregator/saldo.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+import { Money, ZERO, roundToCents, type MoneyValue } from '../money';
 import type { Transaction } from '../parser/ledger';
 import type { OpeningBalance } from './openingBalances';
 import { kontoTyp, type Kontenplan } from '../accounts/kontoTyp';
@@ -34,7 +35,7 @@ export function aggregateAccountSaldos(
   const map = new Map<
     string,
     {
-      sum: number;
+      sum: MoneyValue;
       count: number;
       lastDate: string;
       hasOpeningBalance: boolean;
@@ -48,7 +49,7 @@ export function aggregateAccountSaldos(
     for (const [account, ob] of openingBalances.entries()) {
       if (kontoTyp(account, plan) !== 'asset') continue;
       map.set(account, {
-        sum: ob.amount,
+        sum: new Money(ob.amount),
         count: 0,
         lastDate: ob.standAm,
         hasOpeningBalance: true,
@@ -67,13 +68,13 @@ export function aggregateAccountSaldos(
       const entry =
         map.get(posting.account) ??
         {
-          sum: 0,
+          sum: ZERO,
           count: 0,
           lastDate: '',
           hasOpeningBalance: false,
           standAm: null,
         };
-      entry.sum += posting.amountEur;
+      entry.sum = entry.sum.plus(posting.amountEur);
       entry.count++;
       if (tx.date > entry.lastDate) entry.lastDate = tx.date;
       map.set(posting.account, entry);
@@ -83,7 +84,7 @@ export function aggregateAccountSaldos(
   return [...map.entries()]
     .map(([account, { sum, count, lastDate, hasOpeningBalance, standAm }]) => ({
       account,
-      saldoEur: Math.round(sum * 100) / 100,
+      saldoEur: roundToCents(sum).toNumber(),
       postingCount: count,
       lastDate,
       hasOpeningBalance,
@@ -94,5 +95,5 @@ export function aggregateAccountSaldos(
 
 /** The sum over the balances of the accounts, in cents (the total row of the dashboard card). */
 export function totalSaldo(saldos: readonly AccountSaldo[]): number {
-  return Math.round(saldos.reduce((sum, s) => sum + s.saldoEur, 0) * 100) / 100;
+  return roundToCents(saldos.reduce((sum, s) => sum.plus(s.saldoEur), ZERO)).toNumber();
 }

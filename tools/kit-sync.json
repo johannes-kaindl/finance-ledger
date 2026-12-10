@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.136.0"
+      "ref": "0.145.0"
     },
     "code-kit": {
-      "ref": "0.115.0"
+      "ref": "0.120.0"
     }
   },
   "targets": [
@@ -34,7 +34,9 @@
         "fnv1a",
         "run-manifest",
         "text-window",
-        "fence-body"
+        "fence-body",
+        "format-bytes",
+        "word-diff"
       ]
     },
     {
@@ -99,6 +101,14 @@
         "sidebar-view",
         "choice-modal",
         "file-snapshot",
+        "snapshot-browser",
+        "snapshot-across",
+        "non-utf8-linkers",
+        "redline",
+        "redline-strings",
+        "run-restore-modal",
+        "snapshot-strings",
+        "version-list",
         "run-snapshot",
         "watch-folder",
         "write-ports",

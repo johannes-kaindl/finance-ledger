@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.136.0, src/apps/finance-ledger/obsidian/ui/confirmOverwrite.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.145.0, src/apps/finance-ledger/obsidian/ui/confirmOverwrite.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { App } from 'obsidian';
 import { confirmAction } from '../../../../kit-obsidian/confirm';
 import { t } from '../../strings';
@@ -16,8 +16,8 @@ export function confirmRebuild(app: App): Promise<boolean> {
   });
 }
 
-/** Rückfrage vor dem Überschreiben gleichnamiger CSVs im Umsatzordner. Die alte Fassung ist danach weg:
- *  die Namen stehen in der Frage, damit man sieht, WAS ersetzt wird. */
+/** Rückfrage vor dem Überschreiben gleichnamiger CSVs im Umsatzordner. Die alte Fassung wird vorher gesichert
+ *  (`csvVersions.ts`); die Namen stehen in der Frage, damit man sieht, WAS ersetzt wird. */
 export function confirmReplaceCsvs(app: App, names: string[]): Promise<boolean> {
   return confirmAction(app, {
     title: t('confirm.replaceCsv.title'),

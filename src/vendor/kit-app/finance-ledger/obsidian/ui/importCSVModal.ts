@@ -1,14 +1,15 @@
-// vendored from obsidian-kit@0.136.0, src/apps/finance-ledger/obsidian/ui/importCSVModal.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.145.0, src/apps/finance-ledger/obsidian/ui/importCSVModal.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { App, Modal, Notice, Setting, normalizePath, setIcon } from 'obsidian';
 import type { KontenConfig } from '../../core/config/konten';
 import { previewCsv, type CsvPreviewResult } from '../../core/import/preview';
 import { kontenSourceFor } from '../kontenSource';
-import { runNativeImport } from '../nativeImport';
+import { rebuildAndRecord } from '../rebuild';
 import { ObsidianVaultPort } from '../vault-port';
 import { loadKonten, loadKontenConfig, type KontoSpec } from '../../core/state/konten';
 import type { PluginData } from '../types/plugin-data';
 import { notConfiguredMessage, type ResolvedFinancePaths } from '../state/financePaths';
 import { t } from '../../strings';
+import { keepReplacedCsvs } from '../csvVersions';
 import { confirmReplaceCsvs } from './confirmOverwrite';
 import { ensureDir } from "../../../../kit/ensure-dir";
 import { errorMessage } from "../../../../kit/error-message";
@@ -260,20 +261,21 @@ export class ImportCSVModal extends Modal {
     this.importBtn.textContent = t('modal.importCsv.importing');
 
     try {
-      const data = await this.accessor.loadData();
-
       // Über den Vault-Adapter schreiben statt über das Dateisystem: braucht weder
       // `basePath` noch `File.path` (seit Electron 32 weg) und bleibt vault-relativ.
       const adapter = this.app.vault.adapter;
       const targetDir = normalizePath(this.getPaths().umsatzDir);
       await ensureDir(adapter, targetDir);
 
-      // Gleichnamige CSVs werden ersetzt, die alte Fassung ist danach weg: vorher fragen, mit den Namen.
+      // Gleichnamige CSVs werden ersetzt: vorher fragen (mit den Namen), dann die alten Fassungen byte-genau sichern.
       const vorhanden: string[] = [];
       for (const file of this.files) {
         if (await adapter.exists(normalizePath(`${targetDir}/${file.name}`))) vorhanden.push(file.name);
       }
       if (vorhanden.length > 0 && !(await confirmReplaceCsvs(this.app, vorhanden))) return;
+
+      // Erst alle Stände, dann alle Schreibvorgänge: scheitert eine Sicherung, bleibt jede CSV, wie sie ist.
+      await keepReplacedCsvs(this.app, vorhanden.map((name) => normalizePath(`${targetDir}/${name}`)));
 
       let copied = 0;
       for (const file of this.files) {
@@ -284,14 +286,7 @@ export class ImportCSVModal extends Modal {
 
       // Die abgelegten CSVs sind jetzt Teil des Umsatzordners — der Lauf liest sie
       // dort, zusammen mit dem Bestand, und entdoppelt über Dateigrenzen hinweg.
-      const result = await runNativeImport({ app: this.app, paths: this.getPaths() });
-
-      const updated: PluginData = {
-        ...data,
-        lastReimportTimestamp: new Date().toISOString(),
-        rulesAddedSinceReimport: 0,
-      };
-      await this.accessor.saveData(updated);
+      const result = await rebuildAndRecord({ app: this.app, paths: this.getPaths(), accessor: this.accessor });
 
       // Die Zahlen stammen jetzt aus dem Lauf selbst, nicht mehr aus der Vorschau:
       // sie gelten für den gesamten Umsatzordner und sind damit die Wahrheit, an der

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.136.0, src/apps/finance-ledger/obsidian/views/LedgerPanel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.145.0, src/apps/finance-ledger/obsidian/views/LedgerPanel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { App, normalizePath, Notice } from 'obsidian';
 import { parseLedgerWithDiagnostics } from '../../core/parser/ledger';
 import { renderDiagnosticsBanner } from './diagnosticsBanner';

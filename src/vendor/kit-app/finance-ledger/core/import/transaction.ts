@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.136.0, src/apps/finance-ledger/core/import/transaction.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.145.0, src/apps/finance-ledger/core/import/transaction.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * Die Bankbuchung, wie sie aus einer CSV kommt.
  *

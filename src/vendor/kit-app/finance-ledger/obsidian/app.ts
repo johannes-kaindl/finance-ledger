@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.136.0, src/apps/finance-ledger/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.145.0, src/apps/finance-ledger/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Der Ablauf des Plugins: Einstellungen laden, Hub-Ansicht, Ribbon, Befehle, Protokoll-Handler, Neuaufbau und die Aktionen am Obsidian-CLI. `mountFinanceLedger` (`../index.ts`) ruft `load`.
 import { Notice, WorkspaceLeaf, type Plugin } from 'obsidian';
 import { t } from '../strings';
@@ -15,14 +15,15 @@ import { ImportCSVModal } from './ui/importCSVModal';
 import { invalidateKonten } from '../core/state/konten';
 import { DEFAULT_PLUGIN_DATA, mergeLoadedPluginData } from './types/plugin-data';
 import type { PluginData } from './types/plugin-data';
-import { resolveFinancePaths, type ResolvedFinancePaths } from './state/financePaths';
+import { notConfiguredMessage, resolveFinancePaths, type ResolvedFinancePaths } from './state/financePaths';
 import { setStorageApp, loadState, saveState } from './state/filterState';
 import type { FilterState, MoneyDisplay } from '../core/views/helpers';
-import { runNativeImport } from './nativeImport';
+import { rebuildAndRecord } from './rebuild';
 import { openSidebarView } from '../../../kit-obsidian/sidebar-view';
 import { registerCliActions } from '../../../kit-obsidian/cli-actions';
 import { cliState, financeCliActions } from './cli';
 import { confirmRebuild } from './ui/confirmOverwrite';
+import { openCsvVersions } from './csvVersions';
 
 /** Anzeigedauer der Import-Meldung: lang genug, um vier Zahlen zu lesen. */
 const REBUILD_NOTICE_MS = 20_000;
@@ -162,8 +163,22 @@ export class FinanceLedgerApp {
       },
     });
 
-    // The commands at the Obsidian CLI (`finance-ledger:status` and the reading actions of `obsidian/cli.ts`); nothing on an app without the API.
-    registerCliActions(plugin, financeCliActions(getPaths), { state: () => cliState(this.pluginData) });
+    plugin.addCommand({
+      id: 'restore-statement-csv',
+      name: t('cmd.restoreCsv'),
+      callback: () => {
+        const paths = this.resolvePaths();
+        if (!paths.isConfigured) {
+          new Notice(notConfiguredMessage());
+          return;
+        }
+        void openCsvVersions(plugin.app, paths.umsatzDir);
+      },
+    });
+
+    // The commands at the Obsidian CLI (`finance-ledger:status` and the actions of `obsidian/cli.ts`); nothing on an app without the API.
+    const ruleCreated = (): Promise<void> => accessor.saveData({ ...this.pluginData, rulesAddedSinceReimport: this.pluginData.rulesAddedSinceReimport + 1 });
+    registerCliActions(plugin, financeCliActions(getPaths, ruleCreated), { state: () => cliState(this.pluginData) });
   }
 
   /**
@@ -185,7 +200,17 @@ export class FinanceLedgerApp {
     if (!(await confirmRebuild(this.plugin.app))) return;
     new Notice(t('notice.rebuildRunning'));
     try {
-      const result = await runNativeImport({ app: this.plugin.app, paths });
+      const result = await rebuildAndRecord({
+        app: this.plugin.app,
+        paths,
+        accessor: {
+          loadData: () => Promise.resolve({ ...this.pluginData }),
+          saveData: async (data) => {
+            this.pluginData = data;
+            await this.plugin.saveData(data);
+          },
+        },
+      });
       if (result.files.length === 0) {
         new Notice(t('notice.rebuildNoFiles', paths.umsatzDir));
         return;
@@ -240,19 +265,12 @@ export class FinanceLedgerApp {
         );
       }
       new Notice(lines.join('\n\n'), REBUILD_NOTICE_MS);
-      await this.saveRebuildState();
       this.refreshFinanceHub();
     } catch (e) {
       // ConfigError und InputFormatError tragen eine Meldung, die für sich
       // steht — sie wird unverändert gezeigt, nie als Stacktrace.
       new Notice(t('notice.rebuildError', (e as Error).message), 15_000);
     }
-  }
-
-  /** Wie nach den Re-Import-Knöpfen: Zeitpunkt festhalten, Zähler der neuen Regeln zurücksetzen. */
-  private async saveRebuildState(): Promise<void> {
-    this.pluginData = { ...this.pluginData, lastReimportTimestamp: new Date().toISOString(), rulesAddedSinceReimport: 0 };
-    await this.plugin.saveData(this.pluginData);
   }
 
   private resolvePaths(): ResolvedFinancePaths {

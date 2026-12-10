@@ -1,6 +1,6 @@
-// vendored from obsidian-kit@0.136.0, src/apps/finance-ledger/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.145.0, src/apps/finance-ledger/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // The plugin's actions at the Obsidian CLI (`finance-ledger:<name>`), under the contract of the kit (`cli-actions`).
-// All of them read. Each one translates parameters into the call the surface makes and the result into an answer; the work is in
+// All of them read except `rule-create`, which writes one rule note the way the dialog does. Each one translates parameters into the call the surface makes and the result into an answer; the work is in
 // `ledgerReads.ts`, `views/helpers.ts` and `categorizer-rules/`. Every list of personal data is cut at `limit=`, and nothing is
 // named that lies outside the finance folder. The answers are English and do not go through the plugin's i18n.
 import type { App } from "obsidian";
@@ -10,10 +10,13 @@ import type { CategoryNode } from "../core/aggregator/category";
 import { totalSaldo } from "../core/aggregator/saldo";
 import { loadCategorizerRules } from "./categorizer-rules/loader";
 import { checkRulePattern } from "./categorizer-rules/check";
+import { createCategorizerRule } from "./categorizer-rules/writer";
+import { splitList } from "../../../kit/split-list";
+import { kontoTyp } from "../core/accounts/kontoTyp";
 import { daysInMonth } from "../core/dates";
 import { Money, MONEY_SCALE, roundToCents } from "../core/money";
 import type { LedgerDiagnostics, LedgerParseResult } from "../core/parser/ledger";
-import type { ResolvedFinancePaths } from "./state/financePaths";
+import { resolveFinancePaths, type ResolvedFinancePaths } from "./state/financePaths";
 import type { PluginData } from "./types/plugin-data";
 import { transactionsInRange } from "../core/views/dateRange";
 import { categoryTree, tbcTriage, type CategoryKind } from "../core/views/helpers";
@@ -31,6 +34,7 @@ export function cliState(data: PluginData): Record<string, unknown> {
     rules_added_since_reimport: data.rulesAddedSinceReimport,
     sign_mode: cliStateText(data.signMode),
     color_scheme: cliStateText(data.colorScheme),
+    rules_folder: data.financeRoot.trim() === "" ? "not set" : cliStateText(resolveFinancePaths(data).rulesFolder),
   };
 }
 
@@ -155,23 +159,78 @@ async function categories(paths: ResolvedFinancePaths, call: CliCall): Promise<C
   };
 }
 
-async function ruleCheck(paths: ResolvedFinancePaths, call: CliCall): Promise<CliOutcome> {
+/** The postings, newest first. `account=` names an account with everything under it (`:` as in the journal, not a bare text start). */
+async function postings(paths: ResolvedFinancePaths, call: CliCall): Promise<CliOutcome> {
+  const limit = limitOf(call);
+  const range = { from: dateParam(call, "from"), to: dateParam(call, "to") };
+  if (range.from && range.to && range.from > range.to) throw new CliActionError("usage", '"from" lies after "to"');
+  const account = (call.values.account ?? "").trim().replace(/:$/, "");
+  const who = (call.values.counterparty ?? "").trim().toLowerCase();
+  const journal = await journalOf(call.app, paths);
+  const all = transactionsInRange(journal.transactions, range)
+    .filter((tx) => !who || tx.counterparty.toLowerCase().includes(who))
+    .flatMap((tx) => tx.postings
+      .filter((p) => !account || p.account === account || p.account.startsWith(`${account}:`))
+      .map((p) => ({ date: tx.date, counterparty: tx.counterparty, account: p.account, amount_eur: cents(p.amountEur), to_classify: tx.tags.includes("tbc") })))
+    .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+  const rows = all.slice(0, limit);
+  const found = findings(journal.diagnostics);
+  return {
+    summary: `Journal ${paths.journal}: ${plural(all.length, "posting")}${shownOf(rows.length, all.length)}.`,
+    details: [...rows.map((r) => `${r.date} ${r.counterparty}: ${r.account} ${eur(r.amount_eur)}`), ...found.details],
+    effect: "none",
+    data: { journal: paths.journal, posting_count: all.length, limit, postings: rows, diagnostics: found.data },
+  };
+}
+
+async function accounts(paths: ResolvedFinancePaths, call: CliCall): Promise<CliOutcome> {
+  const limit = limitOf(call);
+  const journal = await journalOf(call.app, paths);
+  const plan = await loadKontenplan(call.app, paths.accounts);
+  const counts = new Map<string, number>();
+  for (const tx of journal.transactions) for (const p of tx.postings) counts.set(p.account, (counts.get(p.account) ?? 0) + 1);
+  const all = [...counts].sort(([a], [b]) => (a < b ? -1 : 1)).map(([account, n]) => ({ account, type: kontoTyp(account, plan) ?? null, postings: n }));
+  const rows = all.slice(0, limit);
+  const found = findings(journal.diagnostics);
+  return {
+    summary: `Journal ${paths.journal}: ${plural(all.length, "account")} with postings${shownOf(rows.length, all.length)}.`,
+    details: [...rows.map((r) => `${r.account} (${r.type ?? "no type"}): ${plural(r.postings, "posting")}`), ...found.details],
+    effect: "none",
+    data: { journal: paths.journal, account_count: all.length, limit, accounts: rows, diagnostics: found.data },
+  };
+}
+
+type PatternType = "substring" | "paypal-sub";
+
+function patternParams(call: CliCall): { pattern: string; type: PatternType } {
   const pattern = (call.values.pattern ?? "").trim();
   if (!pattern) throw new CliActionError("usage", 'parameter "pattern" is empty');
   const type = call.values.type ?? "substring";
   if (type !== "substring" && type !== "paypal-sub") throw new CliActionError("usage", 'parameter "type" has to be substring or paypal-sub');
+  return { pattern, type };
+}
+
+/** What the dialog checks before it lets the user save, and with what it would save: `blockers` are its two locks. */
+async function checkedRule(paths: ResolvedFinancePaths, call: CliCall) {
+  const { pattern, type } = patternParams(call);
   const journal = await journalOf(call.app, paths);
+  const rules = loadCategorizerRules(call.app);
   const check = checkRulePattern(
-    pattern, type, journal.transactions, loadCategorizerRules(call.app),
+    pattern, type, journal.transactions, rules,
     (slug) => call.app.vault.getAbstractFileByPath(`${paths.rulesFolder}/${slug}.md`) !== null,
   );
   const note = `${paths.rulesFolder}/${check.slug}.md`;
-  const savable = !check.noteExists && !check.patternTaken;
-  const found = findings(journal.diagnostics);
   const blockers = [
     ...(check.noteExists ? [`a note ${note} exists`] : []),
     ...(check.patternTaken ? ["a rule already has this pattern or alias"] : []),
   ];
+  return { pattern, type, journal, rules, check, note, blockers };
+}
+
+async function ruleCheck(paths: ResolvedFinancePaths, call: CliCall): Promise<CliOutcome> {
+  const { pattern, type, journal, check, note, blockers } = await checkedRule(paths, call);
+  const savable = blockers.length === 0;
+  const found = findings(journal.diagnostics);
   return {
     summary: `Pattern "${pattern.replace(/\s+/g, " ")}" (${type}) matches ${plural(check.openMatches, "transaction")} still to classify and `
       + `${check.classifiedMatches} classified already in journal ${paths.journal}; `
@@ -185,10 +244,35 @@ async function ruleCheck(paths: ResolvedFinancePaths, call: CliCall): Promise<Cl
   };
 }
 
+/** `createCategorizerRule` itself locks nothing (it numbers a taken name and reports conflicts after writing), so the locks of the dialog are held here. */
+async function ruleCreate(paths: ResolvedFinancePaths, call: CliCall, write: boolean, created?: () => Promise<void>): Promise<CliOutcome> {
+  const account = (call.values.account ?? "").trim();
+  if (!account || /[\r\n]/.test(account)) throw new CliActionError("usage", 'parameter "account" has to be one ledger account');
+  const { pattern, type, rules, check, note, blockers } = await checkedRule(paths, call);
+  if (blockers.length > 0) throw new CliActionError("refused", `the app would not save this rule: ${blockers.join(", ")}`, "Check the pattern with rule-check.");
+  let path = note;
+  if (write) {
+    const made = await createCategorizerRule(
+      call.app, paths.rulesFolder,
+      { pattern, patternType: type, ledgerAccount: account, tags: splitList(call.values.tags ?? "") },
+      rules, { snapshot: true },
+    );
+    path = made.file.path;
+    await created?.();
+  }
+  return {
+    summary: `Rule ${path} for "${pattern.replace(/\s+/g, " ")}" (${type}) to ${account} ${write ? "created" : "would be created"}; `
+      + `it matches ${plural(check.openMatches, "transaction")} still to classify and ${check.classifiedMatches} classified already. The journal follows with the next rebuild.`,
+    effect: "created",
+    paths: [path],
+    data: { pattern, type, account, note: path, open_matches: check.openMatches, classified_matches: check.classifiedMatches },
+  };
+}
+
 const LIMIT_PARAM = { name: "limit", value: "<n>", description: `Rows to return, ${DEFAULT_LIMIT} without it, at most ${MAX_LIMIT}.` };
 
-/** The actions of this plugin. `paths` is read once per call. */
-export function financeCliActions(paths: () => ResolvedFinancePaths): CliAction[] {
+/** The actions of this plugin. `paths` is read once per call; `ruleCreated` counts the rule like the tab "To classify" does. */
+export function financeCliActions(paths: () => ResolvedFinancePaths, ruleCreated?: () => Promise<void>): CliAction[] {
   return [
     {
       name: "tbc",
@@ -225,6 +309,41 @@ export function financeCliActions(paths: () => ResolvedFinancePaths): CliAction[
         { name: "type", value: "<substring|paypal-sub>", description: "Pattern type of the rule, substring without it." },
       ],
       run: (call) => ruleCheck(configured(paths()), call),
+    },
+    {
+      name: "postings",
+      description: "List the postings of the journal, newest first. Amounts carry the sign of the journal.",
+      writes: false,
+      params: [
+        { name: "account", value: "<account>", description: "Only this account and the accounts under it." },
+        { name: "counterparty", value: "<part>", description: "Only counterparties containing this, ignoring case." },
+        { name: "from", value: "<YYYY-MM-DD>", description: "First date, included." },
+        { name: "to", value: "<YYYY-MM-DD>", description: "Last date, included." },
+        LIMIT_PARAM,
+      ],
+      run: (call) => postings(configured(paths()), call),
+    },
+    {
+      name: "accounts",
+      description: "List the accounts that have postings in the journal, with their type and the number of postings.",
+      writes: false,
+      params: [LIMIT_PARAM],
+      run: (call) => accounts(configured(paths()), call),
+    },
+    {
+      name: "rule-create",
+      description: "Create a categorization rule note, with a snapshot that the app can undo. Refused where the dialog would not save it.",
+      writes: true,
+      dryRun: true,
+      writesTo: { description: "A new note in the rules folder of the finance folder.", state: "rules_folder" },
+      params: [
+        { name: "pattern", value: "<text>", description: "Text to look for in the counterparty.", required: true },
+        { name: "account", value: "<account>", description: "Ledger account the matches go to.", required: true },
+        { name: "type", value: "<substring|paypal-sub>", description: "Pattern type of the rule, substring without it." },
+        { name: "tags", value: "<a,b>", description: "Tags, separated by commas." },
+      ],
+      preview: (call) => ruleCreate(configured(paths()), call, false),
+      run: (call) => ruleCreate(configured(paths()), call, true, ruleCreated),
     },
   ];
 }

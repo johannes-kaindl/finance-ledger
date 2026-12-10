@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.136.0, src/apps/finance-ledger/obsidian/views/emptyState.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.145.0, src/apps/finance-ledger/obsidian/views/emptyState.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { Notice, type App } from 'obsidian';
 import { t } from '../../strings';
 import { openPluginSettings } from '../../../../kit-obsidian/plugin-settings';

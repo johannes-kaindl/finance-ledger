@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.136.0, src/apps/finance-ledger/obsidian/views/RulesPanel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.145.0, src/apps/finance-ledger/obsidian/views/RulesPanel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Der Tab „Regeln“: Konflikte und unvollständige Regeln oben, dann die aktiven Regeln nach Konto mit Trefferzahl, veraltete Regeln und frühere Stände.
 // Jede Änderung fragt vorher (die Dialoge bzw. `confirmAction`), läuft als ein Lauf (`categorizer-rules/ops`) und bietet danach den Neuaufbau an.
 import { Component, Notice, Setting, type App } from 'obsidian';

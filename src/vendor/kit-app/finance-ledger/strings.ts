@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.136.0, src/apps/finance-ledger/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.145.0, src/apps/finance-ledger/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { defineStrings, getLang, setLang, pickLang, t } from '../../kit/i18n';
 export { setLang, getLang, pickLang, t };
 
@@ -246,8 +246,13 @@ export const FINANCE_LEDGER_STRINGS_EN: Record<string, string> = {
   'confirm.rebuild.message1': 'This rewrites journal.ledger, accounts.ledger and opening_balances.ledger from the CSVs in your statements folder.',
   'confirm.rebuild.message2': 'The managed fields of the account and contract notes are updated; the text you wrote in them stays.',
   'confirm.rebuild.confirm': 'Rebuild',
+  'cmd.restoreCsv': 'Restore an earlier statement CSV',
+  'csvVersions.pick': 'Statement CSV with earlier versions…',
+  'csvVersions.none': 'No earlier version of a statement CSV yet. One is kept whenever the import replaces a file.',
+  'csvVersions.restored': 'CSV restored. Rebuild the journal so that it follows the file.',
+  'notice.csvSnapshotFailed': 'Could not keep the old version of {0}, so no file was replaced: {1}',
   'confirm.replaceCsv.title': 'Replace existing CSV files?',
-  'confirm.replaceCsv.message': '{0} file(s) with the same name already exist in the statements folder and will be replaced. The old version is not kept:',
+  'confirm.replaceCsv.message': '{0} file(s) with the same name already exist in the statements folder and will be replaced. The old version is kept; the command "Restore an earlier statement CSV" brings it back:',
   'confirm.replaceCsv.confirm': 'Replace',
   'notice.rebuildSuccess':
     '{0} transactions from {1} CSV(s) — {2} duplicate(s) skipped, {3} to classify',
@@ -599,8 +604,13 @@ export const FINANCE_LEDGER_STRINGS_DE: Record<string, string> = {
   'confirm.rebuild.message1': 'Das schreibt journal.ledger, accounts.ledger und opening_balances.ledger aus den CSVs im Umsatzordner neu.',
   'confirm.rebuild.message2': 'Die verwalteten Felder der Konto- und Vertrags-Notizen werden nachgezogen; dein eigener Text darin bleibt.',
   'confirm.rebuild.confirm': 'Neu aufbauen',
+  'cmd.restoreCsv': 'Frühere Fassung einer Umsatz-CSV zurückholen',
+  'csvVersions.pick': 'Umsatz-CSV mit früheren Fassungen …',
+  'csvVersions.none': 'Noch keine frühere Fassung einer Umsatz-CSV. Eine entsteht, sobald der Import eine Datei ersetzt.',
+  'csvVersions.restored': 'CSV zurückgeholt. Baue das Journal neu auf, damit es der Datei folgt.',
+  'notice.csvSnapshotFailed': 'Die alte Fassung von {0} ließ sich nicht sichern, deshalb wurde keine Datei ersetzt: {1}',
   'confirm.replaceCsv.title': 'Vorhandene CSV-Dateien ersetzen?',
-  'confirm.replaceCsv.message': '{0} Datei(en) mit demselben Namen liegen schon im Umsatzordner und werden ersetzt. Die alte Fassung bleibt nicht erhalten:',
+  'confirm.replaceCsv.message': '{0} Datei(en) mit demselben Namen liegen schon im Umsatzordner und werden ersetzt. Die alte Fassung bleibt gesichert; der Befehl „Frühere Fassung einer Umsatz-CSV zurückholen“ holt sie zurück:',
   'confirm.replaceCsv.confirm': 'Ersetzen',
   'notice.rebuildSuccess':
     '{0} Buchungen aus {1} CSV(s) — {2} Doppelung(en) übersprungen, {3} zu klassifizieren',

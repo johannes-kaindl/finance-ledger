@@ -4,6 +4,20 @@ All notable changes to the Finance Ledger plugin. Format after [Keep a Changelog
 
 ## [Unreleased]
 
+### Added
+
+- Command *Restore an earlier statement CSV*: brings back a statement CSV that an import replaced.
+- CLI actions `postings`, `accounts` and `rule-create`.
+
+### Changed
+
+- Replacing a statement CSV during import now keeps the old version byte for byte first; if that copy cannot be saved, nothing is replaced.
+- Kit pins move to obsidian-kit 0.145.0 and code-kit 0.120.0.
+
+### Fixed
+
+- Balances and category totals are summed and rounded with decimal arithmetic.
+
 ## [0.16.0] — 2026-12-06
 
 ### Changed

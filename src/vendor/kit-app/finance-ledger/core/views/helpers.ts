@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.136.0, src/apps/finance-ledger/core/views/helpers.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.145.0, src/apps/finance-ledger/core/views/helpers.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { Transaction, LedgerDiagnostics } from '../parser/ledger';
 import { aggregateCategoryTotals, type CategoryNode } from '../aggregator/category';
 import { getLang, t, tPlural } from '../../strings';

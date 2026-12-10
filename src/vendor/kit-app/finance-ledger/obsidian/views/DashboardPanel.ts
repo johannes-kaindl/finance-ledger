@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.136.0, src/apps/finance-ledger/obsidian/views/DashboardPanel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.145.0, src/apps/finance-ledger/obsidian/views/DashboardPanel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { App, Notice, normalizePath, TFolder } from 'obsidian';
 import { parseLedgerWithDiagnostics, type Transaction } from '../../core/parser/ledger';
 import { renderDiagnosticsBanner } from './diagnosticsBanner';
@@ -7,7 +7,7 @@ import type { OpeningBalance } from '../../core/aggregator/openingBalances';
 import { readOpeningBalances } from '../ledgerReads';
 import { aggregateCategoryTotals } from '../../core/aggregator/category';
 import { saveState } from '../state/filterState';
-import { runNativeImport } from '../nativeImport';
+import { rebuildAndRecord } from '../rebuild';
 import { buildAccountFilter, formatMoneyAmount, moneyCtx, type MoneyDisplay } from '../../core/views/helpers';
 import type { DataAccessor } from './TBCPanel';
 import { notConfiguredMessage, type ResolvedFinancePaths } from '../state/financePaths';
@@ -272,7 +272,6 @@ export class DashboardPanel implements FinancePanel {
       return;
     }
     if (!(await confirmRebuild(this.app))) return;
-    const data = await this.accessor.loadData();
     btn.disabled = true;
     const originalLabel = btn.textContent ?? t('dashboard.action.reimport');
     btn.textContent = t('dashboard.action.reimportRunning');
@@ -282,10 +281,7 @@ export class DashboardPanel implements FinancePanel {
       // Kontenplan, Eröffnungsbilanz, die Stammdaten-Notizen, die Berichte und
       // die Kategorie-, Empfänger- und Tx-Typ-Notizen. Mandate, Sparziele und Regel-Rümpfe
       // (E7). Nur der Import-Report entsteht noch im Importer-CLI.
-      await runNativeImport({ app: this.app, paths: this.getPaths() });
-      data.lastReimportTimestamp = new Date().toISOString();
-      data.rulesAddedSinceReimport = 0;
-      await this.accessor.saveData(data);
+      await rebuildAndRecord({ app: this.app, paths: this.getPaths(), accessor: this.accessor });
       new Notice(t('notice.reimportSuccess', Math.round((Date.now() - startedAt) / 1000)));
       await this.onShow();
     } catch (err) {

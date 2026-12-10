@@ -1,5 +1,6 @@
-// vendored from obsidian-kit@0.136.0, src/apps/finance-ledger/core/aggregator/category.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.145.0, src/apps/finance-ledger/core/aggregator/category.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { Transaction } from '../parser/ledger';
+import { Money, ZERO, roundToCents, type MoneyValue } from '../money';
 import { kontoTyp, type Kontenplan, type KontoTyp } from '../accounts/kontoTyp';
 
 export interface CategoryNode {
@@ -23,13 +24,13 @@ export function aggregateCategoryTotals(
   typeFilter?: CategoryTypeFilter,
 ): CategoryNode[] {
   // Collect leaf amounts
-  const leafMap = new Map<string, { sum: number; count: number }>();
+  const leafMap = new Map<string, { sum: MoneyValue; count: number }>();
   for (const tx of transactions) {
     for (const posting of tx.postings) {
       if (prefixFilter && !posting.account.startsWith(prefixFilter)) continue;
       if (typeFilter && kontoTyp(posting.account, typeFilter.plan) !== typeFilter.typ) continue;
-      const cur = leafMap.get(posting.account) ?? { sum: 0, count: 0 };
-      cur.sum += posting.amountEur;
+      const cur = leafMap.get(posting.account) ?? { sum: ZERO, count: 0 };
+      cur.sum = cur.sum.plus(posting.amountEur);
       cur.count++;
       leafMap.set(posting.account, cur);
     }
@@ -46,6 +47,7 @@ export function aggregateCategoryTotals(
 
   // Build node map — one node per account-prefix at each depth level
   const nodeMap = new Map<string, CategoryNode>();
+  const totals = new Map<string, MoneyValue>();
 
   for (const [account, { sum, count }] of leafMap) {
     const parts = account.split(':');
@@ -63,14 +65,14 @@ export function aggregateCategoryTotals(
         });
       }
       const node = nodeMap.get(key)!;
-      node.totalEur += sum;
+      totals.set(key, (totals.get(key) ?? ZERO).plus(sum));
       node.postingCount += count;
     }
   }
 
   // Round all totals
-  for (const node of nodeMap.values()) {
-    node.totalEur = Math.round(node.totalEur * 100) / 100;
+  for (const [key, node] of nodeMap) {
+    node.totalEur = roundToCents(totals.get(key) ?? ZERO).toNumber();
   }
 
   // Wire up parent → child relationships
@@ -88,7 +90,7 @@ export function aggregateCategoryTotals(
     n => n.account.split(':').length === topDepth
   );
 
-  const grandTotal = topLevel.reduce((a, n) => a + n.totalEur, 0);
+  const grandTotal = topLevel.reduce((a, n) => a.plus(n.totalEur), new Money(0)).toNumber();
   for (const node of topLevel) {
     node.percentOfTotal = grandTotal !== 0 ? (node.totalEur / grandTotal) * 100 : 0;
   }

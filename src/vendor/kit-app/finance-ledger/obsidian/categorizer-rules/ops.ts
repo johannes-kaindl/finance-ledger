@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.136.0, src/apps/finance-ledger/obsidian/categorizer-rules/ops.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.145.0, src/apps/finance-ledger/obsidian/categorizer-rules/ops.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Die Schreibwege der Regel-Verwaltung: bearbeiten, zusammenführen, Konto umbenennen, veraltete archivieren oder löschen.
 //
 // Jeder Weg läuft als EIN Lauf über den Kit-Baustein `run-snapshot`: erst alle Prüfungen (was nicht lesbar oder nicht änderbar ist, bricht ab, bevor etwas

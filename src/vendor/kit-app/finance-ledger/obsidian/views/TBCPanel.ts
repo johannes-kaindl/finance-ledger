@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.136.0, src/apps/finance-ledger/obsidian/views/TBCPanel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.145.0, src/apps/finance-ledger/obsidian/views/TBCPanel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { App, Modal, Notice } from 'obsidian';
 import { readJournal } from '../ledgerReads';
 import { renderDiagnosticsBanner } from './diagnosticsBanner';
@@ -6,7 +6,7 @@ import { tbcTriage, formatMoneyAmount, flowCtxFromSign, buildImporterCommand, ty
 import { loadCategorizerRules } from '../categorizer-rules/loader';
 import { CategorizerRuleModal } from '../ui/categorizerRuleModal';
 import { resolveCounterpartyNote } from '../resolver/account';
-import { runNativeImport } from '../nativeImport';
+import { rebuildAndRecord } from '../rebuild';
 import type { PluginData } from '../types/plugin-data';
 import { notConfiguredMessage, importerEnvFor, type ResolvedFinancePaths } from '../state/financePaths';
 import type { FinancePanel } from './hub/panelTypes';
@@ -173,9 +173,10 @@ export class TBCPanel implements FinancePanel {
     try {
       // Fortschritt kommt jetzt aus dem Log-Port des Laufs statt aus den
       // stdout-Zeilen eines Subprozesses — dieselbe Banner-Anzeige, ein Kanal weniger.
-      await runNativeImport({
+      await rebuildAndRecord({
         app: this.app,
         paths: this.getPaths(),
+        accessor: this.accessor,
         log: {
           info: (message) => { this.showBanner(message); },
           warn: (message) => { this.showBanner(message); },
@@ -206,10 +207,7 @@ export class TBCPanel implements FinancePanel {
 
   async onReimportSuccess(): Promise<void> {
     const data = await this.accessor.loadData();
-    data.lastReimportTimestamp = new Date().toISOString();
-    data.rulesAddedSinceReimport = 0;
-    await this.accessor.saveData(data);
-    this.updateCounter(0);
+    this.updateCounter(data.rulesAddedSinceReimport);
     await this.refresh();
   }
 
