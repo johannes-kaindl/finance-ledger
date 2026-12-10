@@ -36,7 +36,7 @@ An Obsidian plugin that renders hledger journals as filterable tables with balan
 - **Balance overview** — **as-of-aware**: shows `opening balance (as-of date per account) + transactions after that date`. Transactions before the as-of date are filtered out, so the bootstrap workflow never double-counts. Accounts without `anfangssaldo_eur:` get a TBC marker.
 - **Category overview** — hierarchical aggregate of all categories with percentage share, for a period of your choice (this month, last month, this quarter, this year, last year or a free date range; the period travels with you when you click through to the ledger)
 - **TBC triage** — every `:tbc:` transaction with a one-click action: *assign account, save categorizer rule, remove tag*
-- **Categorizer rules** — every rule grouped by account with its number of matches in the journal, conflicts and incomplete rules on top; edit a rule, merge two rules (the pattern of the merged one becomes an alias; the merged rule is marked as deprecated, deleted or archived, as set in the settings), rename an account in all rules, and archive or delete deprecated rules. Every change asks first, and after it the tab offers to rebuild the journal.
+- **Categorizer rules** — every rule grouped by account with its number of matches in the journal, conflicts and incomplete rules on top; edit a rule, merge two rules (the pattern of the merged one becomes an alias; the merged rule is marked as deprecated, deleted or archived, as set in the settings), rename an account in all rules, and archive or delete deprecated rules. Every change asks first, and after it the tab offers to rebuild the journal. Archiving (also as the setting for a merged rule) moves notes, and Obsidian then updates links to them in other notes, depending on your link settings. Those other notes are not part of the saved state: after a restore their links point to the same rules again, but with the link format *shortest path when possible* they stay in the short form instead of your original spelling.
 - **Finance dashboard** — five-card overview (balances, TBC backlog, recurring items, top spending categories, upcoming contract payments)
 
 ### Actions
@@ -47,7 +47,7 @@ An Obsidian plugin that renders hledger journals as filterable tables with balan
 - **Snapshot before writing rules** — before every change the plugin saves the affected rule notes in its folder inside the vault configuration, kept under grandfather-father-son rotation (the 6 newest of today, plus the oldest of each of the last 7 days, 4 weeks and 6 months; the newest run always stays; runs that deleted rule notes are kept in addition, the newest 50). **Restore…** under *Earlier states* in the rules tab brings back the state from before a change.
 - **Categorizer rule modal** — define a new pattern rule with a live match counter and conflict check; writes to `categorizer-rules/`
 - **Account suggestions** — type-ahead built from `accounts.ledger` plus a frontmatter crawl, deduplicated
-- **Deep-link URI** — `obsidian://finance?mode=ledger&filter=…` to drive the filters from outside
+- **Deep-link URI** — `obsidian://finance?mode=filter&kategorie=…` (also `empfaenger=`, `account=`) to drive the filters from outside
 
 ### What it looks like
 
@@ -151,11 +151,12 @@ The pie-chart icon in the ribbon opens the dashboard. Everything else lives in t
 | `Archive deprecated rules` / `Delete deprecated rules` | moves or deletes all rules marked as deprecated, after a confirmation |
 | `Restore rules before the last change` | brings back the newest saved state, after a confirmation |
 | `Rebuild journal from CSVs (built-in)` | rebuilds `journal.ledger` and `accounts.ledger` — no external process |
-| `Import CSV` | multi-file upload with deduplication (desktop only) |
+| `Import CSV` | multi-file upload with deduplication; if it replaces a file of the same name, the old version is kept |
+| `Restore an earlier statement CSV` | brings back the earlier version of a statement file the import replaced; rebuild the journal afterwards |
 
 The usual loop: rebuild or import the journal → work through **TBC triage** (each assignment also writes a categorizer rule, so the same transaction lands by itself next time) → read the dashboard.
 
-From outside, the plugin can be driven through `obsidian://finance?mode=ledger&filter=…`.
+From outside, the ledger can be opened with a filter through `obsidian://finance?mode=filter&kategorie=…&empfaenger=…&account=…` (every parameter optional).
 
 ## Command line
 
@@ -168,8 +169,11 @@ The plugin adds commands to Obsidian's command line interface (it has to be swit
 | `finance-ledger:balances` | `limit=` (20) | Reads: the balances of the asset accounts, highest first |
 | `finance-ledger:categories` | `from=`, `to=` (`YYYY-MM-DD`, both included), `kind=` (`expense`, `income`, `all`; `expense` without it), `limit=` (20) | Reads: sums per category, parents before their children |
 | `finance-ledger:rule-check` | `pattern=` (required), `type=` (`substring`, `paypal-sub`; `substring` without it) | Reads: how many transactions a pattern matches and whether the app would save a rule for it |
+| `finance-ledger:postings` | `account=` (with everything under it), `counterparty=` (part of the name), `from=`, `to=`, `limit=` (20) | Reads: the postings, newest first |
+| `finance-ledger:accounts` | `limit=` (20) | Reads: the accounts with postings, their type and number of postings |
+| `finance-ledger:rule-create` | `pattern=` and `account=` (required), `type=`, `tags=` (comma separated), `dry-run` | **Writes** one categorization rule note, with a saved state the app can restore; refused where the dialog would not save it |
 
-All commands only read; creating rules, importing CSVs and rebuilding the journal stay in the app. `limit=` goes up to 1000; the counts and totals in the answer cover the whole list. Amounts carry the sign of `journal.ledger` (expenses positive, income negative); the sign and colour settings of the plugin are not applied. The answers carry financial data from your finance folder. Categorization rules count wherever they lie in the vault, as in the app, but a rule note is not named in an answer.
+All commands but `rule-create` only read; importing CSVs and rebuilding the journal stay in the app. `limit=` goes up to 1000; the counts and totals in the answer cover the whole list. Amounts carry the sign of `journal.ledger` (expenses positive, income negative); the sign and colour settings of the plugin are not applied. The answers carry financial data from your finance folder. Categorization rules count wherever they lie in the vault, as in the app, but a rule note is not named in an answer.
 
 ```text
 $ obsidian vault=<vault> finance-ledger:tbc

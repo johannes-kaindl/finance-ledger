@@ -36,7 +36,7 @@ Obsidian-Plugin, das hledger-Journale als filterbare Tabellen mit Saldo- und Kat
 - **Saldo-Übersicht** — **Stand-Am-aware**: zeigt `Anfangssaldo (Stand-Am pro Konto) + Buchungen nach diesem Datum`. Buchungen vor dem Stand-Am werden gefiltert, damit der Bootstrap-Ablauf nichts doppelt zählt. Konten ohne `anfangssaldo_eur:` bekommen einen TBC-Marker.
 - **Kategorie-Übersicht** — hierarchisches Aggregat aller Kategorien mit Anteil in Prozent, für einen frei wählbaren Zeitraum (dieser Monat, letzter Monat, dieses Quartal, dieses Jahr, letztes Jahr oder ein eigener Datumsbereich; der Zeitraum geht beim Klick in den Ledger mit)
 - **TBC-Triage** — alle `:tbc:`-Buchungen mit einer Ein-Klick-Aktion: *Konto zuweisen, Categorizer-Regel speichern, Tag entfernen*
-- **Kategorisierungsregeln** — alle Regeln nach Konto gruppiert mit ihrer Trefferzahl im Journal, Konflikte und unvollständige Regeln oben; eine Regel bearbeiten, zwei Regeln zusammenführen (das Muster der zusammengeführten wird ein Alias; sie wird je nach Einstellung als veraltet markiert, gelöscht oder archiviert), ein Konto in allen Regeln umbenennen und veraltete Regeln archivieren oder löschen. Jede Änderung fragt vorher, danach bietet der Tab den Neuaufbau des Journals an.
+- **Kategorisierungsregeln** — alle Regeln nach Konto gruppiert mit ihrer Trefferzahl im Journal, Konflikte und unvollständige Regeln oben; eine Regel bearbeiten, zwei Regeln zusammenführen (das Muster der zusammengeführten wird ein Alias; sie wird je nach Einstellung als veraltet markiert, gelöscht oder archiviert), ein Konto in allen Regeln umbenennen und veraltete Regeln archivieren oder löschen. Jede Änderung fragt vorher, danach bietet der Tab den Neuaufbau des Journals an. Archivieren (auch als Stellung für eine zusammengeführte Regel) verschiebt Notizen, und Obsidian zieht dabei je nach Verweis-Einstellung die Links in anderen Notizen nach. Diese anderen Notizen gehören nicht zum gesicherten Stand: Nach dem Zurückholen zeigen ihre Links wieder auf dieselben Regeln, stehen beim Verweisformat *Kürzester Pfad, wenn möglich* aber in der Kurzform statt in deiner ursprünglichen Schreibweise.
 - **Finance-Dashboard** — Fünf-Karten-Übersicht (Saldi, TBC-Rückstand, Wiederkehrendes, größte Ausgabenkategorien, Vertrags-Auflauf)
 
 ### Aktionen
@@ -47,7 +47,7 @@ Obsidian-Plugin, das hledger-Journale als filterbare Tabellen mit Saldo- und Kat
 - **Schnappschuss vor dem Regel-Schreiben** — vor jeder Änderung sichert das Plugin die betroffenen Regel-Notizen in seinem Ordner in der Vault-Konfiguration, aufbewahrt nach Großvater-Vater-Sohn (die 6 neuesten von heute, dazu je der älteste der letzten 7 Tage, 4 Wochen und 6 Monate; der jüngste Lauf bleibt immer; Läufe, die Regel-Notizen gelöscht haben, bleiben zusätzlich, die neuesten 50). **Zurückholen…** unter *Frühere Stände* im Tab „Regeln“ stellt den Stand vor einer Änderung wieder her.
 - **Categorizer-Rule-Modal** — neue Pattern-Regel definieren, mit Live-Trefferzähler und Konflikt-Prüfung; schreibt nach `categorizer-rules/`
 - **Konto-Vorschläge** — Type-Ahead aus `accounts.ledger` plus Frontmatter-Crawl, dedupliziert
-- **Deep-Link-URI** — `obsidian://finance?mode=ledger&filter=…` zur Filter-Steuerung von außen
+- **Deep-Link-URI** — `obsidian://finance?mode=filter&kategorie=…` (auch `empfaenger=`, `account=`) zur Filter-Steuerung von außen
 
 ### So sieht das aus
 
@@ -151,11 +151,12 @@ Das Pie-Chart-Symbol in der Seitenleiste öffnet das Dashboard. Alles Weitere ü
 | `Archive deprecated rules` / `Delete deprecated rules` | verschiebt oder löscht alle als veraltet markierten Regeln, nach Rückfrage |
 | `Restore rules before the last change` | holt den jüngsten gesicherten Stand zurück, nach Rückfrage |
 | `Rebuild journal from CSVs (built-in)` | baut `journal.ledger` und `accounts.ledger` neu — ohne externen Prozess |
-| `CSV importieren` | Mehrfach-Upload mit Dedup (nur Desktop) |
+| `CSV importieren` | Mehrfach-Upload mit Dedup; ersetzt er eine gleichnamige Datei, bleibt die alte Fassung gesichert |
+| `Frühere Fassung einer Umsatz-CSV zurückholen` | holt die frühere Fassung einer beim Import ersetzten Umsatzdatei zurück; danach das Journal neu aufbauen |
 
 Der übliche Ablauf: Journal aufbauen oder importieren → **TBC-Triage** abarbeiten (jede Zuordnung schreibt zugleich eine Categorizer-Regel, damit dieselbe Buchung künftig von selbst landet) → Dashboard lesen.
 
-Von außen ansteuerbar ist das Plugin über `obsidian://finance?mode=ledger&filter=…`.
+Von außen lässt sich das Ledger mit Filter öffnen: `obsidian://finance?mode=filter&kategorie=…&empfaenger=…&account=…` (jeder Parameter optional).
 
 ## Befehlszeile (CLI)
 
@@ -168,8 +169,11 @@ Das Plugin meldet Befehle am Obsidian-CLI an (in Obsidians allgemeinen Einstellu
 | `finance-ledger:balances` | `limit=` (20) | liest: Kontostände der Aktivkonten |
 | `finance-ledger:categories` | `from=`, `to=` (`JJJJ-MM-TT`), `kind=` (`expense`, `income`, `all`), `limit=` (20) | liest: Summen je Kategorie |
 | `finance-ledger:rule-check` | `pattern=` (Pflicht), `type=` (`substring`, `paypal-sub`) | liest: Treffer eines Musters und ob die App eine Regel dafür speichern würde |
+| `finance-ledger:postings` | `account=` (samt Unterkonten), `counterparty=` (Namensteil), `from=`, `to=`, `limit=` (20) | liest: die Buchungen, neueste zuerst |
+| `finance-ledger:accounts` | `limit=` (20) | liest: Konten mit Buchungen, ihr Typ und die Zahl der Buchungen |
+| `finance-ledger:rule-create` | `pattern=` und `account=` (Pflicht), `type=`, `tags=` (mit Komma), `dry-run` | **schreibt** eine Regel-Notiz, mit gesichertem Stand zum Zurückholen; abgelehnt, wo der Dialog nicht speichern würde |
 
-Alle Befehle lesen nur; Regeln anlegen, CSVs importieren und das Journal neu aufbauen bleiben in der App. `limit=` geht bis 1000. Beträge tragen das Vorzeichen aus `journal.ledger` (Ausgaben positiv, Einnahmen negativ), die Vorzeichen- und Farbeinstellung gilt dort nicht. Die Antworten enthalten Finanzdaten aus dem Finanzordner.
+Alle Befehle außer `rule-create` lesen nur; CSVs importieren und das Journal neu aufbauen bleiben in der App. `limit=` geht bis 1000. Beträge tragen das Vorzeichen aus `journal.ledger` (Ausgaben positiv, Einnahmen negativ), die Vorzeichen- und Farbeinstellung gilt dort nicht. Die Antworten enthalten Finanzdaten aus dem Finanzordner.
 
 ```text
 $ obsidian vault=<vault> finance-ledger:tbc
