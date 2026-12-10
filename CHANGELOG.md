@@ -4,6 +4,8 @@ All notable changes to the Finance Ledger plugin. Format after [Keep a Changelog
 
 ## [Unreleased]
 
+## [0.17.0] — 2026-12-10
+
 ### Added
 
 - Command *Restore an earlier statement CSV*: brings back a statement CSV that an import replaced.
