@@ -63,6 +63,7 @@ import {
   notices,
   pollUntil,
   requireVisible,
+  schliesseEinstellungen,
   type Cdp,
 } from "../../tools/obsidian-cdp/cdp.js";
 import { buildVault, requireEigenerBuild, stagingVaultDir } from "../../tools/obsidian-cdp/vault.js";
@@ -154,6 +155,8 @@ const PUNKTE = [
   EINSTELLUNGEN_PUNKT,
   OHNE_ASCII_PUNKT,
   "Veraltete Regeln: „Alle archivieren“ verschiebt, Zurückholen byte-gleich",
+  "Zusammenführen (archivieren), Notizen verweisen absolut: Obsidian zieht nach, Zurückholen byte-gleich, kein Folgedialog",
+  "Veraltete Regeln archivieren, Notizen verweisen absolut: Obsidian zieht nach, Zurückholen byte-gleich, kein Folgedialog",
   "Kategorien — Zeitrahmen schränkt ein und reist in den Ledger-Filter",
   "Neuaufbau fragt vorher; „Abbrechen“ schreibt nichts",
 ] as const;
@@ -870,6 +873,62 @@ async function regelStand(cdp: Cdp, root: string): Promise<string> {
   return teile.join("\n=====\n");
 }
 
+/**
+ * Regel-Notizen und eine fremde Notiz verweisen mit vollem Pfad auf `ziel`, und Obsidian zieht Verweise ohne Rückfrage nach: beim Verschieben ins Archiv
+ * ändert es dann Notizen mitten im Lauf. Mit obsidian-kit 0.128.0 brach das Zurückholen hier mit „changed after the restore plan was made“ ab,
+ * während alle Punkte ohne Verweise grün blieben. Gibt die Funktion zurück, die Obsidians Einstellungen wiederherstellt.
+ */
+async function verlinke(cdp: Cdp, root: string, ziel: string): Promise<() => Promise<unknown>> {
+  const p = regelPfade(root);
+  const vorher = await cdp.evaluate<unknown[]>(`return [app.vault.getConfig("alwaysUpdateLinks") ?? false, app.vault.getConfig("newLinkFormat") ?? "shortest"];`);
+  await cdp.evaluate(`app.vault.setConfig("alwaysUpdateLinks", true); app.vault.setConfig("newLinkFormat", "absolute"); return true;`);
+  for (const von of [ziel, p.k, p.fremd]) {
+    await cdp.evaluate(`
+      await app.vault.process(app.vault.getFileByPath(${JSON.stringify(von)}), (t) => t + ${JSON.stringify(`siehe [[${ziel.replace(/\.md$/, "")}]]
+`)});
+      return true;
+    `);
+    await warte(cdp, `app.metadataCache.resolvedLinks[${JSON.stringify(von)}]?.[${JSON.stringify(ziel)}]`, `Verweis ${von} → ${ziel}`);
+  }
+  return () => cdp.evaluate(`app.vault.setConfig("alwaysUpdateLinks", ${JSON.stringify(vorher[0])}); app.vault.setConfig("newLinkFormat", ${JSON.stringify(vorher[1])}); return true;`);
+}
+
+async function pruefeVerlinkt(cdp: Cdp, root: string, art: "merge" | "archive", name: (typeof PUNKTE)[number]): Promise<void> {
+  const p = regelPfade(root);
+  await seedeRegeln(cdp, root);
+  const ziel = art === "merge" ? p.a : p.alt;
+  const zuruecksetzen = await verlinke(cdp, root, ziel);
+  try {
+    await cdp.evaluate(`app.plugins.plugins["${PLUGIN_ID}"].pluginData.mergeSourceMode = "archive"; return true;`);
+    await oeffneRegeln(cdp);
+    await warte(cdp, zeile("gsmokealpha"), "Zeile gsmokealpha");
+    const vorher = await regelStand(cdp, root);
+    let bestaetigt: boolean;
+    if (art === "merge") {
+      await cdp.evaluate(`(${zeile("gsmokealpha")}).querySelector('[aria-label="Merge into another rule"]').click(); return true;`);
+      await warte(cdp, `document.querySelector(".modal-container select")`, "Zusammenführen-Dialog");
+      await cdp.evaluate(`const s = document.querySelector(".modal-container select"); s.value = ${JSON.stringify(p.b)}; s.dispatchEvent(new Event("change", { bubbles: true })); return true;`);
+      await oben(cdp, "Merge…");
+      bestaetigt = await oben(cdp, "Merge");
+    } else {
+      await cdp.evaluate(`[...document.querySelectorAll(".fl-rules-deprecated button")].find((b) => b.textContent.trim() === "Archive all").click(); return true;`);
+      bestaetigt = await oben(cdp, "Archive all");
+    }
+    await cdp.evaluate(`await new Promise((r) => setTimeout(r, 3000)); return true;`);
+    const nachgezogen = ((await readNote(cdp, p.k)) ?? "").includes("_Archive/");
+    const geholt = await holeZurueck(cdp);
+    await cdp.evaluate(`await new Promise((r) => setTimeout(r, 2000)); return true;`);
+    const folgedialog = await cdp.evaluate<string>(`return document.querySelector(".modal-container")?.textContent?.slice(0, 160) ?? "";`);
+    const zurueck = await regelStand(cdp, root);
+    record(name, bestaetigt && nachgezogen && geholt && folgedialog === "" && zurueck === vorher,
+      `Verweis ${nachgezogen ? "nachgezogen" : "NICHT nachgezogen"} · zurückgeholt ${zurueck === vorher ? "byte-gleich" : "ABWEICHEND"} · Folgedialog „${folgedialog}“`);
+  } finally {
+    await schliesseModale(cdp);
+    await zuruecksetzen();
+    await cdp.evaluate(`app.plugins.plugins["${PLUGIN_ID}"].pluginData.mergeSourceMode = "deprecate"; return true;`);
+  }
+}
+
 async function pruefeTabRegeln(cdp: Cdp, root: string): Promise<void> {
   await seedeRegeln(cdp, root);
   const t = await cdp.evaluate<{ reihen: string[]; gruppe: string; desc: string; veraltet: string[]; konflikt: string; konfliktBreite: number; halb: string[] }>(`
@@ -1012,25 +1071,25 @@ async function pruefeVeraltete(cdp: Cdp, root: string, art: "Delete all" | "Arch
 }
 
 // Gesucht wird im Element des offenen Tabs, nicht im Dokument des Fensters: das gilt, wo immer Obsidian die Einstellungen zeichnet.
-const tabEl = `(app.setting.activeTab?.containerEl)`;
+const tabEl = `(app.setting.activeTab?.containerEl.ownerDocument)`;
+// Seit der Kit-Übersicht liegt die Gruppe auf der Unterseite „Categorizer rules“.
 const einstellung = (name: string): string => `[...(${tabEl}?.querySelectorAll(".setting-item") ?? [])].find((z) => z.querySelector(".setting-item-name")?.textContent === ${JSON.stringify(name)})`;
 
 async function oeffneEinstellungen(cdp: Cdp): Promise<void> {
   await schliesseModale(cdp);
   await clearNotices(cdp);
   await cdp.evaluate(`app.setting.open(); app.setting.openTabById("${PLUGIN_ID}"); await new Promise((r) => setTimeout(r, 1200)); return true;`);
+  await cdp.evaluate(`[...(app.setting.activeTab?.containerEl.querySelectorAll(".setting-item") ?? [])].find((z) => z.querySelector(".setting-item-name")?.textContent === "Categorizer rules")?.click(); await new Promise((r) => setTimeout(r, 1000)); return true;`);
   if (!(await pollUntil<boolean>(cdp, `return (${einstellung("When merging rules")}) ? true : null;`, 15_000, 300))) {
     const lage = await cdp.evaluate<string>(`
       const el = ${tabEl};
-      return JSON.stringify({ tab: app.setting.activeTab?.id ?? null, imDokument: el ? document.contains(el) : null, namen: [...(el?.querySelectorAll(".setting-item-name") ?? [])].map((n) => n.textContent).slice(0, 40), text: (el?.textContent ?? "").slice(0, 200) });
+      return JSON.stringify({ tab: app.setting.activeTab?.id ?? null,  namen: [...(el?.querySelectorAll(".setting-item-name") ?? [])].map((n) => n.textContent).slice(0, 40), text: (el?.body?.textContent ?? "").slice(0, 200) });
     `);
     await schliesseEinstellungen(cdp);
     throw new Vorbedingung(`Nicht erreicht: Einstellung „When merging rules“ — ${lage}`);
   }
   await cdp.evaluate(`(${einstellung("When merging rules")}).scrollIntoView({ block: "center" }); await new Promise((r) => setTimeout(r, 400)); return true;`);
 }
-
-const schliesseEinstellungen = (cdp: Cdp): Promise<unknown> => cdp.evaluate(`app.setting.close(); await new Promise((r) => setTimeout(r, 500)); return true;`);
 
 async function pruefeEinstellungsgruppe(cdp: Cdp): Promise<void> {
   const gespeichert = (): Promise<{ modus?: string; ordner?: string }> => cdp.evaluate(`
@@ -1681,6 +1740,12 @@ async function main(): Promise<void> {
       ["Archive all", "Veraltete Regeln: „Alle archivieren“ verschiebt, Zurückholen byte-gleich"],
     ] as const) {
       await bilanz.punkt(name, () => pruefeVeraltete(cdp, root, art, name));
+    }
+    for (const [art, name] of [
+      ["merge", "Zusammenführen (archivieren), Notizen verweisen absolut: Obsidian zieht nach, Zurückholen byte-gleich, kein Folgedialog"],
+      ["archive", "Veraltete Regeln archivieren, Notizen verweisen absolut: Obsidian zieht nach, Zurückholen byte-gleich, kein Folgedialog"],
+    ] as const) {
+      await bilanz.punkt(name, () => pruefeVerlinkt(cdp, root, art, name));
     }
     await bilanz.punkt(EINSTELLUNGEN_PUNKT, () => pruefeEinstellungsgruppe(cdp).finally(() => schliesseEinstellungen(cdp)));
     await schliesseModale(cdp);
