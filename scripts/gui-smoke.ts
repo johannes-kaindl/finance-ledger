@@ -107,6 +107,7 @@ const SPARZIEL_ORDNER = [{ ordner: "30-Sparziele" }] as const;
 
 /** Alle Prüfpunkte (Nenner der Bilanz). Zweig-Alternativen tragen einen Namen, nie zwei. */
 const EINSTELLUNGEN_PUNKT = "Einstellungen, Gruppe Regel-Verwaltung: die drei Stellungen und der Archivordner speichern über die Oberfläche in data.json";
+const CSV_ZURUECK_PUNKT = "CSV ersetzen, zurückholen: die Datei mit BOM ist wieder byte-gleich";
 const OHNE_ASCII_PUNKT = "Regel aus einem Muster ohne ASCII-Zeichen heißt regel.md, „Zurückholen“ nimmt sie wieder weg";
 
 const PUNKTE = [
@@ -144,6 +145,7 @@ const PUNKTE = [
   "…und der Import-Report ebenso",
   "Import-Modal liest die Konten aus konten.yaml",
   "CSV-Vorschau zählt neu und Duplikate",
+  CSV_ZURUECK_PUNKT,
   "Regel anlegen sichert als Lauf; alte Schnappschüsse bleiben liegen; „Zurückholen“ nimmt die neue Regel wieder weg",
   "Tab Regeln: Konflikte und unvollständige oben, Gruppen nach Konto mit Trefferzahl, veraltete getrennt",
   "Regel bearbeiten: „Abbrechen“ schreibt nichts, Bestätigen ändert die Notiz und zeigt den Neuaufbau-Hinweis",
@@ -582,6 +584,78 @@ async function pruefeVorschau(cdp: Cdp, root: string): Promise<void> {
     );
   } finally {
     await schliesseModale(cdp);
+  }
+}
+
+/**
+ * Eine Umsatz-CSV mit BOM über den Import-Dialog ersetzen, dann über den Befehl die gesicherte Fassung zurückholen. Verglichen werden
+ * die Bytes: ein Weg über Text verlöre das BOM, ohne dass ein Vergleich der Zeilen es merkte.
+ */
+async function pruefeCsvZurueck(cdp: Cdp, root: string): Promise<void> {
+  const vorlage = await readNote(cdp, `${root}/Umsätze/2026-08-31-ME00000001-camt52v8.CSV`);
+  if (vorlage === null) throw new Vorbedingung("Fixture-CSV fehlt");
+  const name = "gui-smoke-bom-camt52v8.CSV";
+  const pfad = `${root}/Umsätze/${name}`;
+  const alt = vorlage.replace(/^﻿/, "");
+  // Die neue Fassung hat eine Zeile weniger und kein BOM.
+  const neu = alt.split(/\r?\n/).filter((z) => z.trim() !== "").slice(0, -1).join("\r\n");
+  const original = [0xef, 0xbb, 0xbf, ...new TextEncoder().encode(alt)];
+  const bytes = (): Promise<number[]> => cdp.evaluate<number[]>(`return [...new Uint8Array(await app.vault.adapter.readBinary(${JSON.stringify(pfad)}))];`);
+  const gleich = (a: readonly number[], b: readonly number[]): boolean => a.length === b.length && a.every((x, i) => x === b[i]);
+  const staende = `app.vault.configDir + "/plugins/${PLUGIN_ID}/snapshots/by-file/" + ${JSON.stringify(pfad)}`;
+  const aufraeumen = async (): Promise<void> => {
+    await schliesseModale(cdp);
+    await cdp.evaluate(`
+      const a = app.vault.adapter;
+      if (await a.exists(${JSON.stringify(pfad)})) await a.remove(${JSON.stringify(pfad)});
+      if (await a.exists(${staende})) await a.rmdir(${staende}, true);
+      return true;
+    `);
+  };
+  await aufraeumen();
+  try {
+    await cdp.evaluate(`await app.vault.adapter.writeBinary(${JSON.stringify(pfad)}, new Uint8Array(${JSON.stringify(original)}).buffer); return true;`);
+    if ((await oeffneImportModal(cdp)) !== "formular") throw new Vorbedingung("Import-Modal zeigt kein Formular");
+    if ((await vorschau(cdp, name, neu)) === null) throw new Vorbedingung("Vorschau lieferte keine Zahlen");
+    await clearNotices(cdp);
+    await cdp.evaluate(`document.querySelector(".finance-import-csv-modal button.mod-cta.fl-grow").click(); return true;`);
+    if (!(await antworteRueckfrage(cdp, true))) throw new Vorbedingung("Keine Rückfrage vor dem Ersetzen");
+    const erwartet = [...new TextEncoder().encode(neu)];
+    let ersetzt = false;
+    for (let i = 0; i < 50 && !ersetzt; i++) {
+      await new Promise((r) => setTimeout(r, 300));
+      ersetzt = gleich(await bytes(), erwartet);
+    }
+    if (!ersetzt) throw new Vorbedingung("Der Import hat die CSV nicht ersetzt");
+    // Der Import baut danach neu auf; erst abwarten, dann schließen.
+    await new Promise((r) => setTimeout(r, 3000));
+    await schliesseModale(cdp);
+    await cdp.evaluate(`app.commands.executeCommandById("${PLUGIN_ID}:restore-statement-csv"); await new Promise((r) => setTimeout(r, 1500)); return true;`);
+    // Haben mehrere CSVs frühere Fassungen, fragt der Befehl zuerst, welche.
+    await cdp.evaluate(`
+      [...document.querySelectorAll(".prompt .suggestion-item")].find((z) => z.textContent === ${JSON.stringify(name)})?.click();
+      return true;
+    `);
+    if (!(await pollUntil<boolean>(cdp, `return document.querySelector(".modal-container .okit-vlist-row") ? true : null;`, 10_000, 300))) {
+      throw new Vorbedingung("Der Dialog der früheren Fassungen zeigt keinen Stand");
+    }
+    await cdp.evaluate(`document.querySelector(".modal-container .okit-vlist-row").click(); return true;`);
+    if (!(await pollUntil<boolean>(cdp, `return document.querySelector(".modal-container .okit-snap-action") ? true : null;`, 10_000, 300))) {
+      throw new Vorbedingung("Der Stand zeigt keinen Knopf zum Zurückholen");
+    }
+    await cdp.evaluate(`document.querySelector(".modal-container .okit-snap-action").click(); return true;`);
+    let nachher = await bytes();
+    for (let i = 0; i < 30 && !gleich(nachher, original); i++) {
+      await new Promise((r) => setTimeout(r, 300));
+      nachher = await bytes();
+    }
+    record(CSV_ZURUECK_PUNKT, gleich(nachher, original), `${original.length} Bytes vorher, ${nachher.length} nach dem Zurückholen, BOM ${nachher[0] === 0xef ? "da" : "FEHLT"}`);
+  } finally {
+    await aufraeumen();
+    // Journal und Notizen stehen wieder auf dem Bestand ohne die Probe-CSV.
+    await runImport(cdp);
+    // Die Meldung des Neuaufbaus bleibt 20 s stehen und läge sonst über dem Klickziel des nächsten Punkts.
+    await clearNotices(cdp);
   }
 }
 
@@ -1720,6 +1794,7 @@ async function main(): Promise<void> {
     console.log("── Die drei Pfade ohne Node-API (seit 0.3.0)");
     await bilanz.punkt("Import-Modal liest die Konten aus konten.yaml", () => pruefeKontenModal(cdp, root));
     await bilanz.punkt("CSV-Vorschau zählt neu und Duplikate", () => pruefeVorschau(cdp, root));
+    await bilanz.punkt(CSV_ZURUECK_PUNKT, () => pruefeCsvZurueck(cdp, root));
     await bilanz.punkt(
       "Regel anlegen sichert als Lauf; alte Schnappschüsse bleiben liegen; „Zurückholen“ nimmt die neue Regel wieder weg",
       () => pruefeSchnappschuss(cdp, root),
