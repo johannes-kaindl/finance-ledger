@@ -31,7 +31,7 @@ EIN `FinanceHubView` (`obsidian/views/hub/`) mit Tab-Leiste statt mehrerer `regi
 
 ### Parser-Ownership
 
-Für den Subprocess-Weg ist der Importer-CLI Source-of-Truth für CSV-Parsing und Kategorisierung. Der eingebaute Import (`core/import/`) ist ein 1:1-Port und wird per Parity-Check (`npm run parity`) gegen die Python-Referenz gehalten, solange beide existieren.
+Der eingebaute Import (`core/import/`) ist Source-of-Truth für CSV-Parsing und Kategorisierung. Die Parität gegen den Python-Importer ist seit dem 2026-12-11 beendet: der letzte Lauf am echten Bestand ergab `journal.ledger` und `opening_balances.ledger` byte-gleich und `accounts.ledger` gleich bis auf das eine bekannte Zusatzkonto; das Vergleichsskript ist entfernt.
 
 ### Keine Node-APIs — gar keine (seit 2026-10-03)
 
@@ -59,11 +59,10 @@ npm run lint            # eslint + eslint-plugin-obsidianmd — clean halten
 npm run styles          # styles.css aus den vendorten CSS-Konstanten (nach jedem Neu-Vendoring)
 npm run build           # main.js (Build-Artefakt, gitignored; aus dem Repo genommen in 250cee3, Build vor den Tests seit 9f50034)
 npm run deploy          # build + cp nach ${OBSIDIAN_PLUGIN_DIR}
-npm run parity          # eingebauter Import gegen Python-Referenz (maintainer-lokal)
 npm run smoke:gui       # GUI-Smoke gegen laufendes Obsidian (maintainer-lokal, CDP)
 ```
 
-`npm run typecheck:scripts`, `parity`, `smoke:gui` und `shots` brauchen Werkzeuge aus dem Maintainer-Workspace (`../tools/obsidian-cdp/`, Importer-Repo) und überspringen sich bzw. scheitern außerhalb davon. CI (`.github/workflows/test.yml`) fährt `typecheck`, `typecheck:test`, `test` und `build`; `typecheck:scripts` und `lint` laufen nur im Gate.
+`npm run typecheck:scripts`, `smoke:gui` und `shots` brauchen Werkzeuge aus dem Maintainer-Workspace (`../tools/obsidian-cdp/`) und überspringen sich bzw. scheitern außerhalb davon. CI (`.github/workflows/test.yml`) fährt `typecheck`, `typecheck:test`, `test` und `build`; `typecheck:scripts` und `lint` laufen nur im Gate.
 
 ## Conventions
 
@@ -94,11 +93,11 @@ Ausnahme: Konto-Präfixe (`Ausgaben:`/`Einnahmen:`) in Daten/Matching bleiben ha
 Was das Plugin **nicht** tut:
 
 - Notiz-Schemas nach eigenem Gutdünken ändern: seit E7 schreibt das Plugin alle Notizen selbst, die Feldnamen und Enum-Werte (`status: evergreen`/`in-arbeit`) folgen aber den Vault-Typen `dokument` und `referenz`; ein neues Feld ohne Verbraucher kommt nicht hinein (Kit: `tests/apps/finance-ledger/core/notes/frontmatterSchema.test.ts`)
-- Categorizer-**Logik** forken — der eingebaute Import bleibt Parity-gebunden an die Referenz
+- Categorizer-**Logik** forken: sie steht einmal im eingebauten Import, Vorschau und CLI rufen dieselbe
 
 ## Context index
 
-- Bevor du Notizen des Imports, den Paritätsvergleich oder die Frontmatter- und Ledger-Schemas anfasst: im Repo obsidian-kit die Regel apps-finance-ledger-import (lädt dort mit den App-Pfaden).
+- Bevor du Notizen des Imports oder die Frontmatter- und Ledger-Schemas anfasst: im Repo obsidian-kit die Regel apps-finance-ledger-import (lädt dort mit den App-Pfaden).
 - Bevor du Schnappschüsse oder ihre Rotation änderst: im Repo obsidian-kit die Regel apps-finance-ledger-snapshots.
 - Bevor du eine Altentscheidung (keine Node-APIs, Release-Weg und Store-Verteilung, erledigte Konventions-Punkte) übernimmst: `docs/internal/decisions.md`.
 - Vor einem Release, einer Store-Einreichung oder einem Rescan: `../.claude/rules/release-und-store.md`, Skills `plugin-release-setup` und `store-rescan`.
