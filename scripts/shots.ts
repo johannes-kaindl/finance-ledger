@@ -425,8 +425,15 @@ async function settingsBild(
     app.setting.open();
     app.setting.openTabById(${JSON.stringify(PLUGIN_ID)});
     await new Promise((r) => setTimeout(r, 900));
-    return true;
-  `);
+    // Seit der Kit-Übersicht liegt „Amount display“ auf der Unterseite „Appearance“; die Startseite zeigt nur die Bereiche.
+    const zeile = [...(app.setting.activeTab?.containerEl.querySelectorAll(".setting-item") ?? [])]
+      .find((z) => z.querySelector(".setting-item-name")?.textContent === "Appearance");
+    zeile?.click();
+    await new Promise((r) => setTimeout(r, 900));
+    return zeile !== undefined;
+  `).then((offen) => {
+    if (offen !== true) throw new Error("settings.png — die Unterseite „Appearance“ ist nicht erreichbar");
+  });
   werkstatt.close();
 
   const fenster = await attachTo("settings", port, REPO_NAME);
