@@ -172,8 +172,12 @@ Das Plugin meldet Befehle am Obsidian-CLI an (in Obsidians allgemeinen Einstellu
 | `finance-ledger:postings` | `account=` (samt Unterkonten), `counterparty=` (Namensteil), `from=`, `to=`, `limit=` (20) | liest: die Buchungen, neueste zuerst |
 | `finance-ledger:accounts` | `limit=` (20) | liest: Konten mit Buchungen, ihr Typ und die Zahl der Buchungen |
 | `finance-ledger:rule-create` | `pattern=` und `account=` (Pflicht), `type=`, `tags=` (mit Komma), `dry-run` | **schreibt** eine Regel-Notiz, mit gesichertem Stand zum Zurückholen; abgelehnt, wo der Dialog nicht speichern würde |
+| `finance-ledger:csv-check` | `csv=` (Vault-Pfad im Finanzordner) und `account=` (ID aus der Kontendatei), beide Pflicht | liest: wie viele Buchungen einer Bank-CSV gegenüber den schon importierten CSV-Dateien neu sind |
+| `finance-ledger:rebuild` | `overwrite` (Pflicht zum Schreiben), `dry-run` | **schreibt:** baut Journal und erzeugte Notizen aus den CSV-Dateien neu, wie der Befehl in der App, und überschreibt sie |
+| `finance-ledger:filter-preset-save` | `name=` (Pflicht), `from=`, `to=`, `counterparty=`, `account=`, `tags=`, `replace=yes`, `dry-run` | **schreibt** ein Filter-Preset auf diesem Gerät; ein gleichnamiges mit anderen Werten wird nur mit `replace=yes` ersetzt |
+| `finance-ledger:filter-preset-delete` | `name=` (Pflicht), `delete` (Pflicht zum Schreiben), `dry-run` | **löscht** ein Filter-Preset auf diesem Gerät |
 
-Alle Befehle außer `rule-create` lesen nur; CSVs importieren und das Journal neu aufbauen bleiben in der App. `limit=` geht bis 1000. Beträge tragen das Vorzeichen aus `journal.ledger` (Ausgaben positiv, Einnahmen negativ), die Vorzeichen- und Farbeinstellung gilt dort nicht. Die Antworten enthalten Finanzdaten aus dem Finanzordner.
+`rule-create`, `rebuild`, `filter-preset-save` und `filter-preset-delete` schreiben, alle anderen Befehle lesen nur; eine CSV-Datei importieren bleibt in der App. `limit=` geht bis 1000. Beträge tragen das Vorzeichen aus `journal.ledger` (Ausgaben positiv, Einnahmen negativ), die Vorzeichen- und Farbeinstellung gilt dort nicht. Die Antworten enthalten Finanzdaten aus dem Finanzordner.
 
 ```text
 $ obsidian vault=<vault> finance-ledger:tbc

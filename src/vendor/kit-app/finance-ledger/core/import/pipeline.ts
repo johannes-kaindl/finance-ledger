@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.145.0, src/apps/finance-ledger/core/import/pipeline.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.149.0, src/apps/finance-ledger/core/import/pipeline.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * Der Importlauf: CSVs lesen, entdoppeln, kategorisieren, Journal schreiben.
  *

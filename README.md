@@ -172,8 +172,12 @@ The plugin adds commands to Obsidian's command line interface (it has to be swit
 | `finance-ledger:postings` | `account=` (with everything under it), `counterparty=` (part of the name), `from=`, `to=`, `limit=` (20) | Reads: the postings, newest first |
 | `finance-ledger:accounts` | `limit=` (20) | Reads: the accounts with postings, their type and number of postings |
 | `finance-ledger:rule-create` | `pattern=` and `account=` (required), `type=`, `tags=` (comma separated), `dry-run` | **Writes** one categorization rule note, with a saved state the app can restore; refused where the dialog would not save it |
+| `finance-ledger:csv-check` | `csv=` (vault path inside the finance folder) and `account=` (id from the account file), both required | Reads: how many postings of a bank CSV are new compared with the CSV files already imported |
+| `finance-ledger:rebuild` | `overwrite` (required to write), `dry-run` | **Writes:** rebuilds the journal and the generated notes from the CSV files, like the command in the app, and overwrites them |
+| `finance-ledger:filter-preset-save` | `name=` (required), `from=`, `to=`, `counterparty=`, `account=`, `tags=`, `replace=yes`, `dry-run` | **Writes** a filter preset on this device; one of the same name with other values is replaced only with `replace=yes` |
+| `finance-ledger:filter-preset-delete` | `name=` (required), `delete` (required to write), `dry-run` | **Deletes** a filter preset on this device |
 
-All commands but `rule-create` only read; importing CSVs and rebuilding the journal stay in the app. `limit=` goes up to 1000; the counts and totals in the answer cover the whole list. Amounts carry the sign of `journal.ledger` (expenses positive, income negative); the sign and colour settings of the plugin are not applied. The answers carry financial data from your finance folder. Categorization rules count wherever they lie in the vault, as in the app, but a rule note is not named in an answer.
+`rule-create`, `rebuild`, `filter-preset-save` and `filter-preset-delete` write, all other commands only read; importing a CSV file stays in the app. `limit=` goes up to 1000; the counts and totals in the answer cover the whole list. Amounts carry the sign of `journal.ledger` (expenses positive, income negative); the sign and colour settings of the plugin are not applied. The answers carry financial data from your finance folder. Categorization rules count wherever they lie in the vault, as in the app, but a rule note is not named in an answer.
 
 ```text
 $ obsidian vault=<vault> finance-ledger:tbc

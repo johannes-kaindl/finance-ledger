@@ -4,6 +4,21 @@ All notable changes to the Finance Ledger plugin. Format after [Keep a Changelog
 
 ## [Unreleased]
 
+### Added
+
+- Four new Obsidian CLI commands: `rebuild` (needs `overwrite`, has a dry run), `csv-check`, `filter-preset-save` (replacing needs `replace=yes`) and `filter-preset-delete`.
+- The help row in the settings has a **Request a feature** button that opens a new GitHub issue.
+
+### Changed
+
+- Earlier versions of statement CSVs are kept up to 500 MB instead of being dropped silently above 50 MB.
+- Kit pins move to obsidian-kit 0.149.0 and code-kit 0.123.0.
+
+### Fixed
+
+- The list of earlier statement CSVs no longer calls a file that it cannot compare line by line a binary file.
+- The details column in the list of earlier versions is readable on the hovered row.
+
 ## [0.17.0] — 2026-12-10
 
 ### Added

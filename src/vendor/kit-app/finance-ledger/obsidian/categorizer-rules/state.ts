@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.145.0, src/apps/finance-ledger/obsidian/categorizer-rules/state.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.149.0, src/apps/finance-ledger/obsidian/categorizer-rules/state.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Kleine Ableitungen der Regel-Verwaltung, die Tab, Befehle und Einstellungen teilen.
 import { normalizePath } from 'obsidian';
 import type { PluginData } from '../types/plugin-data';

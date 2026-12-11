@@ -1,9 +1,12 @@
-// vendored from obsidian-kit@0.145.0, src/apps/finance-ledger/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.149.0, src/apps/finance-ledger/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // The plugin's actions at the Obsidian CLI (`finance-ledger:<name>`), under the contract of the kit (`cli-actions`).
-// All of them read except `rule-create`, which writes one rule note the way the dialog does. Each one translates parameters into the call the surface makes and the result into an answer; the work is in
-// `ledgerReads.ts`, `views/helpers.ts` and `categorizer-rules/`. Every list of personal data is cut at `limit=`, and nothing is
+// `rule-create` writes one rule note the way the dialog does, `rebuild` runs the command "rebuild journal", `filter-preset-save` and
+// `filter-preset-delete` change the presets of this device; the others read. Each one translates parameters into the call the surface makes
+// and the result into an answer; the work is in `ledgerReads.ts`, `views/helpers.ts`, `categorizer-rules/` and `rebuild.ts`.
+// There is no `csv-import`: it takes a file from outside the vault and asks before it overwrites. A CSV put into the CSV folder is
+// checked with `csv-check` and read by `rebuild`. Every list of personal data is cut at `limit=`, and nothing is
 // named that lies outside the finance folder. The answers are English and do not go through the plugin's i18n.
-import type { App } from "obsidian";
+import { normalizePath, type App } from "obsidian";
 import type { CliAction, CliCall } from "../../../kit-obsidian/cli-actions";
 import { CliActionError, cliNumberParam, cliStateText, type CliOutcome } from "../../../kit/cli-contract";
 import type { CategoryNode } from "../core/aggregator/category";
@@ -14,6 +17,7 @@ import { createCategorizerRule } from "./categorizer-rules/writer";
 import { splitList } from "../../../kit/split-list";
 import { kontoTyp } from "../core/accounts/kontoTyp";
 import { daysInMonth } from "../core/dates";
+import { ConfigError } from "../core/errors";
 import { Money, MONEY_SCALE, roundToCents } from "../core/money";
 import type { LedgerDiagnostics, LedgerParseResult } from "../core/parser/ledger";
 import { resolveFinancePaths, type ResolvedFinancePaths } from "./state/financePaths";
@@ -21,6 +25,17 @@ import type { PluginData } from "./types/plugin-data";
 import { transactionsInRange } from "../core/views/dateRange";
 import { categoryTree, tbcTriage, type CategoryKind } from "../core/views/helpers";
 import { loadKontenplan } from "./views/kontenplan";
+import { previewCsv } from "../core/import/preview";
+import type { KontenConfig, KontoSpec } from "../core/config/konten";
+import { loadKontenFromVault } from "./kontenSource";
+import { ObsidianVaultPort } from "./vault-port";
+import { recordingVault } from "./recordingVault";
+import { rebuildAndRecord, type RebuildOptions } from "./rebuild";
+import { deletePreset, loadPresets, savePreset } from "./state/filterState";
+import { isInFolder } from "../../../kit/folder-scope";
+import { baseName } from "../../../kit/rel-path";
+import { errorMessage } from "../../../kit/error-message";
+import { vaultDirname } from "../../../kit/vault-path";
 import { readAccountBalances, readJournal } from "./ledgerReads";
 
 const DEFAULT_LIMIT = 20;
@@ -35,6 +50,7 @@ export function cliState(data: PluginData): Record<string, unknown> {
     sign_mode: cliStateText(data.signMode),
     color_scheme: cliStateText(data.colorScheme),
     rules_folder: data.financeRoot.trim() === "" ? "not set" : cliStateText(resolveFinancePaths(data).rulesFolder),
+    ledger_folder: data.financeRoot.trim() === "" ? "not set" : cliStateText(vaultDirname(resolveFinancePaths(data).journal)),
   };
 }
 
@@ -269,10 +285,137 @@ async function ruleCreate(paths: ResolvedFinancePaths, call: CliCall, write: boo
   };
 }
 
+function kontoOf(konten: KontenConfig, wanted: string): KontoSpec {
+  const key = wanted.toLowerCase().replace(/\s+/g, "");
+  const found = konten.konten.find((k) => [k.id, k.iban, k.ledgerAccount, ...k.aliases].some((v) => v.toLowerCase().replace(/\s+/g, "") === key));
+  if (found) return found;
+  throw new CliActionError("not-found", "no account of the account file matches parameter \"account\"", `Known ids: ${konten.konten.map((k) => k.id).join(", ")}.`);
+}
+
+/** The preview of the import dialog for a CSV that lies in the finance folder: how many of its postings are new. */
+async function csvCheck(paths: ResolvedFinancePaths, call: CliCall): Promise<CliOutcome> {
+  const given = (call.values.csv ?? "").trim();
+  const wanted = (call.values.account ?? "").trim();
+  if (!given) throw new CliActionError("usage", 'parameter "csv" is empty');
+  if (!wanted) throw new CliActionError("usage", 'parameter "account" is empty');
+  const path = normalizePath(given);
+  if (!/\.csv$/i.test(path) || path.split("/").includes("..") || !isInFolder(path, paths.root)) {
+    throw new CliActionError("refused", "parameter \"csv\" has to name a CSV file in the finance folder", "Put the file into the finance folder first.");
+  }
+  const vault = new ObsidianVaultPort(call.app);
+  if (!(await vault.exists(path))) throw new CliActionError("not-found", `no file at ${path}`);
+  let konten: KontenConfig;
+  try {
+    konten = await loadKontenFromVault(vault, paths.kontenFile);
+  } catch (e) {
+    throw new CliActionError("refused", errorMessage(e));
+  }
+  const konto = kontoOf(konten, wanted);
+  const found = await previewCsv({ vault, umsatzDir: paths.umsatzDir, incoming: { name: baseName(path), bytes: await vault.readBinary(path) }, konto, konten });
+  const span = found.dateRange ? `, ${found.dateRange.first} to ${found.dateRange.last}` : "";
+  return {
+    summary: `${path} for account ${found.kontoMatch}: ${plural(found.neu, "new posting")}, ${found.duplikate} already there${span}.`,
+    details: found.warnings,
+    effect: "none",
+    data: {
+      csv: path, account: found.kontoMatch, new: found.neu, duplicates: found.duplikate,
+      from: found.dateRange?.first ?? null, to: found.dateRange?.last ?? null, warnings: found.warnings,
+    },
+  };
+}
+
+/** The command "rebuild journal". The dry run reads everything and keeps what it would write in memory, so it names what would change. */
+async function rebuild(paths: ResolvedFinancePaths, call: CliCall, write: boolean, accessor: RebuildOptions["accessor"]): Promise<CliOutcome> {
+  const recording = recordingVault(new ObsidianVaultPort(call.app), { keep: write });
+  const dry: RebuildOptions["accessor"] = { loadData: accessor.loadData, saveData: () => Promise.resolve() };
+  let result;
+  try {
+    result = await rebuildAndRecord({ app: call.app, paths, accessor: write ? accessor : dry, vault: recording.port });
+  } catch (e) {
+    // A ConfigError comes before the first write.
+    if (e instanceof ConfigError) throw new CliActionError("refused", e.message);
+    throw e;
+  }
+  if (result.files.length === 0) throw new CliActionError("not-found", `no CSV files in ${paths.umsatzDir}`);
+  const created = recording.created();
+  const changed = recording.changed();
+  const effect = created.length + changed.length === 0 ? "unchanged" : changed.length > 0 ? "changed" : "created";
+  // Only the ledger files are named: the notes carry the names of payees. The contract wants a path for every change, so a run that
+  // touched notes only names the finance folder.
+  const folder = vaultDirname(paths.journal);
+  const ledgerFiles = [...created, ...changed].filter((p) => vaultDirname(p) === folder).sort();
+  const named = ledgerFiles.length > 0 || effect === "unchanged" ? ledgerFiles : [paths.root];
+  return {
+    summary: `${write ? "Rebuilt" : "Would rebuild"} the journal from ${plural(result.files.length, "CSV file")}: ${plural(result.transactionCount, "transaction")}, `
+      + `${result.unkategorisiert} still to classify; ${plural(created.length, "file")} ${write ? "created" : "to create"}, ${changed.length} ${write ? "changed" : "to change"}.`,
+    effect,
+    paths: named,
+    data: {
+      csv_files: result.files.length, transactions: result.transactionCount, duplicates_skipped: result.duplicatesSkipped,
+      to_classify: result.unkategorisiert, files_created: created.length, files_changed: changed.length,
+      incomplete_rules: result.incompleteRules.length,
+    },
+  };
+}
+
+function presetName(call: CliCall): string {
+  const name = (call.values.name ?? "").trim();
+  if (!name || /[\r\n]/.test(name)) throw new CliActionError("usage", 'parameter "name" has to be one line of text');
+  return name;
+}
+
+function presetSave(call: CliCall, write: boolean): CliOutcome {
+  const name = presetName(call);
+  const state = {
+    dateFrom: dateParam(call, "from"), dateTo: dateParam(call, "to"), counterparty: (call.values.counterparty ?? "").trim(),
+    account: (call.values.account ?? "").trim(), tags: (call.values.tags ?? "").trim(),
+  };
+  const old = loadPresets(call.app).find((p) => p.name === name);
+  const same = old !== undefined && (Object.keys(state) as Array<keyof typeof state>).every((k) => old.state[k] === state[k]);
+  const effect = same ? "unchanged" : old ? "changed" : "created";
+  // A saved preset has no history: replacing it needs a word of its own.
+  if (write && old && !same && call.values.replace !== "yes") throw new CliActionError("refused", `a preset "${name}" exists with other values; add replace=yes to replace it`);
+  if (write && !same) savePreset(name, state, call.app);
+  return {
+    summary: `Filter preset "${name}" ${same ? "is saved like this already" : `${write ? "" : "would be "}${effect === "created" ? "created" : "replaced"}`} (on this device).`,
+    effect,
+    data: { name, filter: state },
+  };
+}
+
+function presetDelete(call: CliCall, write: boolean): CliOutcome {
+  const name = presetName(call);
+  const all = loadPresets(call.app);
+  if (!all.some((p) => p.name === name)) throw new CliActionError("not-found", `no filter preset "${name}" on this device`);
+  if (write) deletePreset(name, call.app);
+  return { summary: `Filter preset "${name}" ${write ? "deleted" : "would be deleted"} (on this device).`, effect: "deleted", data: { name } };
+}
+
 const LIMIT_PARAM = { name: "limit", value: "<n>", description: `Rows to return, ${DEFAULT_LIMIT} without it, at most ${MAX_LIMIT}.` };
 
 /** The actions of this plugin. `paths` is read once per call; `ruleCreated` counts the rule like the tab "To classify" does. */
-export function financeCliActions(paths: () => ResolvedFinancePaths, ruleCreated?: () => Promise<void>): CliAction[] {
+export function financeCliActions(paths: () => ResolvedFinancePaths, ruleCreated?: () => Promise<void>, accessor?: RebuildOptions["accessor"]): CliAction[] {
+  /** Two calls of the CLI run side by side; two rebuilds must not. */
+  let rebuilding = false;
+  const rebuildOnce = async (call: CliCall, data: RebuildOptions["accessor"]): Promise<CliOutcome> => {
+    if (rebuilding) throw new CliActionError("refused", "a rebuild is under way");
+    rebuilding = true;
+    try {
+      return await rebuild(configured(paths()), call, true, data);
+    } finally {
+      rebuilding = false;
+    }
+  };
+  const rebuildActions: CliAction[] = accessor ? [{
+    name: "rebuild",
+    description: "Rebuild the journal and the generated notes from the CSV files, like the command in the app. Overwrites them.",
+    writes: true,
+    dryRun: true,
+    confirm: "overwrite",
+    writesTo: { description: "The ledger files and the generated notes in the finance folder.", state: "ledger_folder" },
+    preview: (call) => rebuild(configured(paths()), call, false, accessor),
+    run: (call) => rebuildOnce(call, accessor),
+  }] : [];
   return [
     {
       name: "tbc",
@@ -345,5 +488,45 @@ export function financeCliActions(paths: () => ResolvedFinancePaths, ruleCreated
       preview: (call) => ruleCreate(configured(paths()), call, false),
       run: (call) => ruleCreate(configured(paths()), call, true, ruleCreated),
     },
+    {
+      name: "csv-check",
+      description: "Check a bank CSV in the finance folder against the CSV files already imported: how many postings are new. Writes nothing.",
+      writes: false,
+      params: [
+        { name: "csv", value: "<path>", description: "Vault path of the CSV file, inside the finance folder.", required: true },
+        { name: "account", value: "<id>", description: "Account of the account file the CSV belongs to.", required: true },
+      ],
+      run: (call) => csvCheck(configured(paths()), call),
+    },
+    {
+      name: "filter-preset-save",
+      description: "Save a filter preset of the postings tab on this device. A preset of the same name with other values is replaced only with replace=yes.",
+      writes: true,
+      dryRun: true,
+      stateOnly: true,
+      params: [
+        { name: "name", value: "<name>", description: "Name of the preset.", required: true },
+        { name: "from", value: "<YYYY-MM-DD>", description: "First date of the filter." },
+        { name: "to", value: "<YYYY-MM-DD>", description: "Last date of the filter." },
+        { name: "counterparty", value: "<text>", description: "Counterparty filter." },
+        { name: "account", value: "<account>", description: "Account filter." },
+        { name: "tags", value: "<text>", description: "Tag filter." },
+        { name: "replace", value: "yes", description: "Replace a preset of the same name that has other values." },
+      ],
+      preview: (call) => presetSave(call, false),
+      run: (call) => presetSave(call, true),
+    },
+    {
+      name: "filter-preset-delete",
+      description: "Delete a filter preset of the postings tab on this device.",
+      writes: true,
+      dryRun: true,
+      stateOnly: true,
+      confirm: "delete",
+      params: [{ name: "name", value: "<name>", description: "Name of the preset.", required: true }],
+      preview: (call) => presetDelete(call, false),
+      run: (call) => presetDelete(call, true),
+    },
+    ...rebuildActions,
   ];
 }

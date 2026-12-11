@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.145.0, src/apps/finance-ledger/core/dates.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.149.0, src/apps/finance-ledger/core/dates.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * Datums-Bausteine für den Importer-Kern.
  *

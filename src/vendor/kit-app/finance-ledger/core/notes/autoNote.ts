@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.145.0, src/apps/finance-ledger/core/notes/autoNote.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.149.0, src/apps/finance-ledger/core/notes/autoNote.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * Eine bestehende Notiz mit Marker-Block nachziehen: die Felder, die der Import besitzt, in der Frontmatter
  * setzen, den Auto-Block ersetzen, Kopf und Benutzerteil stehen lassen.

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.145.0, src/apps/finance-ledger/core/notes/reportNotes.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.149.0, src/apps/finance-ledger/core/notes/reportNotes.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * Import-Report (Etappe E7 des Importer-Ports, portiert aus `output/report.py`): eine Notiz `import_report.md` neben
  * dem Journal mit der Zusammenfassung je Konto, der Validierung, den TBC- und unkategorisierten Buchungen, der

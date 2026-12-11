@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.145.0, src/apps/finance-ledger/obsidian/types/plugin-data.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.149.0, src/apps/finance-ledger/obsidian/types/plugin-data.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { DEFAULT_PATH_SETTINGS, type FinancePathSettings } from '../state/financePaths';
 import type { SignMode, ColorScheme } from '../../core/views/helpers';
 import type { MergeSourceMode } from '../categorizer-rules/ops';

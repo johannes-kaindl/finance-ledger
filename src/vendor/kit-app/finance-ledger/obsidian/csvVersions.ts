@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.145.0, src/apps/finance-ledger/obsidian/csvVersions.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.149.0, src/apps/finance-ledger/obsidian/csvVersions.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Frühere Fassungen der Umsatz-CSVs. Gesichert wird byte-genau über den Kit-Baustein `file-snapshot` (Bank-CSVs sind oft Latin-1,
 // ein Text-Stand machte aus jedem Umlaut ein Ersatzzeichen); Obsidians Dateiwiederherstellung erfasst nur Markdown.
 import { FuzzySuggestModal, Notice, normalizePath, type App } from 'obsidian';
@@ -10,11 +10,17 @@ import { isInFolder } from '../../../kit/folder-scope';
 import { RULES_PLUGIN_ID } from './categorizer-rules/ops';
 import { t } from '../strings';
 
+/**
+ * Gesamtdeckel über alle CSV-Stände. Zehnmal die Kit-Vorgabe von 50 MiB: darüber löscht `file-snapshot` die ältesten Stände ohne
+ * Meldung, und ein stiller Verlust ist bei Kontodaten teurer als der Plattenplatz.
+ */
+const CSV_MAX_TOTAL_BYTES = 500 * 1024 * 1024;
+
 /** Sichert die CSVs, die gleich ersetzt werden. Wirft beim ersten Fehlschlag: der Aufrufer schreibt dann nichts. */
 export async function keepReplacedCsvs(app: App, paths: readonly string[]): Promise<void> {
   for (const path of paths) {
     const data = await app.vault.adapter.readBinary(path);
-    const kept = await snapshotFile(app, { pluginId: RULES_PLUGIN_ID, path, data });
+    const kept = await snapshotFile(app, { pluginId: RULES_PLUGIN_ID, path, data, maxTotalBytes: CSV_MAX_TOTAL_BYTES });
     if (!kept.ok) throw new Error(t('notice.csvSnapshotFailed', path, kept.message));
   }
 }

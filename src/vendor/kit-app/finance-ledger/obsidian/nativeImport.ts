@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.145.0, src/apps/finance-ledger/obsidian/nativeImport.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.149.0, src/apps/finance-ledger/obsidian/nativeImport.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * Der Importlauf im Plugin — ohne Python, ohne Subprozess.
  *
@@ -21,7 +21,7 @@ import { deriveOwnerNames } from "../core/import/categorize";
 import { runImport, type ImportResult } from "../core/import/pipeline";
 export type { ImportResult };
 import { buildRules, type RuleNote } from "../core/import/rules";
-import type { LogPort } from "../core/ports";
+import type { LogPort, VaultPort } from "../core/ports";
 import type { ResolvedFinancePaths } from "./state/financePaths";
 import { loadKontenFromVault } from "./kontenSource";
 import { ObsidianVaultPort } from "./vault-port";
@@ -31,6 +31,8 @@ export interface NativeImportOptions {
 	app: App;
 	paths: ResolvedFinancePaths;
 	log?: LogPort;
+	/** Wohin der Lauf liest und schreibt; ohne Angabe der Vault. Der Probelauf am CLI gibt hier einen Port, der nichts schreibt. */
+	vault?: VaultPort;
 }
 
 /**
@@ -49,7 +51,7 @@ export async function runNativeImport(
 		);
 	}
 
-	const vault = new ObsidianVaultPort(app);
+	const vault = options.vault ?? new ObsidianVaultPort(app);
 	const konten = await loadKontenFromVault(vault, paths.kontenFile);
 	const ctx = createImporterContext({
 		konten,
@@ -91,7 +93,7 @@ export interface NativeImportResult extends ImportResult {
  * Anders als `konten.yaml` sind diese Dateien optional: wer keine Verträge oder Sparziele pflegt, bekommt keine Notizen
  * und keinen Fehler. Ein **kaputtes** YAML wird dagegen gemeldet — das ist ein Tippfehler, kein Verzicht.
  */
-async function loadOptionalYaml(vault: ObsidianVaultPort, file: string): Promise<unknown> {
+async function loadOptionalYaml(vault: VaultPort, file: string): Promise<unknown> {
 	if (file === "" || !(await vault.exists(file))) return null;
 	const text = await vault.read(file);
 	try {
@@ -101,11 +103,11 @@ async function loadOptionalYaml(vault: ObsidianVaultPort, file: string): Promise
 	}
 }
 
-async function loadVertraegeFromVault(vault: ObsidianVaultPort, vertraegeFile: string): Promise<VertragSpec[]> {
+async function loadVertraegeFromVault(vault: VaultPort, vertraegeFile: string): Promise<VertragSpec[]> {
 	return parseVertraegeConfig(await loadOptionalYaml(vault, vertraegeFile)).vertraege;
 }
 
-async function loadSparzieleFromVault(vault: ObsidianVaultPort, sparzieleFile: string): Promise<SparzielSpec[]> {
+async function loadSparzieleFromVault(vault: VaultPort, sparzieleFile: string): Promise<SparzielSpec[]> {
 	return parseSparzieleConfig(await loadOptionalYaml(vault, sparzieleFile)).sparziele;
 }
 

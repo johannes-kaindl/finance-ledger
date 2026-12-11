@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.145.0, src/apps/finance-ledger/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.149.0, src/apps/finance-ledger/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Der Ablauf des Plugins: Einstellungen laden, Hub-Ansicht, Ribbon, Befehle, Protokoll-Handler, Neuaufbau und die Aktionen am Obsidian-CLI. `mountFinanceLedger` (`../index.ts`) ruft `load`.
 import { Notice, WorkspaceLeaf, type Plugin } from 'obsidian';
 import { t } from '../strings';
@@ -18,7 +18,7 @@ import type { PluginData } from './types/plugin-data';
 import { notConfiguredMessage, resolveFinancePaths, type ResolvedFinancePaths } from './state/financePaths';
 import { setStorageApp, loadState, saveState } from './state/filterState';
 import type { FilterState, MoneyDisplay } from '../core/views/helpers';
-import { rebuildAndRecord } from './rebuild';
+import { rebuildAndRecord, type RebuildOptions } from './rebuild';
 import { openSidebarView } from '../../../kit-obsidian/sidebar-view';
 import { registerCliActions } from '../../../kit-obsidian/cli-actions';
 import { cliState, financeCliActions } from './cli';
@@ -178,7 +178,18 @@ export class FinanceLedgerApp {
 
     // The commands at the Obsidian CLI (`finance-ledger:status` and the actions of `obsidian/cli.ts`); nothing on an app without the API.
     const ruleCreated = (): Promise<void> => accessor.saveData({ ...this.pluginData, rulesAddedSinceReimport: this.pluginData.rulesAddedSinceReimport + 1 });
-    registerCliActions(plugin, financeCliActions(getPaths, ruleCreated), { state: () => cliState(this.pluginData) });
+    registerCliActions(plugin, financeCliActions(getPaths, ruleCreated, this.rebuildAccessor()), { state: () => cliState(this.pluginData) });
+  }
+
+  /** Woher der Neuaufbau den Stand liest und wohin er ihn zurückschreibt; derselbe für den Befehl und das CLI. */
+  private rebuildAccessor(): RebuildOptions['accessor'] {
+    return {
+      loadData: () => Promise.resolve({ ...this.pluginData }),
+      saveData: async (data) => {
+        this.pluginData = data;
+        await this.plugin.saveData(data);
+      },
+    };
   }
 
   /**
@@ -203,13 +214,7 @@ export class FinanceLedgerApp {
       const result = await rebuildAndRecord({
         app: this.plugin.app,
         paths,
-        accessor: {
-          loadData: () => Promise.resolve({ ...this.pluginData }),
-          saveData: async (data) => {
-            this.pluginData = data;
-            await this.plugin.saveData(data);
-          },
-        },
+        accessor: this.rebuildAccessor(),
       });
       if (result.files.length === 0) {
         new Notice(t('notice.rebuildNoFiles', paths.umsatzDir));

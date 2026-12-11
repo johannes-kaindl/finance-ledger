@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.145.0, src/apps/finance-ledger/core/aggregator/saldo.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.149.0, src/apps/finance-ledger/core/aggregator/saldo.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { Money, ZERO, roundToCents, type MoneyValue } from '../money';
 import type { Transaction } from '../parser/ledger';
 import type { OpeningBalance } from './openingBalances';

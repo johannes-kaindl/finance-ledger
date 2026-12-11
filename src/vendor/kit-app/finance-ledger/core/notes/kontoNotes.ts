@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.145.0, src/apps/finance-ledger/core/notes/kontoNotes.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.149.0, src/apps/finance-ledger/core/notes/kontoNotes.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * Konto-Notizen — je aktivem Konto eine Notiz im Vault.
  *

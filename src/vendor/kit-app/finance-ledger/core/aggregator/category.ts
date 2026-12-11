@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.145.0, src/apps/finance-ledger/core/aggregator/category.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.149.0, src/apps/finance-ledger/core/aggregator/category.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { Transaction } from '../parser/ledger';
 import { Money, ZERO, roundToCents, type MoneyValue } from '../money';
 import { kontoTyp, type Kontenplan, type KontoTyp } from '../accounts/kontoTyp';
