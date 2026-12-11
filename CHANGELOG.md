@@ -4,6 +4,8 @@ All notable changes to the Finance Ledger plugin. Format after [Keep a Changelog
 
 ## [Unreleased]
 
+## [0.18.0] — 2026-12-11
+
 ### Added
 
 - Four new Obsidian CLI commands: `rebuild` (needs `overwrite`, has a dry run), `csv-check`, `filter-preset-save` (replacing needs `replace=yes`) and `filter-preset-delete`.
