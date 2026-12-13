@@ -950,19 +950,22 @@ async function regelStand(cdp: Cdp, root: string): Promise<string> {
 /**
  * Regel-Notizen und eine fremde Notiz verweisen mit vollem Pfad auf `ziel`, und Obsidian zieht Verweise ohne Rückfrage nach: beim Verschieben ins Archiv
  * ändert es dann Notizen mitten im Lauf. Mit obsidian-kit 0.128.0 brach das Zurückholen hier mit „changed after the restore plan was made“ ab,
- * während alle Punkte ohne Verweise grün blieben. Gibt die Funktion zurück, die Obsidians Einstellungen wiederherstellt.
+ * während alle Punkte ohne Verweise grün blieben. Ausschlaggebend ist `partner`: eine zweite Datei, die der Lauf selbst sichert und zurückholt und die auf die
+ * bewegte verweist (beim Zusammenführen das Ziel, beim Archivieren eine zweite veraltete Regel, gegenseitig). Gibt die Funktion zurück, die Obsidians
+ * Einstellungen wiederherstellt.
  */
-async function verlinke(cdp: Cdp, root: string, ziel: string): Promise<() => Promise<unknown>> {
+async function verlinke(cdp: Cdp, root: string, ziel: string, partner: string, gegenseitig: boolean): Promise<() => Promise<unknown>> {
   const p = regelPfade(root);
   const vorher = await cdp.evaluate<unknown[]>(`return [app.vault.getConfig("alwaysUpdateLinks") ?? false, app.vault.getConfig("newLinkFormat") ?? "shortest"];`);
   await cdp.evaluate(`app.vault.setConfig("alwaysUpdateLinks", true); app.vault.setConfig("newLinkFormat", "absolute"); return true;`);
-  for (const von of [ziel, p.k, p.fremd]) {
+  const paare: [string, string][] = [[ziel, ziel], [p.k, ziel], [p.fremd, ziel], [partner, ziel], ...(gegenseitig ? [[ziel, partner] as [string, string]] : [])];
+  for (const [von, nach] of paare) {
     await cdp.evaluate(`
-      await app.vault.process(app.vault.getFileByPath(${JSON.stringify(von)}), (t) => t + ${JSON.stringify(`siehe [[${ziel.replace(/\.md$/, "")}]]
+      await app.vault.process(app.vault.getFileByPath(${JSON.stringify(von)}), (t) => t + ${JSON.stringify(`siehe [[${nach.replace(/\.md$/, "")}]]
 `)});
       return true;
     `);
-    await warte(cdp, `app.metadataCache.resolvedLinks[${JSON.stringify(von)}]?.[${JSON.stringify(ziel)}]`, `Verweis ${von} → ${ziel}`);
+    await warte(cdp, `app.metadataCache.resolvedLinks[${JSON.stringify(von)}]?.[${JSON.stringify(nach)}]`, `Verweis ${von} → ${nach}`);
   }
   return () => cdp.evaluate(`app.vault.setConfig("alwaysUpdateLinks", ${JSON.stringify(vorher[0])}); app.vault.setConfig("newLinkFormat", ${JSON.stringify(vorher[1])}); return true;`);
 }
@@ -971,7 +974,9 @@ async function pruefeVerlinkt(cdp: Cdp, root: string, art: "merge" | "archive", 
   const p = regelPfade(root);
   await seedeRegeln(cdp, root);
   const ziel = art === "merge" ? p.a : p.alt;
-  const zuruecksetzen = await verlinke(cdp, root, ziel);
+  const partner = art === "merge" ? p.b : `${p.ordner}/gsmoke-alt2.md`;
+  if (art === "archive") await legeAn(cdp, partner, regelText("gsmokealtzwei", 941, { deprecated: true }));
+  const zuruecksetzen = await verlinke(cdp, root, ziel, partner, art === "archive");
   try {
     await cdp.evaluate(`app.plugins.plugins["${PLUGIN_ID}"].pluginData.mergeSourceMode = "archive"; return true;`);
     await oeffneRegeln(cdp);
