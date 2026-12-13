@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.149.0, src/apps/finance-ledger/core/notes/kontoNotes.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.151.0, src/apps/finance-ledger/core/notes/kontoNotes.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * Konto-Notizen — je aktivem Konto eine Notiz im Vault.
  *
@@ -23,6 +23,7 @@ import { wrapCallout } from "../../../../kit/callout";
 import { replaceAutoSection } from "./markers";
 import { patchFrontmatter } from "./frontmatter";
 import { quoteScalar } from "../../../../kit/frontmatter";
+import { locateFrontmatter } from "../../../../kit/frontmatter";
 
 /** Was der Import über ein Konto weiß. */
 export interface KontoKennzahlen {
@@ -262,6 +263,5 @@ function standAmOf(
  * Marker-Block wandert ans Ende, statt einen Zaun zu erfinden.
  */
 function endOfFrontmatter(text: string): number {
-	const match = /^---\r?\n[\s\S]*?\r?\n---[ \t]*\r?\n?/.exec(text);
-	return match === null ? 0 : match[0].length;
+	return locateFrontmatter(text, { lenientClose: true })?.bodyFrom ?? 0;
 }

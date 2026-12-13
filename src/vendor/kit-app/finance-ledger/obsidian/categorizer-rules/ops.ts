@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.149.0, src/apps/finance-ledger/obsidian/categorizer-rules/ops.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.151.0, src/apps/finance-ledger/obsidian/categorizer-rules/ops.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Die Schreibwege der Regel-Verwaltung: bearbeiten, zusammenführen, Konto umbenennen, veraltete archivieren oder löschen.
 //
 // Jeder Weg läuft als EIN Lauf über den Kit-Baustein `run-snapshot`: erst alle Prüfungen (was nicht lesbar oder nicht änderbar ist, bricht ab, bevor etwas
@@ -13,6 +13,7 @@ import { errorMessage } from '../../../../kit/error-message';
 import { baseName } from '../../../../kit/rel-path';
 import { isInFolder } from '../../../../kit/folder-scope';
 import { mergedAliases } from '../../core/rules/ruleView';
+import { localIso } from '../../../../kit/local-stamp';
 
 /** Plugin-Id: Ablage der Läufe unter `<configDir>/plugins/finance-ledger/snapshots/by-run/` und Aufrufer-Kennung für `createNote`. */
 export const RULES_PLUGIN_ID = 'finance-ledger';
@@ -148,8 +149,6 @@ function patched(note: ReadNote, set: NonNullable<FrontmatterPatchSpec['set']>):
   return result.content;
 }
 
-const stamp = (now: Date): string => now.toISOString().replace(/\.\d{3}Z$/, '');
-
 function writeStep(path: string, text: string): Step {
   return { path, run: (io) => io.write(path, text) };
 }
@@ -165,7 +164,7 @@ export async function editRule(app: App, path: string, changes: RuleChanges, now
     ...(changes.tags === undefined ? {} : { tags: changes.tags }),
     ...(changes.aliases === undefined ? {} : { aliases: changes.aliases }),
     ...(changes.notes === undefined ? {} : { notes: changes.notes }),
-    updated: stamp(now),
+    updated: localIso(now),
   });
   const res = await runRuleSteps(app, 'edit', `edit ${baseName(path)}`, [writeStep(path, content)]);
   return { ...res, skipped: [] };
@@ -227,8 +226,8 @@ export async function mergeRules(app: App, options: MergeOptions): Promise<RuleR
     { pattern: pattern(target), aliases: list(target.data['aliases']) },
     { pattern: pattern(source), aliases: list(source.data['aliases']) },
   );
-  const steps: Step[] = [writeStep(targetPath, patched(target, { aliases, updated: stamp(now) }))];
-  const deprecated = (): string => patched(source, { deprecated: true, updated: stamp(now) });
+  const steps: Step[] = [writeStep(targetPath, patched(target, { aliases, updated: localIso(now) }))];
+  const deprecated = (): string => patched(source, { deprecated: true, updated: localIso(now) });
   if (mode === 'delete') {
     steps.push({ path: sourcePath, removes: true, run: (w) => w.remove(sourcePath) });
   } else if (mode === 'deprecate') {
@@ -262,7 +261,7 @@ export async function renameAccountInRules(
   for (const path of paths) {
     const note = await readRule(io, path);
     if (!note || note.data['ledger_account'] !== from) { skipped.push(path); continue; }
-    steps.push(writeStep(path, patched(note, { ledger_account: to.trim(), updated: stamp(now) })));
+    steps.push(writeStep(path, patched(note, { ledger_account: to.trim(), updated: localIso(now) })));
   }
   const res = await runRuleSteps(app, 'rename', `rename account ${from} to ${to.trim()}`, steps);
   return { ...res, skipped };

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.149.0, src/apps/finance-ledger/obsidian/views/TBCPanel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.151.0, src/apps/finance-ledger/obsidian/views/TBCPanel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { App, Modal, Notice } from 'obsidian';
 import { readJournal } from '../ledgerReads';
 import { renderDiagnosticsBanner } from './diagnosticsBanner';
@@ -6,7 +6,7 @@ import { tbcTriage, formatMoneyAmount, flowCtxFromSign, buildImporterCommand, ty
 import { loadCategorizerRules } from '../categorizer-rules/loader';
 import { CategorizerRuleModal } from '../ui/categorizerRuleModal';
 import { resolveCounterpartyNote } from '../resolver/account';
-import { rebuildAndRecord } from '../rebuild';
+import { rebuildAndRecord, RebuildBusyError } from '../rebuild';
 import type { PluginData } from '../types/plugin-data';
 import { notConfiguredMessage, importerEnvFor, type ResolvedFinancePaths } from '../state/financePaths';
 import type { FinancePanel } from './hub/panelTypes';
@@ -185,6 +185,11 @@ export class TBCPanel implements FinancePanel {
       await this.onReimportSuccess();
       new Notice(t('notice.reimportSuccess', Math.round((Date.now() - startedAt) / 1000)));
     } catch (err) {
+      // Kein Fehlerdialog, wenn nur ein anderer Neuaufbau läuft: es ist nichts gescheitert.
+      if (err instanceof RebuildBusyError) {
+        new Notice(err.message);
+        return;
+      }
       // Der Fehler trägt jetzt die Meldung des Laufs statt eines Python-Tracebacks.
       // Das Modal bleibt: es hält den Wiederholen-Knopf und den kopierbaren
       // CLI-Befehl — und den braucht es nach dem Umbau mehr als vorher, weil die

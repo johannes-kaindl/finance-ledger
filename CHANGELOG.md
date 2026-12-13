@@ -4,6 +4,10 @@ All notable changes to the Finance Ledger plugin. Format after [Keep a Changelog
 
 ## [Unreleased]
 
+### Fixed
+
+- A journal rebuild can no longer run twice at once (command, re-import buttons, CSV import, CLI); rule notes are stamped with local time instead of UTC and stay valid YAML with control characters in the note text.
+
 ## [0.18.0] — 2026-12-11
 
 ### Added

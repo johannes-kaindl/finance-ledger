@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.149.0"
+      "ref": "0.151.0"
     },
     "code-kit": {
-      "ref": "0.123.0"
+      "ref": "0.124.0"
     }
   },
   "targets": [
@@ -36,7 +36,10 @@
         "text-window",
         "fence-body",
         "format-bytes",
-        "word-diff"
+        "word-diff",
+        "iso-date",
+        "busy-guard",
+        "list-summary"
       ]
     },
     {
@@ -63,7 +66,8 @@
         "note-edit",
         "vault-write-guard",
         "link-retarget",
-        "folder-hide"
+        "folder-hide",
+        "link-sources"
       ],
       "rewrite": [
         [
@@ -113,7 +117,8 @@
         "watch-folder",
         "write-ports",
         "settings-overview",
-        "status-indicator"
+        "status-indicator",
+        "pick-note"
       ],
       "rewrite": [
         [

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.149.0, src/apps/finance-ledger/core/import/formatHints.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.151.0, src/apps/finance-ledger/core/import/formatHints.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * Diagnose für falsch heruntergeladene Bank-Exporte.
  *
@@ -12,6 +12,8 @@
  * CAMT V2 oder „CSV mit Kategorien" ist uns nicht bekannt — statt zu raten,
  * zeigen wir bei fremden CSVs die tatsächlichen Spaltennamen.
  */
+
+import { summarizeList } from "../../../../kit/list-summary";
 
 export const EXPECTED_FORMAT_HINT =
 	'Beim Bank-Download „Excel (CSV-CAMT V8)" wählen.';
@@ -42,9 +44,8 @@ export function describeUnexpectedFormat(
 	} else if (MT940_FIELD.test(head)) {
 		found = "eine MT940/MT942-Textdatei. Verarbeitet wird die CSV-Variante";
 	} else if (header && header.length > 0) {
-		const shown = header.slice(0, MAX_COLUMNS_SHOWN).join(", ");
-		const rest = header.length - MAX_COLUMNS_SHOWN;
-		found = `eine CSV mit abweichenden Spalten: ${shown}${
+		const { shown, rest } = summarizeList(header, MAX_COLUMNS_SHOWN);
+		found = `eine CSV mit abweichenden Spalten: ${shown.join(", ")}${
 			rest > 0 ? ` … (+${rest} weitere)` : ""
 		}`;
 	} else {

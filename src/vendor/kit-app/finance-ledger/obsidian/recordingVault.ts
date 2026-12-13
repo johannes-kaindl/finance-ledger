@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.149.0, src/apps/finance-ledger/obsidian/recordingVault.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.151.0, src/apps/finance-ledger/obsidian/recordingVault.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Ein `VaultPort`, der mitschreibt, welche Dateien ein Lauf anlegt und ändert. Als Probelauf (`keep: false`) schreibt er nichts auf die
 // Platte: was der Lauf schreibt, liegt im Speicher, und spätere Lesezugriffe desselben Laufs sehen es dort.
 import type { VaultPort } from '../core/ports';

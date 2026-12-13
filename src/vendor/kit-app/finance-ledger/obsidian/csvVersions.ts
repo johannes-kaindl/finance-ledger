@@ -1,12 +1,14 @@
-// vendored from obsidian-kit@0.149.0, src/apps/finance-ledger/obsidian/csvVersions.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.151.0, src/apps/finance-ledger/obsidian/csvVersions.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Frühere Fassungen der Umsatz-CSVs. Gesichert wird byte-genau über den Kit-Baustein `file-snapshot` (Bank-CSVs sind oft Latin-1,
 // ein Text-Stand machte aus jedem Umlaut ein Ersatzzeichen); Obsidians Dateiwiederherstellung erfasst nur Markdown.
-import { FuzzySuggestModal, Notice, normalizePath, type App } from 'obsidian';
+import { Notice, normalizePath, type App } from 'obsidian';
+import { pickItem } from '../../../kit-obsidian/pick-note';
 import { snapshotFile } from '../../../kit-obsidian/file-snapshot';
 import { listSnapshotsAcross } from '../../../kit-obsidian/snapshot-across';
 import { openSnapshotBrowser } from '../../../kit-obsidian/snapshot-browser';
 import { errorMessage } from '../../../kit/error-message';
 import { isInFolder } from '../../../kit/folder-scope';
+import { baseName } from '../../../kit/rel-path';
 import { RULES_PLUGIN_ID } from './categorizer-rules/ops';
 import { t } from '../strings';
 
@@ -34,25 +36,6 @@ export async function csvPathsWithVersions(app: App, umsatzDir: string): Promise
   return [...new Set(paths)].sort();
 }
 
-class CsvPickModal extends FuzzySuggestModal<string> {
-  constructor(app: App, private readonly paths: string[], private readonly picked: (path: string) => void) {
-    super(app);
-    this.setPlaceholder(t('csvVersions.pick'));
-  }
-
-  getItems(): string[] {
-    return this.paths;
-  }
-
-  getItemText(path: string): string {
-    return path.slice(path.lastIndexOf('/') + 1);
-  }
-
-  onChooseItem(path: string): void {
-    this.picked(path);
-  }
-}
-
 /** Befehl „Frühere Fassung einer Umsatz-CSV zurückholen“: CSV wählen, dann der Stände-Dialog des Kits (Zurückholen über die Bytes). */
 export async function openCsvVersions(app: App, umsatzDir: string): Promise<void> {
   try {
@@ -72,7 +55,10 @@ export async function openCsvVersions(app: App, umsatzDir: string): Promise<void
     };
     const only = paths.length === 1 ? paths[0] : undefined;
     if (only !== undefined) show(only);
-    else new CsvPickModal(app, paths, show).open();
+    else {
+      const picked = await pickItem(app, { items: paths, itemText: baseName, placeholder: t('csvVersions.pick') });
+      if (picked !== null) show(picked);
+    }
   } catch (e) {
     new Notice(t('notice.genericError', errorMessage(e)));
   }

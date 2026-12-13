@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.149.0, src/apps/finance-ledger/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.151.0, src/apps/finance-ledger/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // The plugin's actions at the Obsidian CLI (`finance-ledger:<name>`), under the contract of the kit (`cli-actions`).
 // `rule-create` writes one rule note the way the dialog does, `rebuild` runs the command "rebuild journal", `filter-preset-save` and
 // `filter-preset-delete` change the presets of this device; the others read. Each one translates parameters into the call the surface makes
@@ -30,7 +30,8 @@ import type { KontenConfig, KontoSpec } from "../core/config/konten";
 import { loadKontenFromVault } from "./kontenSource";
 import { ObsidianVaultPort } from "./vault-port";
 import { recordingVault } from "./recordingVault";
-import { rebuildAndRecord, type RebuildOptions } from "./rebuild";
+import { rebuildAndRecord, RebuildBusyError, type RebuildOptions } from "./rebuild";
+import { runNativeImport } from "./nativeImport";
 import { deletePreset, loadPresets, savePreset } from "./state/filterState";
 import { isInFolder } from "../../../kit/folder-scope";
 import { baseName } from "../../../kit/rel-path";
@@ -327,11 +328,14 @@ async function csvCheck(paths: ResolvedFinancePaths, call: CliCall): Promise<Cli
 /** The command "rebuild journal". The dry run reads everything and keeps what it would write in memory, so it names what would change. */
 async function rebuild(paths: ResolvedFinancePaths, call: CliCall, write: boolean, accessor: RebuildOptions["accessor"]): Promise<CliOutcome> {
   const recording = recordingVault(new ObsidianVaultPort(call.app), { keep: write });
-  const dry: RebuildOptions["accessor"] = { loadData: accessor.loadData, saveData: () => Promise.resolve() };
   let result;
   try {
-    result = await rebuildAndRecord({ app: call.app, paths, accessor: write ? accessor : dry, vault: recording.port });
+    // The dry run writes nothing, so it neither takes the lock of the app nor records a rebuild.
+    result = write
+      ? await rebuildAndRecord({ app: call.app, paths, accessor, vault: recording.port })
+      : await runNativeImport({ app: call.app, paths, vault: recording.port });
   } catch (e) {
+    if (e instanceof RebuildBusyError) throw new CliActionError("refused", "a rebuild is under way");
     // A ConfigError comes before the first write.
     if (e instanceof ConfigError) throw new CliActionError("refused", e.message);
     throw e;
@@ -395,17 +399,6 @@ const LIMIT_PARAM = { name: "limit", value: "<n>", description: `Rows to return,
 
 /** The actions of this plugin. `paths` is read once per call; `ruleCreated` counts the rule like the tab "To classify" does. */
 export function financeCliActions(paths: () => ResolvedFinancePaths, ruleCreated?: () => Promise<void>, accessor?: RebuildOptions["accessor"]): CliAction[] {
-  /** Two calls of the CLI run side by side; two rebuilds must not. */
-  let rebuilding = false;
-  const rebuildOnce = async (call: CliCall, data: RebuildOptions["accessor"]): Promise<CliOutcome> => {
-    if (rebuilding) throw new CliActionError("refused", "a rebuild is under way");
-    rebuilding = true;
-    try {
-      return await rebuild(configured(paths()), call, true, data);
-    } finally {
-      rebuilding = false;
-    }
-  };
   const rebuildActions: CliAction[] = accessor ? [{
     name: "rebuild",
     description: "Rebuild the journal and the generated notes from the CSV files, like the command in the app. Overwrites them.",
@@ -414,7 +407,7 @@ export function financeCliActions(paths: () => ResolvedFinancePaths, ruleCreated
     confirm: "overwrite",
     writesTo: { description: "The ledger files and the generated notes in the finance folder.", state: "ledger_folder" },
     preview: (call) => rebuild(configured(paths()), call, false, accessor),
-    run: (call) => rebuildOnce(call, accessor),
+    run: (call) => rebuild(configured(paths()), call, true, accessor),
   }] : [];
   return [
     {

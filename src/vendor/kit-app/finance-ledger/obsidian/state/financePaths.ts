@@ -1,7 +1,8 @@
-// vendored from obsidian-kit@0.149.0, src/apps/finance-ledger/obsidian/state/financePaths.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.151.0, src/apps/finance-ledger/obsidian/state/financePaths.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { normalizePath, type App } from 'obsidian';
 import { normalizeProjektKey, DEFAULT_PROJEKT_KEY } from '../../core/config/context';
 import { t } from '../../strings';
+import { normalizeVaultDir } from '../../../../kit/vault-path';
 
 export interface FinancePathSettings {
   financeRoot: string;
@@ -115,7 +116,7 @@ export function buildImporterEnv(
   financeRootRel: string,
 ): Record<string, string> {
   const base = vaultBasePath.replace(/\/+$/, '');
-  const root = financeRootRel.trim().replace(/^\/+|\/+$/g, '');
+  const root = normalizeVaultDir(financeRootRel.trim());
   if (!base || !root) return {};
   return {
     FINANCE_VAULT: `${base}/${root}`,

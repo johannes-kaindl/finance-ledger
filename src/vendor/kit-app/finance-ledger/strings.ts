@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.149.0, src/apps/finance-ledger/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.151.0, src/apps/finance-ledger/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { defineStrings, getLang, setLang, pickLang, t } from '../../kit/i18n';
 export { setLang, getLang, pickLang, t };
 
@@ -257,6 +257,7 @@ export const FINANCE_LEDGER_STRINGS_EN: Record<string, string> = {
   'notice.rebuildSuccess':
     '{0} transactions from {1} CSV(s) — {2} duplicate(s) skipped, {3} to classify',
   'notice.rebuildNoFiles': 'No CSVs found in {0}.',
+  'notice.rebuildBusy': 'The journal is being rebuilt right now. Try again when it has finished.',
   'notice.rebuildIncompleteRules':
     '{0} rule note(s) skipped — a required field is empty: {1}',
   'notice.rebuildError': 'Rebuild failed: {0}',
@@ -615,6 +616,7 @@ export const FINANCE_LEDGER_STRINGS_DE: Record<string, string> = {
   'notice.rebuildSuccess':
     '{0} Buchungen aus {1} CSV(s) — {2} Doppelung(en) übersprungen, {3} zu klassifizieren',
   'notice.rebuildNoFiles': 'Keine CSVs gefunden in {0}.',
+  'notice.rebuildBusy': 'Das Journal wird gerade neu aufgebaut. Versuch es wieder, wenn der Lauf fertig ist.',
   'notice.rebuildIncompleteRules':
     '{0} Regel-Notiz(en) übersprungen — ein Pflichtfeld ist leer: {1}',
   'notice.rebuildError': 'Neuaufbau fehlgeschlagen: {0}',

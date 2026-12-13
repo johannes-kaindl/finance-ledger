@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.149.0, src/apps/finance-ledger/core/config/context.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.151.0, src/apps/finance-ledger/core/config/context.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * Der durchgereichte Konfigurations-Kontext.
  *
@@ -30,6 +30,7 @@ import {
 	type KontenConfig,
 	type KontoSpec,
 } from "./konten";
+import { normalizeVaultDir } from "../../../../kit/vault-path";
 
 /**
  * Zeitquelle. Als Port, damit Perioden-Logik („aktueller Monat") testbar bleibt —
@@ -183,6 +184,6 @@ export function createImporterContext(
 
 /** Führende/abschließende Schrägstriche weg — sonst entstehen `[[/x/y]]`-Links. */
 function normalizePrefix(prefix: string): string {
-	const trimmed = prefix.trim().replace(/^\/+|\/+$/g, "");
+	const trimmed = normalizeVaultDir(prefix.trim());
 	return trimmed === "" ? DEFAULT_NOTES_PREFIX : trimmed;
 }

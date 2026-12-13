@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.149.0, src/apps/finance-ledger/obsidian/categorizer-rules/writer.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.151.0, src/apps/finance-ledger/obsidian/categorizer-rules/writer.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { normalizePath, type App, type TFile } from 'obsidian';
 import type { CategorizerRule, CategorizerRulesResult, ConflictWarning } from './loader';
 import { createNote } from '../../../../kit-obsidian/create-note';
@@ -6,6 +6,7 @@ import { safeFileName } from '../../../../kit-obsidian/safe-file-name';
 import { startRunSnapshot } from '../../../../kit-obsidian/run-snapshot';
 import { quoteScalar } from '../../../../kit/frontmatter';
 import { RULE_RUN_OPTIONS, RULES_PLUGIN_ID } from './ops';
+import { localDate, localIso } from '../../../../kit/local-stamp';
 
 export interface CreateRuleParams {
   pattern: string;
@@ -78,8 +79,8 @@ function buildFrontmatter(
   priority: number,
   now: Date,
 ): string {
-  const isoDate = now.toISOString().split('T')[0];
-  const isoDateTime = now.toISOString().replace(/\.\d{3}Z$/, '');
+  const isoDate = localDate(now);
+  const isoDateTime = localIso(now);
 
   const tags = params.tags;
   const aliases = params.aliases ?? [];
@@ -98,7 +99,7 @@ function buildFrontmatter(
     `priority: ${priority}\n` +
     `tags:\n${tagsYaml}\n` +
     `aliases:\n${aliasesYaml}\n` +
-    `notes: "${(params.notes ?? '').replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\r?\n/g, ' ')}"\n` +
+    `notes: ${params.notes ? quoteScalar(params.notes) : '""'}\n` +
     `deprecated: false\n` +
     `created_by: jay-plugin\n` +
     `created_at: ${isoDate}\n` +

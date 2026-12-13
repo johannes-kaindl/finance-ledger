@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.149.0, src/apps/finance-ledger/obsidian/ui/importCSVModal.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.151.0, src/apps/finance-ledger/obsidian/ui/importCSVModal.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { App, Modal, Notice, Setting, normalizePath, setIcon } from 'obsidian';
 import type { KontenConfig } from '../../core/config/konten';
 import { previewCsv, type CsvPreviewResult } from '../../core/import/preview';
@@ -274,19 +274,24 @@ export class ImportCSVModal extends Modal {
       }
       if (vorhanden.length > 0 && !(await confirmReplaceCsvs(this.app, vorhanden))) return;
 
-      // Erst alle Stände, dann alle Schreibvorgänge: scheitert eine Sicherung, bleibt jede CSV, wie sie ist.
-      await keepReplacedCsvs(this.app, vorhanden.map((name) => normalizePath(`${targetDir}/${name}`)));
-
+      // Die abgelegten CSVs sind Teil des Umsatzordners — der Lauf liest sie dort, zusammen mit dem
+      // Bestand, und entdoppelt über Dateigrenzen hinweg. Ablegen und Aufbau stehen unter einer Sperre:
+      // läuft schon ein Neuaufbau, wird keine Datei angefasst.
       let copied = 0;
-      for (const file of this.files) {
-        const dest = normalizePath(`${targetDir}/${file.name}`);
-        await adapter.writeBinary(dest, await file.arrayBuffer());
-        copied += 1;
-      }
-
-      // Die abgelegten CSVs sind jetzt Teil des Umsatzordners — der Lauf liest sie
-      // dort, zusammen mit dem Bestand, und entdoppelt über Dateigrenzen hinweg.
-      const result = await rebuildAndRecord({ app: this.app, paths: this.getPaths(), accessor: this.accessor });
+      const result = await rebuildAndRecord({
+        app: this.app,
+        paths: this.getPaths(),
+        accessor: this.accessor,
+        before: async () => {
+          // Erst alle Stände, dann alle Schreibvorgänge: scheitert eine Sicherung, bleibt jede CSV, wie sie ist.
+          await keepReplacedCsvs(this.app, vorhanden.map((name) => normalizePath(`${targetDir}/${name}`)));
+          for (const file of this.files) {
+            const dest = normalizePath(`${targetDir}/${file.name}`);
+            await adapter.writeBinary(dest, await file.arrayBuffer());
+            copied += 1;
+          }
+        },
+      });
 
       // Die Zahlen stammen jetzt aus dem Lauf selbst, nicht mehr aus der Vorschau:
       // sie gelten für den gesamten Umsatzordner und sind damit die Wahrheit, an der

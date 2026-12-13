@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.149.0, src/apps/finance-ledger/core/import/pipeline.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.151.0, src/apps/finance-ledger/core/import/pipeline.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * Der Importlauf: CSVs lesen, entdoppeln, kategorisieren, Journal schreiben.
  *
@@ -38,6 +38,7 @@ import { parseVisa } from "./parsers/visa";
 import type { CategorizerRules } from "./rules";
 import type { BankTransaction } from "./transaction";
 import { baseName } from "../../../../kit/rel-path";
+import { joinVaultPath } from "../../../../kit/vault-path";
 
 /** Endung, an der Umsatzdateien erkannt werden — Sparkasse liefert Großschreibung. */
 const CSV_PATTERN = /\.csv$/i;
@@ -143,8 +144,8 @@ export async function runImport(options: ImportOptions): Promise<ImportResult> {
 		signRules,
 	});
 
-	const journalPath = join(options.outDir, JOURNAL_FILENAME);
-	const accountsPath = join(options.outDir, ACCOUNTS_FILENAME);
+	const journalPath = joinVaultPath(options.outDir, JOURNAL_FILENAME);
+	const accountsPath = joinVaultPath(options.outDir, ACCOUNTS_FILENAME);
 	await options.vault.write(journalPath, formatJournal(categorized));
 	await options.vault.write(
 		accountsPath,
@@ -166,7 +167,7 @@ export async function runImport(options: ImportOptions): Promise<ImportResult> {
 	const regeln = options.regelRuempfe ? await writeRegelRuempfe(options, transactions, options.regelRuempfe.folder) : [];
 
 	const kontenNotes = await readKontoNotes(options);
-	const openingPath = join(options.outDir, OPENING_BALANCES_FILENAME);
+	const openingPath = joinVaultPath(options.outDir, OPENING_BALANCES_FILENAME);
 	await options.vault.write(
 		openingPath,
 		formatOpeningBalances(options.ctx, kontenNotes),
@@ -342,10 +343,6 @@ function dateRange(
 		}
 	}
 	return { first, last };
-}
-
-function join(folder: string, name: string): string {
-	return folder === "" ? name : `${folder.replace(/\/+$/, "")}/${name}`;
 }
 
 export { InputFormatError };

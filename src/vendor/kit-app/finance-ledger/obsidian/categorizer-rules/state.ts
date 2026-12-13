@@ -1,15 +1,16 @@
-// vendored from obsidian-kit@0.149.0, src/apps/finance-ledger/obsidian/categorizer-rules/state.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.151.0, src/apps/finance-ledger/obsidian/categorizer-rules/state.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Kleine Ableitungen der Regel-Verwaltung, die Tab, Befehle und Einstellungen teilen.
 import { normalizePath } from 'obsidian';
 import type { PluginData } from '../types/plugin-data';
 import type { ResolvedFinancePaths } from '../state/financePaths';
+import { normalizeVaultDir } from '../../../../kit/vault-path';
 
 /** Name des Archivordners, wenn in den Einstellungen keiner steht. */
 export const DEFAULT_ARCHIVE_NAME = '_Archive';
 
 /** Der Archivordner der Regeln. Der Regel-Ordner selbst ist keiner (archivieren wäre dann ein Nichtstun). */
 export function resolveArchiveFolder(setting: string, paths: ResolvedFinancePaths): string {
-  const own = setting.trim().replace(/^\/+|\/+$/g, '');
+  const own = normalizeVaultDir(setting.trim());
   const fallback = `${paths.rulesFolder}/${DEFAULT_ARCHIVE_NAME}`;
   if (own === '') return fallback;
   const folder = normalizePath(own);
