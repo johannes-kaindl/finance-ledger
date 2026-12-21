@@ -52,7 +52,7 @@ import { cwd } from "node:process";
 
 import { kategorieMapping } from "../src/vendor/kit-app/finance-ledger/core/aggregate/kategorien.js";
 import { normalizeWurzeln } from "../src/vendor/kit-app/finance-ledger/core/accounts/wurzeln.js";
-import { Vorbedingung, createBilanz, parseArgs, runDriver } from "../../tools/obsidian-cdp/bilanz.js";
+import { Vorbedingung, createBilanz, parseArgs, runDriver } from "../../../tools/obsidian-cdp/bilanz.js";
 import {
   attachTo,
   beimAbbruch,
@@ -65,10 +65,10 @@ import {
   requireVisible,
   schliesseEinstellungen,
   type Cdp,
-} from "../../tools/obsidian-cdp/cdp.js";
-import { buildVault, requireEigenerBuild, stagingVaultDir } from "../../tools/obsidian-cdp/vault.js";
-import { mobilAus, mobilEin } from "../../tools/obsidian-cdp/chat-layout.js";
-import { capture } from "../../tools/obsidian-cdp/shot.js";
+} from "../../../tools/obsidian-cdp/cdp.js";
+import { buildVault, requireEigenerBuild, stagingVaultDir } from "../../../tools/obsidian-cdp/vault.js";
+import { mobilAus, mobilEin } from "../../../tools/obsidian-cdp/chat-layout.js";
+import { capture } from "../../../tools/obsidian-cdp/shot.js";
 
 const REPO_NAME = "finance-ledger";
 const PLUGIN_ID = "finance-ledger";

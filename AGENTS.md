@@ -62,7 +62,7 @@ npm run deploy          # build + cp nach ${OBSIDIAN_PLUGIN_DIR}
 npm run smoke:gui       # GUI-Smoke gegen laufendes Obsidian (maintainer-lokal, CDP)
 ```
 
-`npm run typecheck:scripts`, `smoke:gui` und `shots` brauchen Werkzeuge aus dem Maintainer-Workspace (`../tools/obsidian-cdp/`) und überspringen sich bzw. scheitern außerhalb davon. CI (`.github/workflows/test.yml`) fährt `typecheck`, `typecheck:test`, `test` und `build`; `typecheck:scripts` und `lint` laufen nur im Gate.
+`npm run typecheck:scripts`, `smoke:gui` und `shots` brauchen Werkzeuge aus dem Maintainer-Workspace (`../../tools/obsidian-cdp/`) und überspringen sich bzw. scheitern außerhalb davon. CI (`.github/workflows/test.yml`) fährt `typecheck`, `typecheck:test`, `test` und `build`; `typecheck:scripts` und `lint` laufen nur im Gate.
 
 ## Conventions
 
@@ -86,7 +86,7 @@ Ausnahme: Konto-Präfixe (`Ausgaben:`/`Einnahmen:`) in Daten/Matching bleiben ha
 
 ### Release
 
-`npm run release -- <version>` (`release.mjs`) setzt den Tag, erzeugt den Forgejo-Release mit `main.js`, `manifest.json`, `styles.css` **und** `checksums.sha256` (die vier Assets, die `anysource-sideloader` erwartet und prüft) und schiebt Branch und Tag per Dual-Push nach GitHub; nie `git push github` von Hand, nie `--no-github`. Die Arbeitssession meldet release-reif, die koordinierende Session fährt den Release (CORE-AGENT-14). Weg, Store-Rescan und Verlauf: `../.claude/rules/release-und-store.md`, `docs/internal/decisions.md`.
+`npm run release -- <version>` (`release.mjs`) setzt den Tag, erzeugt den Forgejo-Release mit `main.js`, `manifest.json`, `styles.css` **und** `checksums.sha256` (die vier Assets, die `anysource-sideloader` erwartet und prüft) und schiebt Branch und Tag per Dual-Push nach GitHub; nie `git push github` von Hand, nie `--no-github`. Die Arbeitssession meldet release-reif, die koordinierende Session fährt den Release (CORE-AGENT-14). Weg, Store-Rescan und Verlauf: `../../.claude/rules/release-und-store.md`, `docs/internal/decisions.md`.
 
 ## Gotchas
 
@@ -100,9 +100,9 @@ Was das Plugin **nicht** tut:
 - Bevor du Notizen des Imports oder die Frontmatter- und Ledger-Schemas anfasst: im Repo obsidian-kit die Regel apps-finance-ledger-import (lädt dort mit den App-Pfaden).
 - Bevor du Schnappschüsse oder ihre Rotation änderst: im Repo obsidian-kit die Regel apps-finance-ledger-snapshots.
 - Bevor du eine Altentscheidung (keine Node-APIs, Release-Weg und Store-Verteilung, erledigte Konventions-Punkte) übernimmst: `docs/internal/decisions.md`.
-- Vor einem Release, einer Store-Einreichung oder einem Rescan: `../.claude/rules/release-und-store.md`, Skills `plugin-release-setup` und `store-rescan`.
-- Bevor du den GUI-Smoke änderst oder fährst: `docs/SMOKE.md` (Checkliste); Treiber-Regeln, Instanz und Lock des Dachs: `../.claude/rules/gui-smoke-treiber.md`, `../.claude/rules/obsidian-instanz.md`, `../.claude/rules/cdp-lock.md`, `../.claude/rules/staging-vaults.md`.
-- Vor UI-Arbeit: `docs/design.md` und `docs/design/` (Design-System, Tokens, Previews), `docs/UI-Cookbook.md` (Chart-Strategie, Snippets), `../UI-STANDARD.md`, `../.claude/rules/ui-bausteine.md`; vor Änderungen an `styles.css`: `../.claude/rules/store-css.md`.
+- Vor einem Release, einer Store-Einreichung oder einem Rescan: `../../.claude/rules/release-und-store.md`, Skills `plugin-release-setup` und `store-rescan`.
+- Bevor du den GUI-Smoke änderst oder fährst: `docs/SMOKE.md` (Checkliste); Treiber-Regeln, Instanz und Lock des Dachs: `../../.claude/rules/gui-smoke-treiber.md`, `../../.claude/rules/obsidian-instanz.md`, `../../.claude/rules/cdp-lock.md`, `../../.claude/rules/staging-vaults.md`.
+- Vor UI-Arbeit: `docs/design.md` und `docs/design/` (Design-System, Tokens, Previews), `docs/UI-Cookbook.md` (Chart-Strategie, Snippets), `../../UI-STANDARD.md`, `../../.claude/rules/ui-bausteine.md`; vor Änderungen an `styles.css`: `../../.claude/rules/store-css.md`.
 - Für die vollständige Feature-Historie: `CHANGELOG.md` (maßgeblich). Specs und Pläne liegen im Vault-Cockpit im Ordner _SDD (CORE-META-14), nicht im Repo.
 - Bevor du eine Regel-ID (CORE-…, PROF-OBS-…) auslegst: `_docs:CONVENTIONS.md`.
 
