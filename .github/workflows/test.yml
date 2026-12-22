@@ -26,8 +26,9 @@ jobs:
       - name: Typecheck tests
         run: npm run typecheck:test
 
-      - name: Run tests
-        run: npm test
-
+      # tests/bundle.test.ts liest main.js, der Build gehört davor (wie in `npm run gate`).
       - name: Build production bundle
         run: npm run build
+
+      - name: Run tests
+        run: npm test
