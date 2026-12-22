@@ -4,6 +4,10 @@ All notable changes to the Finance Ledger plugin. Format after [Keep a Changelog
 
 ## [Unreleased]
 
+### Changed
+
+- README: the status section now describes the current state instead of the development history; the removed `uv` setting is no longer listed and the settings screenshot description is corrected.
+
 ## [0.18.1] — 2026-12-13
 
 ### Fixed
