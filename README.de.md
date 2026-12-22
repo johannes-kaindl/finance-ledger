@@ -2,7 +2,7 @@
 
 > [🇬🇧 English](https://github.com/johannes-kaindl/finance-ledger/blob/main/README.md) · 🇩🇪 Deutsch
 
-Obsidian-Plugin, das hledger-Journale als filterbare Tabellen mit Saldo- und Kategorie-Dashboards, Transaktions-Triage und Categorizer-Rule-Verwaltung rendert — gespeist von einem begleitenden Python-Importer.
+Obsidian-Plugin, das hledger-Journale als filterbare Tabellen mit Saldo- und Kategorie-Dashboards, Transaktions-Triage und Categorizer-Rule-Verwaltung rendert — aufgebaut aus deinen Bank-CSVs durch den eingebauten Import.
 
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](https://github.com/johannes-kaindl/finance-ledger/blob/main/LICENSE) [![Docs: CC BY-SA 4.0](https://img.shields.io/badge/docs-CC%20BY--SA%204.0-lightgrey.svg)](https://github.com/johannes-kaindl/finance-ledger/blob/main/LICENSE-DOCS) [![Release](https://img.shields.io/github/v/release/johannes-kaindl/finance-ledger?label=release)](https://github.com/johannes-kaindl/finance-ledger/releases) ![Platform](https://img.shields.io/badge/platform-Obsidian%20%7C%20Desktop%2BMobile-lightgrey)
 
@@ -12,21 +12,7 @@ Obsidian-Plugin, das hledger-Journale als filterbare Tabellen mit Saldo- und Kat
 
 ## Status
 
-**Stand 2026-10-18 — Importer-Port abgeschlossen (E6, E7):** Der eingebaute Import schreibt jetzt jede Notiz, die der Python-Importer geschrieben hat: Kategorie- (`45-Kategorien`), Empfänger- (`60-Empfänger`) und Tx-Typ-Notizen (`50-Tx-Typen`), Mandats-Notizen (`50-Mandate`), Sparziele (`30-Sparziele`, aus einer optionalen `sparziele.yaml`), die Rümpfe der Categorizer-Regel-Notizen und den Import-Report (`Ledger/import_report.md`). Auf einem Testbestand mit 293 Buchungen stimmen alle 11 Notiz-Ordner, das Journal und der Report mit dem Python-Importer überein (`npm run parity`; bekannte, gewollte Unterschiede stehen im Changelog). Vorhandene Notizen werden nachgezogen und verlieren nie eigenen Text. Der Python-Importer wird für nichts mehr gebraucht.
-
-**Stand 2026-10-16 — Importer-Port, Etappe E5:** Der eingebaute Import schreibt jetzt auch die Monats-, Quartals- und Jahresberichte (`40-Monatsberichte`, `70-Quartalsberichte`, `80-Jahresberichte`) — ohne Python. Sie stimmen auf einem Testbestand mit 293 Buchungen (13 Monate, 5 Quartale, 2 Jahre; `npm run parity`) Byte für Byte mit dem Python-Importer überein. Anders als der Python-Importer zieht das Plugin einen vorhandenen Bericht nach, statt ihn zu ersetzen: eigene Tags, Felder und Notizen bleiben, `created` bleibt.
-
-**Stand 2026-08-17 — Importer-Port, Etappen E0–E3:** Der eingebaute Import erzeugt `journal.ledger`, `accounts.ledger`, `opening_balances.ledger` **und** die Konto- und Vertrags-Notizen — ohne Python. Dabei fasst er nur an, was er selbst erzeugt hat: `anfangssaldo_eur`, `created`, fremde Frontmatter-Felder und alles unterhalb des `AUTO-GENERATED`-Markers überleben jeden Lauf. Belegt durch `npm run smoke:gui` gegen ein laufendes Obsidian (21/21; Gegenprobe mit ausgebautem Patch-Pfad 15/20). Berichte und Dimensions-Notizen (E4–E7) kamen damals noch aus dem Python-Importer, gefahren im Terminal.
-
-**Stand 2026-10-03 — der Subprozess ist vollständig weg:** Import-Dialog, Anti-Duplikat-Vorschau und Re-Import starten den Python-Importer nicht mehr. Das Plugin lädt überhaupt kein Node-Modul mehr (`tests/bundle.test.ts` bewacht das gebaute `main.js`) — genau das führt der Obsidian-Store-Review als *Shell Execution* und *Direct Filesystem Access*.
-
-**Davor, Stand 2026-08-04 — Etappen E0+E1:** Der CSV-Import läuft **im Plugin selbst** (TypeScript, ohne Python-Subprozess). Belegt per Byte-Vergleich gegen den Python-Importer über echte Daten: `journal.ledger` identisch (1.576 Buchungen, 12 CSVs). Wiederholbar mit `npm run parity`.
-
-**Stand 2026-06-10 (nach Phase 1 des Publikations-Tracks):** Slices 1–10 und das F15-Design-System gemergt. Mobile-Readiness (`Platform.isMobile`-Guards) und Design-System (KSP-Palette + Finance-Tokens + Light-Mode) integriert.
-
-**Slice-10 Detail-Pages-Layer:** Der Importer schreibt 7 zusätzliche Wikilink-Achsen, 2 neue Notizklassen (Transaktionstypen + Mandate) und eine Lebensbereich-Schicht in den Vault. Plugin-Code unverändert (tolerant gegen erweiterte Notizschemas).
-
-**Tests:** die Fachtests laufen in obsidian-kit (`tests/apps/finance-ledger/`), Verdrahtung und Bundle-Wächter hier. **Bundle-Größe:** ~295 kB (`main.js`).
+Der eingebaute CSV-Import läuft im Plugin selbst, auf Desktop und Mobil, und schreibt Journal, Konten und alle erzeugten Notizen; der begleitende Python-Importer wird nicht mehr gebraucht. Versionsgeschichte: [CHANGELOG](https://github.com/johannes-kaindl/finance-ledger/blob/main/CHANGELOG.md).
 
 ## Funktionen
 
@@ -190,12 +176,11 @@ Corner Bakery: 2 transactions, 10.10 EUR
 
 Einstellungen → Community-Plugins → **Finance Ledger**:
 
-<img src="https://raw.githubusercontent.com/johannes-kaindl/finance-ledger/main/docs/images/settings.png" width="820" alt="Die Plugin-Einstellungen: eine Hilfe-Zeile, darunter der Abschnitt „Amount display" mit Live-Vorschau (Einnahmen grün, Ausgaben rot), das Auswahlfeld für die Vorzeichen-Konvention und drei Farbschema-Kacheln (Classic ausgewählt, Monochrome, Inverted).">
+<img src="https://raw.githubusercontent.com/johannes-kaindl/finance-ledger/main/docs/images/settings.png" width="820" alt="Die Unterseite Appearance der Plugin-Einstellungen: Live-Vorschau mit Einnahmen in Grün und Ausgaben in Rot, das Auswahlfeld für die Vorzeichen-Konvention und drei Farbschema-Kacheln (Classic ausgewählt, Monochrome, Inverted).">
 
 - **Betragsdarstellung**: Vorzeichen-Modus (*intuitiv*: Einnahmen +, Ausgaben − · *buchhalterisch*: roh nach hledger) plus Farbschema (klassisch / monochrom / invertiert) als Swatch-Kacheln mit Live-Vorschau. Der Fluss folgt der Einstellung, Saldi bleiben vorzeichen-basiert; die Farbe hängt am Konto-Typ und ist orthogonal zum Vorzeichen.
 - Vault-relative Pfade zu Ledger, Konten, Verträgen und Categorizer-Rules
 - **Regel-Verwaltung**: was mit einer zusammengeführten Regel geschieht (als veraltet markieren, löschen, archivieren) und der Archivordner (leer: `_Archive` im Regel-Ordner)
-- `uv`-Binary-Pfad mit Auto-Detect-Fallback
 - Filter-Presets (anlegen, ändern, löschen — lokal gespeichert)
 
 ## Dokumentation

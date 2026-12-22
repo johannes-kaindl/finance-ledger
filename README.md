@@ -2,7 +2,7 @@
 
 > 🇬🇧 English · [🇩🇪 Deutsch](https://github.com/johannes-kaindl/finance-ledger/blob/main/README.de.md)
 
-An Obsidian plugin that renders hledger journals as filterable tables with balance and category dashboards, transaction triage and categorizer-rule management — fed by a companion Python importer.
+An Obsidian plugin that renders hledger journals as filterable tables with balance and category dashboards, transaction triage and categorizer-rule management — built from your bank CSV files by the built-in import.
 
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](https://github.com/johannes-kaindl/finance-ledger/blob/main/LICENSE) [![Docs: CC BY-SA 4.0](https://img.shields.io/badge/docs-CC%20BY--SA%204.0-lightgrey.svg)](https://github.com/johannes-kaindl/finance-ledger/blob/main/LICENSE-DOCS) [![Release](https://img.shields.io/github/v/release/johannes-kaindl/finance-ledger?label=release)](https://github.com/johannes-kaindl/finance-ledger/releases) ![Platform](https://img.shields.io/badge/platform-Obsidian%20%7C%20Desktop%2BMobile-lightgrey)
 
@@ -12,21 +12,7 @@ An Obsidian plugin that renders hledger journals as filterable tables with balan
 
 ## Status
 
-**As of 2026-10-18 — importer port complete (E6, E7):** the built-in import now writes every note the Python importer wrote: category (`45-Kategorien`), payee (`60-Empfänger`) and transaction-type (`50-Tx-Typen`) notes, mandate notes (`50-Mandate`), savings goals (`30-Sparziele`, from an optional `sparziele.yaml`), the bodies of the categorizer rule notes and the import report (`Ledger/import_report.md`). On a 293-transaction test set all 11 note folders, the journal and the report match the Python importer (`npm run parity`; known, intended differences are listed in the changelog). Notes that already exist are updated in place and never lose your own text. The Python importer is no longer needed for anything.
-
-**As of 2026-10-16 — importer port, stage E5:** the built-in import now also writes the monthly, quarterly and yearly reports (`40-Monatsberichte`, `70-Quartalsberichte`, `80-Jahresberichte`) — without Python. They match the Python importer byte for byte on a 293-transaction test set (13 months, 5 quarters, 2 years; `npm run parity`). Unlike the Python importer, a report that already exists is updated in place: your own tags, fields and notes survive, `created` stays.
-
-**As of 2026-08-17 — importer port, stages E0–E3:** the built-in import now writes `journal.ledger`, `accounts.ledger`, `opening_balances.ledger` **and** the account and contract notes — without Python. It only touches what it produced itself: `anfangssaldo_eur`, `created`, foreign frontmatter fields and everything below the `AUTO-GENERATED` marker survive every run. Verified by `npm run smoke:gui` against a running Obsidian (21/21; control run with the patch path removed: 15/20). Reports and dimension notes (E4–E7) still came from the Python importer then, run from a terminal.
-
-**As of 2026-10-03 — the subprocess is gone entirely:** the import dialog, its anti-duplicate preview and the re-import button no longer start the Python importer. The plugin loads no Node module at all (`tests/bundle.test.ts` guards the built `main.js`), which is what the Obsidian store review flags as *Shell Execution* and *Direct Filesystem Access*.
-
-**Before that, as of 2026-08-04 — stages E0+E1:** CSV import runs **inside the plugin itself** (TypeScript, no Python subprocess). Verified byte-for-byte against the Python importer on real data: `journal.ledger` identical (1,576 transactions, 12 CSVs). Reproducible with `npm run parity`.
-
-**As of 2026-06-10 (post phase 1 of the publication track):** slices 1–10 plus the F15 design system merged. Mobile readiness (`Platform.isMobile` guards) and the design system (KSP palette + finance tokens + light mode) integrated.
-
-**Slice-10 detail-pages layer:** the importer writes 7 additional wikilink axes, 2 new note classes (transaction types + mandates) and a life-area layer into the vault. Plugin code unchanged (tolerant of extended note schemas).
-
-**Tests:** feature tests run in obsidian-kit (`tests/apps/finance-ledger/`), wiring and bundle guard here. **Bundle size:** ~295 kB (`main.js`).
+The built-in CSV import runs inside the plugin, on desktop and mobile, and writes the journal, the accounts and every generated note; the companion Python importer is no longer needed. Version history: [CHANGELOG](https://github.com/johannes-kaindl/finance-ledger/blob/main/CHANGELOG.md).
 
 ## Features
 
@@ -201,12 +187,11 @@ Without a finance folder every reading command answers `refused`; without a read
 
 Settings → Community plugins → **Finance Ledger**:
 
-<img src="https://raw.githubusercontent.com/johannes-kaindl/finance-ledger/main/docs/images/settings.png" width="820" alt="The plugin settings: a help row, below it an Amount display section with a live preview showing income in green and expenses in red, a sign-convention dropdown, and three colour-scheme tiles (Classic selected, Monochrome, Inverted).">
+<img src="https://raw.githubusercontent.com/johannes-kaindl/finance-ledger/main/docs/images/settings.png" width="820" alt="The Appearance page of the plugin settings: a live preview with income in green and expenses in red, a sign-convention dropdown, and three colour-scheme tiles (Classic selected, Monochrome, Inverted).">
 
 - **Amount display**: sign mode (*intuitive*: income +, expenses − · *accounting*: raw, as in hledger) plus a colour scheme (classic / monochrome / inverted) shown as swatch tiles with a live preview. Cash flow follows the setting, balances stay sign-based; colour follows the account type and is orthogonal to the sign.
 - Vault-relative paths to ledger, accounts, contracts and categorizer rules
 - **Rule management**: what happens to a merged rule (mark as deprecated, delete, archive) and the archive folder (empty: `_Archive` inside the rules folder)
-- `uv` binary path, with auto-detect fallback
 - Filter presets (create, edit, delete — stored locally)
 
 ## Documentation
