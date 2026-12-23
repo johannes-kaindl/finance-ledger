@@ -47,7 +47,7 @@ Der eingebaute CSV-Import läuft im Plugin selbst, auf Desktop und Mobil, und sc
 
 ## Wie es funktioniert
 
-Das Plugin **rechnet nicht selbst aus Rohdaten** — es liest das hledger-Journal, das der Importer geschrieben hat, und macht daraus Ansichten. Die eine Stelle, an der es doch rechnet, ist der Kontostand:
+Das Plugin **rechnet nicht selbst aus Rohdaten** — es liest das hledger-Journal, das der eingebaute CSV-Import schreibt, und macht daraus Ansichten. Die eine Stelle, an der es doch rechnet, ist der Kontostand:
 
 ### Stand-Am-aware Saldo-Logik
 
@@ -59,7 +59,7 @@ parseOpeningBalances(text: string): Map<account, {amount, standAm}>
 
 `computeSaldo(account)` = `opening.amount + Summe(tx mit tx.date > opening.standAm)`.
 
-Bootstrap-Ablauf: Du trägst den aktuellen Bank-Saldo und das heutige Datum ins Frontmatter der Konto-Notiz ein (`anfangssaldo_eur` + `anfangssaldo_stand_am`). Der Importer schreibt daraus `opening_balances.ledger`. Das Plugin filtert dann die Buchungen vor dem Stand-Am.
+Bootstrap-Ablauf: Du trägst den aktuellen Bank-Saldo und das heutige Datum ins Frontmatter der Konto-Notiz ein (`anfangssaldo_eur` + `anfangssaldo_stand_am`). Der CSV-Import schreibt daraus `opening_balances.ledger`. Das Plugin filtert dann die Buchungen vor dem Stand-Am.
 
 ## Voraussetzungen
 
@@ -209,15 +209,13 @@ Ausführliche Doku: [`docs/design.md`](https://github.com/johannes-kaindl/financ
 - **Nichts ist mehr desktop-gebunden:** Journal, Konto-, Vertrags-, Sparziel-, Bericht-, Kategorie-, Empfänger-, Tx-Typ-, Mandats- und Regel-Notizen sowie der Import-Report schreibt das Plugin selbst.
 - **Mobile Icons:** Auf iPhone und iPad sind nach dem letzten Icon-Fix teils noch Platzhalter sichtbar — die Diagnose steht am Desktop mit Mobile-DevTools aus.
 
-## Der begleitende Importer
+## Wo die Daten liegen
 
-Der Python-CLI-Importer, der das Journal erzeugt, ist ein eigenes Projekt und **noch nicht veröffentlicht**. Seine Ausgabe im Vault liegt unter `<vault>/<financeRoot>/Ledger/` plus den Notiz-Ordnern `10-Konten`, `20-Verträge`, `30-Sparziele`, `40-Monatsberichte`, `45-Kategorien`, `55-Categorizer-Rules`, `60-Empfänger`, `70-Quartalsberichte`, `80-Jahresberichte` und `05-Bases`.
-
-Alles, was das Plugin darüber hinaus braucht — den eingebauten Aufbau aus CSVs — macht es selbst.
+Die Ausgabe des eingebauten CSV-Imports liegt unter `<vault>/<financeRoot>/Ledger/` plus den Notiz-Ordnern `10-Konten`, `20-Verträge`, `30-Sparziele`, `40-Monatsberichte`, `45-Kategorien`, `55-Categorizer-Rules`, `60-Empfänger`, `70-Quartalsberichte`, `80-Jahresberichte` und `05-Bases`.
 
 ### Notiz-Schema der Ausgabe (Marker-System)
 
-Alle vom Importer geschriebenen Notizen (Konto, Bericht, Kategorie, Empfänger, Regel) nutzen ein Marker-Muster, das Nutzer-Änderungen schützt:
+Alle vom Import geschriebenen Notizen (Konto, Bericht, Kategorie, Empfänger, Regel) nutzen ein Marker-Muster, das Nutzer-Änderungen schützt:
 
 ```
 ---
