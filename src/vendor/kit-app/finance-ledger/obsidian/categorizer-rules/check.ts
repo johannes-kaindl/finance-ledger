@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.0, src/apps/finance-ledger/obsidian/categorizer-rules/check.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.1, src/apps/finance-ledger/obsidian/categorizer-rules/check.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // The check of a new rule pattern, shared by the live preview of the rule dialog and `finance-ledger:rule-check`.
 import type { CategorizerRulesResult } from './loader';
 import { slugifyPattern } from './writer';
@@ -30,7 +30,7 @@ export function checkRulePattern(
   const baseSlug = slugifyPattern(pattern);
   const taken = allRules.some(r => r.noteFile.replace(/\.md$/, '') === baseSlug);
   const slug = patternType === 'paypal-sub' && taken ? `${baseSlug}-pp` : baseSlug;
-  const { tbcMatches, nonTbcMatches } = previewMatchCount(pattern, transactions);
+  const { tbcMatches, nonTbcMatches } = previewMatchCount(pattern, transactions, patternType);
   return {
     slug,
     noteExists: noteExists(slug),

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.0, src/apps/finance-ledger/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.1, src/apps/finance-ledger/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Der Ablauf des Plugins: Einstellungen laden, Hub-Ansicht, Ribbon, Befehle, Protokoll-Handler, Neuaufbau und die Aktionen am Obsidian-CLI. `mountFinanceLedger` (`../index.ts`) ruft `load`.
 // Regel: `reloadSettings` speichert nicht; die vereinigten Zähler und Zeitpunkte stehen bis zum nächsten eigenen Speichern nur im Speicher.
 import { Notice, WorkspaceLeaf, type Plugin } from 'obsidian';

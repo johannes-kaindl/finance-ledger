@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.0, src/apps/finance-ledger/obsidian/views/emptyState.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.1, src/apps/finance-ledger/obsidian/views/emptyState.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { type App } from 'obsidian';
 import { t } from '../../strings';
 import { renderEmptyState, renderNotConfigured as renderKitNotConfigured } from '../../../../kit-obsidian/empty-state';

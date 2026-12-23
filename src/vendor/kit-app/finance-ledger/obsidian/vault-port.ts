@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.0, src/apps/finance-ledger/obsidian/vault-port.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.1, src/apps/finance-ledger/obsidian/vault-port.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * Der `VaultPort` des Importer-Kerns über den pfadbasierten Kit-Port (`vault-adapter-port`): `vault.adapter` statt `TFile`, weil der
  * Importer viele Dateien schreibt, die noch nicht existieren, und der Schnappschuss-Ordner keine `TFile`s hat. Mobil-tauglich.

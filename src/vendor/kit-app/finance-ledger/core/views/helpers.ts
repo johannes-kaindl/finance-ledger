@@ -1,6 +1,7 @@
-// vendored from obsidian-kit@0.164.0, src/apps/finance-ledger/core/views/helpers.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.1, src/apps/finance-ledger/core/views/helpers.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { clipWithin } from '../../../../kit/text-clip';
 import type { Transaction, LedgerDiagnostics } from '../parser/ledger';
+import { parsePaypalRecipient } from '../import/paypal';
 import { aggregateCategoryTotals, type CategoryNode } from '../aggregator/category';
 import { getLang, t, tPlural } from '../../strings';
 import { splitList } from '../../../../kit/split-list';
@@ -96,13 +97,20 @@ export interface PreviewMatchCount {
   nonTbcMatches: number;
 }
 
-export function previewMatchCount(pattern: string, allTxs: Transaction[]): PreviewMatchCount {
+export function previewMatchCount(pattern: string, allTxs: Transaction[], patternType: 'substring' | 'paypal-sub' = 'substring'): PreviewMatchCount {
   if (!pattern) return { tbcMatches: 0, nonTbcMatches: 0 };
   const lower = pattern.toLowerCase();
   let tbcMatches = 0;
   let nonTbcMatches = 0;
   for (const tx of allTxs) {
-    if (!tx.counterparty.toLowerCase().includes(lower)) continue;
+    // Same routing as `winningRule` for self transfers and PayPal: PayPal postings only reach paypal-sub rules, which match
+    // the recipient inside the PayPal text. Cash, fee and sign rules of the importer are not visible in the journal.
+    if (tx.tags.includes('self-transfer')) continue;
+    const name = tx.counterparty.toLowerCase();
+    const viaPaypal = name.includes('paypal');
+    if (viaPaypal !== (patternType === 'paypal-sub')) continue;
+    const haystack = viaPaypal ? (parsePaypalRecipient(tx.verwendungszweck) ?? '').toLowerCase() : name;
+    if (!haystack.includes(lower)) continue;
     if (tx.tags.includes('tbc')) {
       tbcMatches++;
     } else {

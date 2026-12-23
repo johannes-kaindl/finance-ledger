@@ -1,4 +1,4 @@
-// vendored from code-kit@0.133.0, src/ts/pure/csv.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from code-kit@0.135.0, src/ts/pure/csv.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // New in code-kit (Welle 48, C12/D13/F27). Reader: finance-ledger `core/csv/reader.ts`; writer: health-vitals
 // `core/serialize.ts` (`toCsv`), both in obsidian-kit `src/apps/`.
 //
