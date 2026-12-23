@@ -47,7 +47,7 @@ The built-in CSV import runs inside the plugin, on desktop and mobile, and write
 
 ## How it works
 
-The plugin **does not compute from raw data** — it reads the hledger journal the importer wrote and turns it into views. The one place where it does compute is the account balance:
+The plugin **does not compute from raw data** — it reads the hledger journal the built-in CSV import writes and turns it into views. The one place where it does compute is the account balance:
 
 ### As-of-aware balance logic
 
@@ -59,7 +59,7 @@ parseOpeningBalances(text: string): Map<account, {amount, standAm}>
 
 `computeSaldo(account)` = `opening.amount + Sum(tx where tx.date > opening.standAm)`.
 
-Bootstrap workflow: you put the current bank balance and today's date into the account note's frontmatter (`anfangssaldo_eur` + `anfangssaldo_stand_am`). The importer turns that into `opening_balances.ledger`. The plugin then filters out transactions before the as-of date.
+Bootstrap workflow: you put the current bank balance and today's date into the account note's frontmatter (`anfangssaldo_eur` + `anfangssaldo_stand_am`). The CSV import turns that into `opening_balances.ledger`. The plugin then filters out transactions before the as-of date.
 
 ## Requirements
 
@@ -220,15 +220,13 @@ Detailed documentation: [`docs/design.md`](https://github.com/johannes-kaindl/fi
 - **Nothing is desktop-bound any more:** the journal, the account, contract, savings goal, report, category, payee, transaction-type, mandate and rule notes and the import report are all written by the plugin.
 - **Mobile icons:** on iPhone and iPad some placeholder icons are still visible after the last icon fix — diagnosis is pending on a desktop with mobile dev tools.
 
-## The companion importer
+## Where the data lives
 
-The Python CLI importer that produces the journal is a separate project and is **not published yet**. Its output in the vault lives under `<vault>/<financeRoot>/Ledger/` plus the note folders (German names, as the code expects them) `10-Konten`, `20-Verträge`, `30-Sparziele`, `40-Monatsberichte`, `45-Kategorien`, `55-Categorizer-Rules`, `60-Empfänger`, `70-Quartalsberichte`, `80-Jahresberichte` and `05-Bases`.
-
-Everything the plugin needs beyond that journal — the built-in rebuild from CSVs — it does on its own.
+The output of the built-in CSV import lives under `<vault>/<financeRoot>/Ledger/` plus the note folders (German names, as the code expects them) `10-Konten`, `20-Verträge`, `30-Sparziele`, `40-Monatsberichte`, `45-Kategorien`, `55-Categorizer-Rules`, `60-Empfänger`, `70-Quartalsberichte`, `80-Jahresberichte` and `05-Bases`.
 
 ### Output note schema (marker system)
 
-Every note the importer writes (account, report, category, payee, rule) uses a marker pattern that protects user edits:
+Every note the import writes (account, report, category, payee, rule) uses a marker pattern that protects user edits:
 
 ```
 ---
