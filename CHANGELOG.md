@@ -4,6 +4,8 @@ All notable changes to the Finance Ledger plugin. Format after [Keep a Changelog
 
 ## [Unreleased]
 
+## [0.18.3] — 2026-12-23
+
 ### Changed
 
 - Requires Obsidian 1.16.2 or later.
