@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.151.0, src/apps/finance-ledger/obsidian/views/LedgerPanel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.0, src/apps/finance-ledger/obsidian/views/LedgerPanel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { App, normalizePath, Notice } from 'obsidian';
 import { parseLedgerWithDiagnostics } from '../../core/parser/ledger';
 import { renderDiagnosticsBanner } from './diagnosticsBanner';
@@ -29,6 +29,7 @@ import type { FinancePanel } from './hub/panelTypes';
 import { t } from '../../strings';
 import { renderNotConfigured, renderNoJournal } from './emptyState';
 import { openNote } from '../../../../kit-obsidian/open-note';
+import { makeActivatable } from '../../../../kit-obsidian/activatable';
 
 export class LedgerPanel implements FinancePanel {
   readonly id = 'ledger' as const;
@@ -283,22 +284,22 @@ export class LedgerPanel implements FinancePanel {
 
       // Counterparty cell — clickable → its categorizer-rule note ("payee page")
       const cpTd = tr.createEl('td', { cls: 'fl-clickable' });
-      cpTd.createSpan({ cls: 'fl-link-affordance', text: row.counterparty });
-      cpTd.onclick = (e) => this.openCounterpartyNote(row.counterparty, e);
+      const cpLink = cpTd.createSpan({ cls: 'fl-link-affordance fl-cell-link', text: row.counterparty });
+      makeActivatable(cpLink, (e) => this.openCounterpartyNote(row.counterparty, e), { role: 'link' });
 
       // Account cell — clickable for navigation (A1.5), wrapped in .fl-acct-chip
       const accountTd = tr.createEl('td', { cls: 'fl-clickable' });
-      const chip = accountTd.createSpan({ cls: 'fl-acct-chip fl-link-affordance', text: row.account });
+      const chip = accountTd.createSpan({ cls: 'fl-acct-chip fl-link-affordance fl-cell-link', text: row.account });
       const type = accountType(row.account, this.plan);
       if (type) chip.setAttribute('data-type', type);
-      accountTd.onclick = (e) => {
+      makeActivatable(chip, (e) => {
         const file = resolveAccountNote(row.account, this.app);
         if (file) {
           void openNote(this.app, file, { event: e });
         } else {
           new Notice(t('notice.noAccountNote', row.account));
         }
-      };
+      }, { role: 'link' });
 
       const amount = formatMoneyAmount(row.amountEur, moneyCtx(row.account, this.plan), this.getDisplay());
       const amountTd = tr.createEl('td', { cls: 'fl-money' });
@@ -316,7 +317,7 @@ export class LedgerPanel implements FinancePanel {
     sumSpan.addClass(`is-${sumFmt.tone}`);
   }
 
-  private openCounterpartyNote(counterparty: string, event?: MouseEvent): void {
+  private openCounterpartyNote(counterparty: string, event?: MouseEvent | KeyboardEvent): void {
     const file = resolveCounterpartyNote(counterparty, this.getPaths().rulesFolder, this.app);
     if (file) {
       void openNote(this.app, file, { event });

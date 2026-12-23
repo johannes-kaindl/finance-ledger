@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.151.0, src/apps/finance-ledger/core/ports.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.0, src/apps/finance-ledger/core/ports.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * Ports des Importer-Kerns — die einzige Art, wie er die Außenwelt berührt.
  *
@@ -19,7 +19,7 @@ export interface VaultPort {
 	read(path: string): Promise<string>;
 	/**
 	 * Datei als Bytes lesen — der einzige korrekte Weg für Bank-CSVs.
-	 * Die Dekodierung entscheidet der Aufrufer (`core/text/decode`).
+	 * Die Dekodierung entscheidet der Aufrufer (`vendor/code-kit/pure/decode-text`).
 	 */
 	readBinary(path: string): Promise<ArrayBuffer>;
 	/** Datei schreiben, Verzeichnisse werden bei Bedarf angelegt. */

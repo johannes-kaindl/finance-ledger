@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.151.0, src/testing/obsidian-mock.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.0, src/testing/obsidian-mock.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Self-contained Obsidian test double for obsidian-kit.
 // - Zero external imports (NOT from "obsidian", NOT from "vitest").
 // - Consumed via vitest `resolve.alias` as a drop-in for `import ... from "obsidian"`,
@@ -119,6 +119,9 @@ export function makeFakeEl(tagName = "DIV"): any {
     _listeners: listeners,
 
     empty() { children.length = 0; ownText = ""; },
+    /** Wie `Element.attachShadow` (0.160.0): ein eigener Knoten, dessen Text nicht in `textContent` des Elements zählt. */
+    shadowRoot: null as any,
+    attachShadow() { el.shadowRoot = makeFakeEl("#SHADOW-ROOT"); return el.shadowRoot; },
     detach() {},
     /** Hängt sich beim Elternknoten aus, wie im echten DOM. Nötig für Kit-Module, die
      *  Zusatz-DOM in-place wieder wegnehmen (Drittanbieter-Icon der Endpunkt-Liste). */
@@ -126,6 +129,7 @@ export function makeFakeEl(tagName = "DIV"): any {
     /** Zählt die Aufrufe (`__focusCount`, `__selectCount`, 0.80.0): ein Dialog, der den Fokus ins Feld setzt oder die Vorbelegung markiert, ist so prüfbar. */
     focus() { el.__focusCount = (el.__focusCount ?? 0) + 1; },
     select() { el.__selectCount = (el.__selectCount ?? 0) + 1; },
+    setSelectionRange(start: number, end: number) { el.selectionStart = start; el.selectionEnd = end; },
     blur() {},
     /** Wie Obsidians `hide()`/`show()` (0.85.0): setzt und löscht `style.display`, damit ein Test das Ausblenden sieht. */
     hide() { style.display = "none"; },
@@ -360,8 +364,7 @@ export class ButtonComponent {
   setCta(): this { this.ctaSet = true; return this; }
   /** @deprecated ab Obsidian 1.13 — Pendant zur echten API, damit Konsumenten den Feature-Check testen können. */
   setWarning(): this { this.warningSet = true; return this; }
-  /** Erst ab Obsidian 1.13 vorhanden. Tests des <1.13-Fallbacks löschen die Methode am
-   *  Prototyp (`delete ButtonComponent.prototype.setDestructive`) — s. tests/confirm.test.ts. */
+  /** Seit Obsidian 1.13. */
   setDestructive(): this { this.destructiveSet = true; return this; }
   setTooltip(t: string): this { this.tooltip = String(t ?? ""); return this; }
   /** Aufgezeichnet (0.110.0): die Systemprompt-Zeile sperrt „Mitgelieferten Prompt bearbeiten“ bei eigenem Text. */
@@ -698,8 +701,63 @@ export class MarkdownView extends FileView {
   getViewType(): string { return "markdown"; }
 }
 
+/** Laden, Speichern und Schließen wie Obsidian 1.16.2 (`app.js`): `data` ist vor dem ersten Laden `null`; `save` schreibt nur,
+ *  wenn sich der Text gegenüber dem geladenen geändert hat, und `save(true)` räumt danach auf; `onClose` entlädt die Datei
+ *  und speichert dabei. Der BOM-Abzug beim Lesen ist Sache des Vaults, den der Test stellt. */
 export class TextFileView extends FileView {
-  data = "";
+  data: string = null as unknown as string;
+  lastSavedData: string | null = null;
+  async loadFile(file: any): Promise<boolean> {
+    const old = this.file;
+    if (old === file) return false;
+    if (old) await this.onUnloadFile(old);
+    this.file = null;
+    if (!file) return true;
+    this.file = file;
+    try {
+      await this.onLoadFile(file);
+    } catch {
+      this.file = null;
+      return true;
+    }
+    return true;
+  }
+  override async onLoadFile(file: any): Promise<void> {
+    const text: string = await this.app.vault.read(file);
+    if (file !== this.file) return;
+    this.lastSavedData = text;
+    this.data = text;
+    this.setViewData(text, true);
+  }
+  override async onUnloadFile(_file: any): Promise<void> { await this.save(true); }
+  private saveQueue: Promise<void> = Promise.resolve();
+  /** Wie Obsidian nacheinander; ein gescheitertes Schreiben gilt nicht als gespeichert, eine gelöschte Datei wird nicht geschrieben. */
+  save(clear?: boolean): Promise<void> {
+    const run = this.saveQueue.then(() => this.saveNow(clear));
+    this.saveQueue = run.catch(() => undefined);
+    return run;
+  }
+  private async saveNow(clear?: boolean): Promise<void> {
+    const file = this.file;
+    if (!file || (file as { deleted?: boolean }).deleted) return;
+    const data = this.getViewData();
+    if (this.lastSavedData === null || this.lastSavedData === data) return;
+    this.data = data;
+    const before = this.lastSavedData;
+    this.lastSavedData = data;
+    try {
+      await this.app.vault.modify(file, data);
+    } catch (e) {
+      this.lastSavedData = before;
+      throw e;
+    }
+    if (clear) {
+      this.data = null as unknown as string;
+      this.lastSavedData = null;
+      this.clear();
+    }
+  }
+  async onClose(): Promise<void> { await this.loadFile(null); }
   actionsEl: any = makeFakeEl();
   saveCount = 0;
   addAction(icon: string, title: string, cb: (e?: any) => void): any {
@@ -1003,8 +1061,9 @@ export function normalizePath(path: string): string {
 export function setCssStyles(el: any, styles: Record<string, any>): void {
   if (el?.style) Object.assign(el.style, styles);
 }
-export function debounce<T extends (...args: any[]) => any>(fnToDebounce: T, _timeout?: number, _resetTimer?: boolean): T {
-  return fnToDebounce;
+export function debounce<T extends (...args: any[]) => any>(fnToDebounce: T, _timeout?: number, _resetTimer?: boolean): T & { run(): void; cancel(): void } {
+  // Ohne Wartezeit: ruft sofort; `run` und `cancel` haben nichts Wartendes, wie ein echter `Debouncer` ohne offenen Zeitgeber.
+  return Object.assign(((...args: Parameters<T>) => fnToDebounce(...args)) as unknown as T, { run() {}, cancel() {} });
 }
 
 export const Platform = {
@@ -1054,7 +1113,13 @@ export async function runCli(plugin: any, command: string, params: Record<string
     const usage = flags.map(([name, f]) => (f.required === true ? shown(name, f.value) : `[${shown(name, f.value)}]`)).join(" ");
     return `Error: Missing required parameter: ${shown(missing[0], missing[1].value)}\nUsage: ${command}${usage === "" ? "" : ` ${usage}`}`;
   }
-  return await entry.handler({ ...params });
+  const passed = { ...params };
+  // Kurzform von `format=` (gemessen an 1.16.0): mit dem Schalter `format=json|text` und ohne `format=` nimmt das CLI `json` (zuerst) oder `text` selbst; der Wert geht verloren.
+  if (entry.flags?.["format"]?.value === "json|text" && passed["format"] === undefined) {
+    const short = ["json", "text"].find((name) => passed[name] !== undefined);
+    if (short !== undefined) { delete passed[short]; passed["format"] = short; }
+  }
+  return await entry.handler(passed);
 }
 
 export function makeFakeApp(): any {
@@ -1107,6 +1172,8 @@ export function makeFakeApp(): any {
       getFolderByPath: fn((path: string) => { const f = vault.getAbstractFileByPath(path); return f instanceof TFolder ? f : null; }),
     }),
     workspace: Object.assign(workspace, {
+      /** Liest die angemeldeten Editor-Erweiterungen neu; die Mock-App hat keinen Editor. */
+      updateOptions: fn(),
       getActiveFile: fn().mockReturnValue(null),
       getActiveViewOfType: fn().mockReturnValue(null),
       getLeavesOfType: fn().mockReturnValue([]),

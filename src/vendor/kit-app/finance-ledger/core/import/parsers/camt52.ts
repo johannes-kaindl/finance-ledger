@@ -1,12 +1,12 @@
-// vendored from obsidian-kit@0.151.0, src/apps/finance-ledger/core/import/parsers/camt52.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.0, src/apps/finance-ledger/core/import/parsers/camt52.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * Parser für Sparkasse CAMT.52 v8 CSV (Latin-1, Semikolon-getrennt).
  *
  * Port von `parsers/camt52.py`. Die Bytes kommen von außen — welches Encoding
- * gilt, entscheidet `core/text/decode`, nicht dieser Parser.
+ * gilt, entscheidet `vendor/code-kit/pure/decode-text`, nicht dieser Parser.
  */
 
-import { parseCsv, isBlankRow, type CsvRow } from "../../csv/reader";
+import { parseCsv, isBlankRow, type CsvRow } from "../../../../../kit/csv";
 import { parseGermanDate } from "../../dates";
 import { InputFormatError } from "../../errors";
 import { parseGermanDecimal } from "../../money";

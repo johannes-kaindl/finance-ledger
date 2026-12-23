@@ -1,5 +1,6 @@
-// vendored from obsidian-kit@0.151.0, src/apps/finance-ledger/core/views/dateRange.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
-import { endOfMonth, splitIsoDate, type IsoDate } from '../dates';
+// vendored from obsidian-kit@0.164.0, src/apps/finance-ledger/core/views/dateRange.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+import { endOfMonth } from '../../../../kit/iso-date';
+import { splitIsoDate, type IsoDate } from '../dates';
 import type { Transaction } from '../parser/ledger';
 
 /** Ein Zeitrahmen; ein leeres Ende heißt „offen“ (wie `dateFrom`/`dateTo` im Ledger-Filter). */

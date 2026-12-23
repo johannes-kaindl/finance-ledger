@@ -1,4 +1,4 @@
-// vendored from code-kit@0.124.0, src/ts/pure/rel-path.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from code-kit@0.133.0, src/ts/pure/rel-path.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** The segment rules of a relative path that must stay inside a root (a vault, a sync folder, an export folder): no `..`
  *  that leaves it, no absolute path, no empty or `.` segment that makes two spellings of one file, no `\` that one platform
  *  reads as a separator and another as a name, no NUL. String logic only — it never touches a file system and never decodes
@@ -125,6 +125,15 @@ export function baseName(path: string): string {
   return path.slice(path.lastIndexOf("/") + 1);
 }
 
+/** The name a note goes by: the last segment without its `.md` (in any case); every other extension stays (`"a/plan.canvas"` → `"plan.canvas"`), and
+ *  `".md"` alone is a name, not an extension. `/` is the only separator, as in {@link baseName}. For "any extension off" use {@link splitFileName}.
+ *  Origin (Welle 47): obsidian-kit `apps/koda-agent/core/context/labels.ts` (same body in vault-retrieval `template_ranker.ts`); the other app copies
+ *  split with `split("/").pop()` and `/\.md$/`, mostly case-sensitive. */
+export function noteName(path: string): string {
+  const name = baseName(path);
+  return name.length > 3 && name.slice(-3).toLowerCase() === ".md" ? name.slice(0, -3) : name;
+}
+
 /** A file name split into stem and extension. Directories in front of it (`/` or `\`, the latter for names a file picker hands over) are dropped;
  *  the extension is lower-cased and carries no dot. No extension — or a leading dot only (`.gitignore`) — gives `ext: ""` and the whole name as stem. */
 export function splitFileName(fileName: string): { stem: string; ext: string } {
@@ -163,4 +172,17 @@ export function movedPath(path: string, moves: ReadonlyMap<string, string>): str
     if (to !== undefined) return pathAfterRename(path, folder, to) ?? path;
   }
   return path;
+}
+
+/** The raster formats vision models and OCR read. SVG is left out on purpose: it is text, no vision endpoint takes it as `image_url`
+ *  ({@link isSvgPath} asks for it). From koda-agent `core/tools/images.ts` (Welle 50). */
+const IMAGE_EXTENSIONS: ReadonlySet<string> = new Set(["png", "jpg", "jpeg", "gif", "webp"]);
+
+export function isImagePath(path: string): boolean {
+  return IMAGE_EXTENSIONS.has(splitFileName(path).ext);
+}
+
+/** Whether the path ends in `.svg`, any case. From drawpad `core/markers.ts` (Welle 50). */
+export function isSvgPath(path: string): boolean {
+  return /\.svg$/i.test(path);
 }

@@ -594,6 +594,9 @@ body {
 .fl-block { display: block; }
 .fl-hidden { display: none; }
 .fl-clickable { cursor: pointer; }
+/* Der Link liegt in der Zelle, damit die ihre Zellenrolle behält; sein ::after deckt sie ab, Klickfläche und Fokusring bleiben die Zelle. */
+td.fl-clickable { position: relative; }
+.fl-cell-link::after { content: ""; position: absolute; inset: 0; }
 .fl-link-affordance {
   cursor: pointer;
   /* Unterstreichung über den Rahmen — siehe Dateikopf, Abschnitt Store-CSS-Lint. */
@@ -609,6 +612,11 @@ body {
 .fl-stat-row.fl-link-affordance > span {
   border-bottom: 1px dotted currentColor;
 }
+
+/* Fokusring für die mit makeActivatable bedienbaren Zeilen, Zellen, Karten und Links */
+.fl-clickable:focus-visible, .fl-link-affordance:focus-visible, .fl-caret:focus-visible, .fl-card-link:focus-visible, .fl-swatch-tile:focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: -2px; }
+.fl-cell-link.fl-link-affordance:focus-visible { outline: none; }
+.fl-cell-link:focus-visible::after { outline: 2px solid var(--interactive-accent); outline-offset: -2px; }
 .fl-ellipsis {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -656,6 +664,14 @@ body {
   font-size: var(--fl-fs-sm);
 }
 
+/* ── MODAL_TITLE_CSS (src/vendor/kit-obsidian/confirm.ts) ── */
+body:not(.is-phone) .okit-titled-modal .modal-title { padding-inline-end: var(--size-4-8); }
+body.is-phone .okit-titled-modal .modal-title { padding-inline: var(--size-4-16); white-space: normal; text-overflow: clip; overflow-wrap: anywhere; }
+
+/* ── SHOW_TEXT_CSS (src/vendor/kit-obsidian/show-text.ts) ── */
+/* Gezeigt werden JSON, Kalenderdaten, Befehle und Prompts: volle Breite und Dickte, damit Einrückungen lesbar bleiben. */
+.okit-show-text { display: block; width: 100%; box-sizing: border-box; resize: vertical; font-family: var(--font-monospace); font-size: var(--font-ui-small); }
+
 /* ── HUB_CSS (src/vendor/kit-obsidian/hub.ts) ── */
 /* Hub-Tab-Leiste (obsidian-kit: buildHubInto). Die vier nummerierten Zutaten gehören
    zusammen — jede einzeln ist wirkungslos, s. Modulkopf von src/obsidian/hub.ts. */
@@ -667,10 +683,9 @@ body {
   flex: 0 0 auto;
   border-bottom: 1px solid var(--background-modifier-border);
 }
-/* box-shadow: none nimmt dem nativen <button> nur seinen Ruhe-Schatten. Obsidians
-   Fokusring bleibt: button:focus-visible { box-shadow: 0 0 0 3px … } hat mit (0,1,1) die
-   höhere Spezifität als .okit-hub-tab (0,1,0) — geprüft in Obsidians app.css. */
-.okit-hub-tab {
+/* Selektor button.okit-hub-tab (0,1,1) statt .okit-hub-tab (0,1,0): Obsidians 'button'-Regel (0,1,1) malte sonst den Knopfgrund in die Leiste. So stark wie Obsidians 'button:focus-visible'
+   und später im Stylesheet, hebt box-shadow: none auch dessen Fokusring auf; darum setzt die Regel 'button.okit-hub-tab:focus-visible' ihn unten selbst. */
+button.okit-hub-tab {
   display: flex;
   flex: 1 1 auto;                  /* (2) Basis = Inhaltsbreite, sonst bricht nichts um */
   min-width: 0;                    /* (3) hebt min-width:auto auf, sonst sprengt ein langes Label die Zeile */
@@ -695,8 +710,9 @@ body {
 /* Option iconOnlyBelow (seit Welle 40): unter der Breite zeigt jeder Tab nur das Icon; das Label-Element ist weg, der Name steht im aria-label am Tab. */
 .okit-hub-tabs.is-icon-only .okit-hub-tab-label { display: none; }
 .okit-hub-tabs.is-icon-only .okit-hub-tab { min-width: calc(var(--size-4-10) + var(--size-4-1)); padding-inline: var(--size-4-2); }   /* 44 px Tippfläche */
-.okit-hub-tab:hover { color: var(--text-normal); background: var(--background-modifier-hover); }
-.okit-hub-tab.is-active { color: var(--text-normal); border-bottom-color: var(--interactive-accent); }
+button.okit-hub-tab:hover { color: var(--text-normal); background: var(--background-modifier-hover); }
+button.okit-hub-tab:focus-visible { box-shadow: 0 0 0 3px var(--background-modifier-border-focus); }
+button.okit-hub-tab.is-active { color: var(--text-normal); border-bottom-color: var(--interactive-accent); }
 /* Menü-Modus (Option overflow "menu", seit 0.107.0): die Leiste bleibt einzeilig, was nicht passt, liegt hinter dem Knopf.
    Die Tabs behalten Flex-Basis auto und dürfen nur schrumpfen, wenn ein einzelner Tab breiter ist als die Zeile (dann kürzt das Label-Span). is-measuring
    zwingt die natürliche Breite, mit der das Skript misst; is-overflow nimmt einen Tab aus der Zeile, er bleibt über das Menü erreichbar. */
@@ -976,6 +992,16 @@ textarea.okit-prompt-field { resize: vertical; min-height: calc(var(--size-4-12)
 
 /* ── SETTINGS_OVERVIEW_CSS (src/vendor/kit-obsidian/settings-overview.ts) ── */
 .okit-overview-warning .okit-status { font-size: var(--font-ui-medium); color: var(--text-normal); }
+.okit-overview-jump { cursor: var(--cursor-link); }
+.okit-overview-jump:focus-visible { box-shadow: 0 0 0 2px var(--background-modifier-border-focus); border-radius: var(--radius-s); }
+.okit-overview-jump .setting-item-control { flex: 0 0 auto; gap: var(--size-4-2); }
+.okit-overview-value { color: var(--text-muted); font-size: var(--font-ui-small); max-width: 9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.okit-overview-chevron { display: flex; color: var(--text-muted); }
+.okit-overview-jump .okit-status-label { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; white-space: nowrap; }
+.setting-item.okit-overview-jump { align-items: center; }
+.is-phone .modal .setting-item.okit-overview-jump { flex-direction: row; align-items: center; }
+.is-phone .modal .setting-item.okit-overview-jump .setting-item-info { flex: 1 1 0; min-width: 0; }
+.is-phone .modal .setting-item.okit-overview-jump .setting-item-control { width: auto; justify-content: flex-end; }
 
 /* ── STATUS_INDICATOR_CSS (src/vendor/kit-obsidian/status-indicator.ts) ── */
 .okit-status { display: flex; gap: var(--size-2-2); align-items: center; font-size: var(--font-ui-small); color: var(--text-muted); }

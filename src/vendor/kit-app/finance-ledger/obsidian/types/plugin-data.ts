@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.151.0, src/apps/finance-ledger/obsidian/types/plugin-data.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.0, src/apps/finance-ledger/obsidian/types/plugin-data.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { DEFAULT_PATH_SETTINGS, type FinancePathSettings } from '../state/financePaths';
 import type { SignMode, ColorScheme } from '../../core/views/helpers';
 import type { MergeSourceMode } from '../categorizer-rules/ops';
@@ -24,6 +24,8 @@ export interface PluginData extends FinancePathSettings {
   // rohe hledger-Optik auf Einnahmen +/grün, Ausgaben −/rot).
   signMode: SignMode;
   colorScheme: ColorScheme;
+  /** Aufbau der Einstellungsseite (Kit `settings-overview`); ein gemeinsamer Wert des Settings Assistant geht vor. */
+  settingsLayout: string;
 }
 
 export const DEFAULT_PLUGIN_DATA: PluginData = {
@@ -36,6 +38,7 @@ export const DEFAULT_PLUGIN_DATA: PluginData = {
   importerCwd: '',
   signMode: 'intuitive',
   colorScheme: 'classic',
+  settingsLayout: 'jump',
 };
 
 /**

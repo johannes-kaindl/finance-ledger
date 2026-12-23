@@ -1,5 +1,5 @@
-// vendored from obsidian-kit@0.151.0, src/apps/finance-ledger/obsidian/views/DashboardPanel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
-import { App, Notice, normalizePath, TFolder } from 'obsidian';
+// vendored from obsidian-kit@0.164.0, src/apps/finance-ledger/obsidian/views/DashboardPanel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+import { App, Notice, normalizePath } from 'obsidian';
 import { parseLedgerWithDiagnostics, type Transaction } from '../../core/parser/ledger';
 import { renderDiagnosticsBanner } from './diagnosticsBanner';
 import { aggregateAccountSaldos, totalSaldo } from '../../core/aggregator/saldo';
@@ -20,6 +20,7 @@ import { localYearMonth } from '../../../../kit/local-stamp';
 import { confirmRebuild } from '../ui/confirmOverwrite';
 import { openNote } from '../../../../kit-obsidian/open-note';
 import { errorMessage } from '../../../../kit/error-message';
+import { makeActivatable } from '../../../../kit-obsidian/activatable';
 
 // labelKey statt Klartext — Übersetzung erfolgt lazy am Render-Ort (t()), da
 // dieses Modul-Level-Array vor registerI18n()/setLang() (im onload) importiert wird.
@@ -172,7 +173,7 @@ export class DashboardPanel implements FinancePanel {
     totalRight.addClass(`is-${totalFmt.tone}`);
 
     const link = card.createEl('a', { text: t('dashboard.card.saldo.openLink'), cls: 'fl-card-link' });
-    link.onclick = (e: Event) => { e.preventDefault(); this.navigate('saldo'); };
+    makeActivatable(link, (e) => { e.preventDefault(); this.navigate('saldo'); }, { role: 'link' });
   }
 
   // ── Card 2: Last Activity ─────────────────────────────────────────────────
@@ -201,7 +202,7 @@ export class DashboardPanel implements FinancePanel {
     tbcLine.createSpan({ text: String(data.rulesAddedSinceReimport) });
 
     const link = card.createEl('a', { text: t('dashboard.card.activity.openLink'), cls: 'fl-card-link' });
-    link.onclick = (e: Event) => { e.preventDefault(); this.navigate('tbc'); };
+    makeActivatable(link, (e) => { e.preventDefault(); this.navigate('tbc'); }, { role: 'link' });
   }
 
   // ── Card 3: Quick-Navigation (Obsidian bases — not hub tabs) ───────────────
@@ -212,7 +213,7 @@ export class DashboardPanel implements FinancePanel {
     const btnGrid = card.createDiv({ cls: 'fl-grid-2' });
 
     const basesFolder = this.getPaths().basesFolder;
-    if (!(this.app.vault.getAbstractFileByPath(basesFolder) instanceof TFolder)) {
+    if (!this.app.vault.getFolderByPath(basesFolder)) {
       btnGrid.createSpan({ text: t('dashboard.card.quicknav.noBases'), cls: 'fl-empty' });
       return;
     }
@@ -329,7 +330,7 @@ export class DashboardPanel implements FinancePanel {
       const amt = formatMoneyAmount(node.totalEur, moneyCtx(node.account, this.plan), this.getDisplay());
       const right = row.createSpan({ text: amt.text, cls: 'fl-money' });
       right.addClass(`is-${amt.tone}`);
-      row.onclick = () => this.openLedgerWithFilter(node.account);
+      makeActivatable(row, () => this.openLedgerWithFilter(node.account));
     }
   }
 

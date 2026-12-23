@@ -1,7 +1,7 @@
-// vendored from obsidian-kit@0.151.0, src/apps/finance-ledger/obsidian/state/filterState.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.0, src/apps/finance-ledger/obsidian/state/filterState.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { App } from 'obsidian';
 import type { FilterState } from '../../core/views/helpers';
-import { createDeviceStore, type DeviceStorageApp, type DeviceValue } from '../../../../kit-obsidian/device-store';
+import { createDeviceStore, deviceJson, type DeviceStorageApp, type DeviceValue } from '../../../../kit-obsidian/device-store';
 import { isRecord } from '../../../../kit/is-record';
 
 export interface PresetEntry {
@@ -20,16 +20,6 @@ const DEFAULT_STATE: FilterState = {
   tags: '',
 };
 
-/** Die Werte liegen als JSON-Text im Gerätespeicher; was sich nicht lesen lässt, gilt als ungültig. */
-function parseJson(raw: unknown): unknown {
-  if (typeof raw !== 'string') return undefined;
-  try {
-    return JSON.parse(raw) as unknown;
-  } catch {
-    return undefined;
-  }
-}
-
 function isPresetEntry(value: unknown): value is PresetEntry {
   return isRecord(value) && typeof value.name === 'string' && typeof value.state === 'object' && value.state !== null;
 }
@@ -46,22 +36,14 @@ function filterValues(app: DeviceStorageApp): FilterValues {
     onFinding: (finding) => console.warn(`finance-ledger: ${finding.message}`),
   });
   return {
-    state: store.value<FilterState>('filterState', {
-      fallback: () => ({ ...DEFAULT_STATE }),
-      parse: (raw) => {
-        const parsed = parseJson(raw);
-        return isRecord(parsed) ? { ...DEFAULT_STATE, ...parsed } : undefined;
-      },
-      store: (state) => JSON.stringify(state),
-    }),
-    presets: store.value<PresetEntry[]>('filterPresets', {
-      fallback: () => [],
-      parse: (raw) => {
-        const parsed = parseJson(raw);
-        return Array.isArray(parsed) ? parsed.filter(isPresetEntry) : undefined;
-      },
-      store: (presets) => JSON.stringify(presets),
-    }),
+    state: store.value<FilterState>('filterState', deviceJson<FilterState>(
+      () => ({ ...DEFAULT_STATE }),
+      (json) => (isRecord(json) ? { ...DEFAULT_STATE, ...json } : undefined),
+    )),
+    presets: store.value<PresetEntry[]>('filterPresets', deviceJson<PresetEntry[]>(
+      () => [],
+      (json) => (Array.isArray(json) ? json.filter(isPresetEntry) : undefined),
+    )),
   };
 }
 

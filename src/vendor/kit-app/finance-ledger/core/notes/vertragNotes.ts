@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.151.0, src/apps/finance-ledger/core/notes/vertragNotes.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.0, src/apps/finance-ledger/core/notes/vertragNotes.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * Vertrags-Notizen — je wiederkehrender Zahlung eine Notiz.
  *
@@ -14,7 +14,8 @@
 
 import type { ImporterContext } from "../config/context";
 import type { VertragSpec } from "../config/vertraege";
-import { addDays, daysBetween, type IsoDate } from "../dates";
+import { addDays, daysBetween } from "../../../../kit/iso-date";
+import type { IsoDate } from "../dates";
 import type { CategorizedTx } from "../import/journal";
 import { Money, MONEY_SCALE, ZERO, type MoneyValue } from "../money";
 import { wrapCallout } from "../../../../kit/callout";

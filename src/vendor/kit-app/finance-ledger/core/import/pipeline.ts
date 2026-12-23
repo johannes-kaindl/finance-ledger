@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.151.0, src/apps/finance-ledger/core/import/pipeline.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.0, src/apps/finance-ledger/core/import/pipeline.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * Der Importlauf: CSVs lesen, entdoppeln, kategorisieren, Journal schreiben.
  *
@@ -22,7 +22,7 @@ import { kontoNotePath, planKontoNotes, type NotePlan } from "../notes/kontoNote
 import { planVertragNotes } from "../notes/vertragNotes";
 import { formatOpeningBalances } from "./openingBalances";
 import { silentLog, type LogPort, type VaultPort } from "../ports";
-import { decodeLatin1, decodeUtf8OrLatin1 } from "../text/decode";
+import { decodeLatin1, decodeUtf8OrLatin1 } from "../../../../kit/decode-text";
 import type { CategorizationResult, SignDependentRule } from "./categorize";
 import { txHash } from "./dedupe";
 import { defaultSignRules, signRuleAccounts } from "./defaultSignRules";

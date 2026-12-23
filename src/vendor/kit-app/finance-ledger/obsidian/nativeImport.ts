@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.151.0, src/apps/finance-ledger/obsidian/nativeImport.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.0, src/apps/finance-ledger/obsidian/nativeImport.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * Der Importlauf im Plugin — ohne Python, ohne Subprozess.
  *
@@ -24,7 +24,7 @@ import { buildRules, type RuleNote } from "../core/import/rules";
 import type { LogPort, VaultPort } from "../core/ports";
 import type { ResolvedFinancePaths } from "./state/financePaths";
 import { loadKontenFromVault } from "./kontenSource";
-import { ObsidianVaultPort } from "./vault-port";
+import { obsidianVaultPort } from "./vault-port";
 import { vaultDirname } from "../../../kit/vault-path";
 
 export interface NativeImportOptions {
@@ -51,7 +51,7 @@ export async function runNativeImport(
 		);
 	}
 
-	const vault = options.vault ?? new ObsidianVaultPort(app);
+	const vault = options.vault ?? obsidianVaultPort(app);
 	const konten = await loadKontenFromVault(vault, paths.kontenFile);
 	const ctx = createImporterContext({
 		konten,

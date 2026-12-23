@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.151.0, src/obsidian/confirm.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.0, src/obsidian/confirm.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { App, ButtonComponent, Modal } from "obsidian";
 
 export interface ConfirmOptions {
@@ -16,20 +16,19 @@ export interface ConfirmOptions {
   signal?: AbortSignal;
 }
 
-/** Markiert einen Button destruktiv — versionsunabhängig.
- *
- *  `setDestructive()` gibt es erst ab Obsidian **1.13**; der Vorgänger `setWarning()` ist
- *  ab 1.13 deprecated und wird im Community-Store-Review angemahnt. Ein harter Aufruf ist
- *  also in beide Richtungen falsch: `setWarning()` erzeugt einen Review-Befund, ein direktes
- *  `setDestructive()` wirft bei jedem Konsumenten mit `minAppVersion < 1.13` zur Laufzeit.
- *  Deshalb Laufzeit-Check statt Compile-Time-Annahme, mit der nativen CSS-Klasse als
- *  Fallback — sie ist genau das, was `setWarning()` intern setzt. Der Rückfall auf `mod-warning` wird noch gebraucht (gemessen am 2026-11-14 über alle `manifest.json` im Dach: 8 Plugins auf `minAppVersion` 1.8.7, 20 auf 1.11.4, je eines auf 1.12.4 und 1.12.7, nur 4 ab 1.13). */
+/** Markiert einen Button destruktiv (`setDestructive`, seit Obsidian 1.13; Floor des Kits ist 1.15.1). Ein Baustein statt eines direkten Aufrufs, damit die Träger bei einem
+ *  nächsten Wechsel der API an einer Stelle hängen. */
 export function applyDestructive(b: ButtonComponent): ButtonComponent {
-  const bx = b as unknown as { setDestructive?: () => void };
-  if (typeof bx.setDestructive === "function") bx.setDestructive();
-  else b.buttonEl.addClass("mod-warning");
+  b.setDestructive();
   return b;
 }
+
+/** Platz für Obsidians Schließen-Kreuz neben dem Titel: `.modal-title` hält keinen frei, ein langer Titel lief unter das Kreuz. Alle Kit-Dialoge mit Titel tragen die Klasse `okit-titled-modal`;
+ *  die Regel gehört wie jede `*_CSS` in die `styles.css` des Plugins. Am Telefon zentriert Obsidian den Titel und kürzt ihn hinter dem Kreuz (gemessen 1.16.2, 390 px: 44 px Überdeckung), dort hält die zweite Regel beide Seiten frei und bricht um. */
+export const MODAL_TITLE_CSS = `
+body:not(.is-phone) .okit-titled-modal .modal-title { padding-inline-end: var(--size-4-8); }
+body.is-phone .okit-titled-modal .modal-title { padding-inline: var(--size-4-16); white-space: normal; text-overflow: clip; overflow-wrap: anywhere; }
+`;
 
 /** Bestätigungs-Modal hinter einer Promise-Fassade (REGISTRY „Bestätigungs-Modal", n=5).
  *  Zwei load-bearing Details: finish() nullt den Callback VOR dem Auflösen (Button-Klick +
@@ -49,6 +48,7 @@ class ConfirmModal extends Modal {
   }
 
   onOpen(): void {
+    this.modalEl.addClass("okit-titled-modal");
     if (this.opts.title !== undefined) this.titleEl.setText(this.opts.title);
     const lines = Array.isArray(this.opts.message) ? this.opts.message : [this.opts.message];
     for (const line of lines) this.contentEl.createEl("p", { text: line });

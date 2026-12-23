@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.151.0, src/apps/finance-ledger/obsidian/ui/settingsTab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.0, src/apps/finance-ledger/obsidian/ui/settingsTab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import {
   App,
   Plugin,
@@ -12,8 +12,10 @@ import type { FinancePathSettings } from '../state/financePaths';
 import { formatMoneyAmount, type ColorScheme } from '../../core/views/helpers';
 import { getLang, t } from '../../strings';
 import { normalizeFolder } from '../../../../kit/folder-hide';
+import { FolderSuggest } from '../../../../kit-obsidian/folder-suggest';
 import { installSettingsOverviewRefresh, settingsOverviewDefinitions, type SettingsArea } from '../../../../kit-obsidian/settings-overview';
 import { settingBodyHost, type SettingControlHost } from '../../../../kit-obsidian/settings_walker';
+import { makeActivatable } from '../../../../kit-obsidian/activatable';
 
 export type SettingsAccessor = {
   /** Synchron, weil `getSettingDefinitions()` synchron sein muss (Obsidian ≥1.13
@@ -39,16 +41,16 @@ const PREVIEW_EXPENSE_RAW = 900;
  * hier aber der Teil unter `financeRoot` (`Ledger`); ein gewählter Vorschlag würde den Finanzordner doppelt vorn tragen
  * (`resolveFinancePaths` hängt ihn an). Dateinamen (`journalFile` …) sind ohnehin keine Ordner.
  */
-const PATH_FIELDS: ReadonlyArray<{ key: keyof FinancePathSettings; nameKey: string; placeholder: string }> = [
-  { key: 'ledgerSubdir', nameKey: 'settings.field.ledgerSubdir', placeholder: 'Ledger' },
+const PATH_FIELDS: ReadonlyArray<{ key: keyof FinancePathSettings; nameKey: string; placeholder: string; folder?: true }> = [
+  { key: 'ledgerSubdir', nameKey: 'settings.field.ledgerSubdir', placeholder: 'Ledger', folder: true },
   { key: 'journalFile', nameKey: 'settings.field.journalFile', placeholder: 'journal.ledger' },
   { key: 'openingBalancesFile', nameKey: 'settings.field.openingBalancesFile', placeholder: 'opening_balances.ledger' },
   { key: 'accountsFile', nameKey: 'settings.field.accountsFile', placeholder: 'accounts.ledger' },
-  { key: 'rulesSubdir', nameKey: 'settings.field.rulesSubdir', placeholder: '55-Categorizer-Rules' },
-  { key: 'basesSubdir', nameKey: 'settings.field.basesSubdir', placeholder: '05-Bases' },
-  { key: 'kategorienSubdir', nameKey: 'settings.field.kategorienSubdir', placeholder: '45-Kategorien' },
-  { key: 'empfaengerSubdir', nameKey: 'settings.field.empfaengerSubdir', placeholder: '60-Empfänger' },
-  { key: 'umsatzSubdir', nameKey: 'settings.field.umsatzSubdir', placeholder: 'Umsätze' },
+  { key: 'rulesSubdir', nameKey: 'settings.field.rulesSubdir', placeholder: '55-Categorizer-Rules', folder: true },
+  { key: 'basesSubdir', nameKey: 'settings.field.basesSubdir', placeholder: '05-Bases', folder: true },
+  { key: 'kategorienSubdir', nameKey: 'settings.field.kategorienSubdir', placeholder: '45-Kategorien', folder: true },
+  { key: 'empfaengerSubdir', nameKey: 'settings.field.empfaengerSubdir', placeholder: '60-Empfänger', folder: true },
+  { key: 'umsatzSubdir', nameKey: 'settings.field.umsatzSubdir', placeholder: 'Umsätze', folder: true },
   { key: 'kontenFile', nameKey: 'settings.kontenFile.name', placeholder: 'konten.yaml' },
   { key: 'vertraegeFile', nameKey: 'settings.vertraegeFile.name', placeholder: 'vertraege.yaml' },
 ];
@@ -70,14 +72,26 @@ export class FinanceSettingTab extends PluginSettingTab implements SettingContro
     super(app, plugin);
     this.accessor = accessor;
     this.refreshHub = refreshHub;
-    installSettingsOverviewRefresh(this, () => this.areas());
+    installSettingsOverviewRefresh(this, () => this.areas(), plugin);
   }
 
   // ── Die eine Wahrheit ────────────────────────────────────────────────────
   // Die Seite kommt aus der Kit-Übersicht (Hilfe-Zeile, Bereiche, ab 20 Zeilen Unterseiten). Der Generic-Parameter der Zeilen bindet jeden `key`
   // an ein echtes Feld von `PluginData`: ein Tippfehler bricht den Build, statt zur Laufzeit stumm ins Leere zu greifen.
   getSettingDefinitions(): SettingDefinitionItem[] {
-    return settingsOverviewDefinitions({ help: { repo: 'finance-ledger' }, areas: this.areas(), lang: getLang() });
+    return settingsOverviewDefinitions({
+      help: { repo: 'finance-ledger' }, areas: this.areas(), lang: getLang(),
+      layout: {
+        tab: this,
+        value: () => this.accessor.getData().settingsLayout,
+        // Scheitert das Speichern, meldet der Baustein den Fehler und zeichnet neu; `saveData` übernimmt den Stand vor dem Schreiben.
+        onChange: async (value) => {
+          const before = this.accessor.getData();
+          try { await this.accessor.saveData({ ...before, settingsLayout: value }); }
+          catch (e) { await this.accessor.saveData(before).catch(() => undefined); throw e; }
+        },
+      },
+    });
   }
 
   /** Fachbereich „Regeln“, dann Ablage, Darstellung und Erweitert (fest benannt vom Kit). */
@@ -110,10 +124,10 @@ export class FinanceSettingTab extends PluginSettingTab implements SettingContro
       },
       this.hinweisItem(t('settings.paths.hint')),
       ...PATH_FIELDS.map(
-        (field): SettingGroupItem<keyof PluginData> => ({
-          name: t(field.nameKey),
-          control: { type: 'text', key: field.key, placeholder: field.placeholder },
-        }),
+        (field): SettingGroupItem<keyof PluginData> =>
+          field.folder
+            ? { name: t(field.nameKey), render: (setting: Setting): void => this.renderSubfolderField(setting, field) }
+            : { name: t(field.nameKey), control: { type: 'text', key: field.key, placeholder: field.placeholder } },
       ),
     ];
     const appearance: SettingGroupItem<keyof PluginData>[] = [
@@ -167,6 +181,21 @@ export class FinanceSettingTab extends PluginSettingTab implements SettingContro
   /** Erklärzeile ohne Steuerelement als `render`-Zeile (wie `descRow` der Kit-Übersicht): Obsidian zeichnet eine Zeile ohne Namen und ohne Bedienelement nicht (gemessen an anysource-sideloader, 1.13.7). */
   private hinweisItem(text: string): SettingGroupItem<keyof PluginData> {
     return { name: '', searchable: false, render: (setting) => { setting.setName('').setDesc(text); } };
+  }
+
+  /** Unterordner unter `financeRoot` als `render`-Hatch: der Kit-Baustein `folder` speichert den Vault-Pfad, hier gehört der Teil unter `financeRoot` ins Feld (`FolderSuggest` mit `base`). */
+  private renderSubfolderField(setting: Setting, field: { key: keyof FinancePathSettings; nameKey: string; placeholder: string }): void {
+    setting.setName(t(field.nameKey));
+    setting.addText((tx) => {
+      tx.setPlaceholder(field.placeholder).setValue(this.pathValue(field.key));
+      tx.onChange((value) => { void this.setControlValue(field.key, value); });
+      new FolderSuggest(this.app, tx.inputEl, { base: () => this.financeRoot() });
+    });
+  }
+
+  private pathValue(key: string): string {
+    const value = this.getControlValue(key);
+    return typeof value === 'string' ? value : '';
   }
 
   private financeRoot(): string {
@@ -262,9 +291,9 @@ export class FinanceSettingTab extends PluginSettingTab implements SettingContro
       chips.createDiv({ cls: `fl-swatch-chip is-${expenseTone}` });
       tile.createDiv({ cls: 'fl-swatch-tile-name', text: t(scheme.nameKey) });
       tile.createDiv({ cls: 'fl-swatch-tile-desc', text: t(scheme.descKey) });
-      tile.onclick = (): void => {
+      makeActivatable(tile, () => {
         void this.setControlValue('colorScheme', scheme.id);
-      };
+      });
       this.tileEls.set(scheme.id, tile);
     }
     this.markSelectedTile();
@@ -272,7 +301,10 @@ export class FinanceSettingTab extends PluginSettingTab implements SettingContro
 
   private markSelectedTile(): void {
     const current = this.accessor.getData().colorScheme;
-    for (const [id, el] of this.tileEls) el.toggleClass('is-selected', id === current);
+    for (const [id, el] of this.tileEls) {
+      el.toggleClass('is-selected', id === current);
+      el.setAttribute('aria-pressed', String(id === current));
+    }
   }
 }
 

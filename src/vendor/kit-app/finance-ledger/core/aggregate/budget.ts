@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.151.0, src/apps/finance-ledger/core/aggregate/budget.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.0, src/apps/finance-ledger/core/aggregate/budget.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * Budget-Schicht: Soll / Ist / Prognose / Diff / Ampel je Ausgaben-Kategorie und Monat (Etappe E4 des
  * Importer-Ports, portiert aus `output/budget.py`).
@@ -15,7 +15,8 @@
 import { kontoTyp } from "../accounts/kontoTyp";
 import { type KategorieOrdner, STANDARD_ORDNER } from "../accounts/kategorienOrdner";
 import { DEUTSCHE_WURZELN, kontenplanAusWurzeln, type KontoWurzeln } from "../accounts/wurzeln";
-import { daysInMonth, splitIsoDate, type IsoDate } from "../dates";
+import { daysInMonth } from "../../../../kit/iso-date";
+import { splitIsoDate, type IsoDate } from "../dates";
 import type { BankTransaction } from "../import/transaction";
 import { Money, type MoneyValue, ZERO } from "../money";
 import { type Categorizer, zweiStellen } from "./aggregate";

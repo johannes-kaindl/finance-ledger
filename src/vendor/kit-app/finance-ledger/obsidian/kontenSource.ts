@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.151.0, src/apps/finance-ledger/obsidian/kontenSource.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.0, src/apps/finance-ledger/obsidian/kontenSource.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * `konten.yaml` aus dem Vault lesen — die eine Quelle für beide Nutzer.
  *
@@ -16,7 +16,7 @@
 import { parseYaml, type App } from "obsidian";
 import { parseKontenConfig, type KontenConfig } from "../core/config/konten";
 import { ConfigError } from "../core/errors";
-import { ObsidianVaultPort } from "./vault-port";
+import { obsidianVaultPort } from "./vault-port";
 
 export interface KontenFileReader {
 	exists(path: string): Promise<boolean>;
@@ -56,5 +56,5 @@ export function kontenSourceFor(
 	app: App,
 	kontenFile: string,
 ): () => Promise<KontenConfig> {
-	return () => loadKontenFromVault(new ObsidianVaultPort(app), kontenFile);
+	return () => loadKontenFromVault(obsidianVaultPort(app), kontenFile);
 }

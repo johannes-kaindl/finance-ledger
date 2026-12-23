@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.151.0, src/apps/finance-ledger/obsidian/views/SaldoPanel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.0, src/apps/finance-ledger/obsidian/views/SaldoPanel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { App, Notice } from 'obsidian';
 import { readAccountBalances } from '../ledgerReads';
 import { renderDiagnosticsBanner } from './diagnosticsBanner';
@@ -9,6 +9,7 @@ import type { FinancePanel } from './hub/panelTypes';
 import { t } from '../../strings';
 import { renderNotConfigured, renderNoJournal } from './emptyState';
 import { openNote } from '../../../../kit-obsidian/open-note';
+import { makeActivatable } from '../../../../kit-obsidian/activatable';
 
 export class SaldoPanel implements FinancePanel {
   readonly id = 'saldo' as const;
@@ -77,14 +78,14 @@ export class SaldoPanel implements FinancePanel {
       const accountTd = tr.createEl('td', { cls: 'fl-clickable fl-nowrap' });
       const chip = accountTd.createSpan({ cls: 'fl-acct-chip fl-link-affordance', text: s.account });
       chip.setAttribute('data-type', 'asset');
-      accountTd.onclick = (e) => {
+      makeActivatable(accountTd, (e) => {
         const file = resolveAccountNote(s.account, this.app);
         if (file) {
           void openNote(this.app, file, { event: e });
         } else {
           new Notice(t('notice.noAccountNote', s.account));
         }
-      };
+      }, { role: 'link' });
 
       const saldo = formatMoneyAmount(s.saldoEur, 'balance', this.getDisplay());
       const saldoTd = tr.createEl('td', { text: saldo.text, cls: 'fl-money fl-num' });

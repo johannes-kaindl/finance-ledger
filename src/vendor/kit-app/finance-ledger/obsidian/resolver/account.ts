@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.151.0, src/apps/finance-ledger/obsidian/resolver/account.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.0, src/apps/finance-ledger/obsidian/resolver/account.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { normalizePath, TFile, type App } from 'obsidian';
 import { loadCategorizerRules } from '../categorizer-rules/loader';
 
@@ -27,6 +27,5 @@ export function resolveCounterpartyNote(counterparty: string, rulesFolder: strin
     [r.pattern, ...r.aliases].some(p => cpLower.includes(p.toLowerCase())),
   );
   if (!match) return null;
-  const file = app.vault.getAbstractFileByPath(normalizePath(`${rulesFolder}/${match.noteFile}`));
-  return file instanceof TFile ? file : null;
+  return app.vault.getFileByPath(normalizePath(`${rulesFolder}/${match.noteFile}`));
 }

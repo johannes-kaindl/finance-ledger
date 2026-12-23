@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.151.0, src/apps/finance-ledger/obsidian/views/CategoryPanel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.0, src/apps/finance-ledger/obsidian/views/CategoryPanel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { App, setIcon } from 'obsidian';
 import type { Transaction } from '../../core/parser/ledger';
 import { readJournal } from '../ledgerReads';
@@ -14,6 +14,7 @@ import { t } from '../../strings';
 import { renderNotConfigured, renderNoJournal } from './emptyState';
 import { loadKontenplan } from './kontenplan';
 import { KEIN_KONTENPLAN, type Kontenplan } from '../../core/accounts/kontoTyp';
+import { makeActivatable } from '../../../../kit-obsidian/activatable';
 
 type PrefixMode = 'Ausgaben' | 'Einnahmen' | 'Alle';
 
@@ -206,12 +207,14 @@ export class CategoryPanel implements FinancePanel {
     for (const ref of rowRefs) {
       const toggle = ref.toggle;
       if (!toggle) continue;
-      toggle.onclick = (e) => {
+      toggle.setAttribute('aria-expanded', 'false');
+      makeActivatable(toggle, (e) => {
         e.stopPropagation();
         ref.expanded = !ref.expanded;
+        toggle.setAttribute('aria-expanded', String(ref.expanded));
         setIcon(toggle, ref.expanded ? 'chevron-down' : 'chevron-right');
         applyVisibility();
-      };
+      });
     }
     applyVisibility();
 
@@ -240,13 +243,15 @@ export class CategoryPanel implements FinancePanel {
       let toggle: HTMLElement | null = null;
       if (hasChildren) {
         toggle = nameTd.createSpan({ cls: 'fl-caret' });
+        // Das Symbol trägt keinen Text; der Name ist der Konto-Name daneben.
+        toggle.setAttribute('aria-label', node.account);
         setIcon(toggle, 'chevron-right');
       } else {
         nameTd.createSpan({ cls: 'fl-caret-spacer' });
       }
 
       const namePart = nameTd.createSpan({ text: this.shortName(node.account, depth), cls: 'fl-link-affordance' });
-      namePart.onclick = () => this.navigateToFilter(node.account);
+      makeActivatable(namePart, () => this.navigateToFilter(node.account));
 
       const amt = formatMoneyAmount(node.totalEur, moneyCtx(node.account, this.plan), this.getDisplay());
       const amtTd = tr.createEl('td', { text: amt.text, cls: 'fl-money fl-num' });

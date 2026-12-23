@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.151.0, src/apps/finance-ledger/obsidian/views/RulesPanel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.0, src/apps/finance-ledger/obsidian/views/RulesPanel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Der Tab „Regeln“: Konflikte und unvollständige Regeln oben, dann die aktiven Regeln nach Konto mit Trefferzahl, veraltete Regeln und frühere Stände.
 // Jede Änderung fragt vorher (die Dialoge bzw. `confirmAction`), läuft als ein Lauf (`categorizer-rules/ops`) und bietet danach den Neuaufbau an.
 import { Component, Notice, Setting, type App } from 'obsidian';
@@ -23,9 +23,11 @@ import { accountsInUse, askRename } from '../ui/renameAccountModal';
 import { readJournal } from '../ledgerReads';
 import { notConfiguredMessage, type ResolvedFinancePaths } from '../state/financePaths';
 import type { PluginData } from '../types/plugin-data';
-import { renderEmptyState, renderNotConfigured } from './emptyState';
+import { renderNotConfigured } from './emptyState';
+import { renderEmptyState } from '../../../../kit-obsidian/empty-state';
 import type { FinancePanel, HubNavigate } from './hub/panelTypes';
 import { getLang, t } from '../../strings';
+import { makeActivatable } from '../../../../kit-obsidian/activatable';
 
 /** So viele frühere Stände zeigt der Tab. */
 export const HISTORY_SHOWN = 10;
@@ -155,7 +157,7 @@ export class RulesPanel implements FinancePanel {
     if (rulesChangedSinceRebuild(m.data)) this.drawRebuildHint();
     const body = this.container.createDiv({ cls: 'fl-scroll fl-rules' });
     if (m.active.length === 0 && m.incomplete.length === 0 && m.deprecated.length === 0) {
-      renderEmptyState(body, t('rules.empty'), { label: t('rules.empty.cta'), onClick: () => this.navigate('tbc') });
+      renderEmptyState(body, { classPrefix: 'fl', text: t('rules.empty'), action: { label: t('rules.empty.cta'), onClick: () => this.navigate('tbc') } });
     }
     this.drawConflicts(body, m);
     this.drawIncomplete(body, m);
@@ -183,7 +185,7 @@ export class RulesPanel implements FinancePanel {
 
   private openLink(row: Setting, path: string): void {
     row.nameEl.addClass('fl-link-affordance');
-    row.nameEl.onclick = (event: MouseEvent) => { void openNote(this.app, path, { event }); };
+    makeActivatable(row.nameEl, (event) => { void openNote(this.app, path, { event }); }, { role: 'link' });
   }
 
   private section(body: HTMLElement, title: string, cls: string): HTMLElement {

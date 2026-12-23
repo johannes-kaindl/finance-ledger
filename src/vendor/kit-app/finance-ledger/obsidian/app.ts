@@ -1,7 +1,8 @@
-// vendored from obsidian-kit@0.151.0, src/apps/finance-ledger/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.0, src/apps/finance-ledger/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Der Ablauf des Plugins: Einstellungen laden, Hub-Ansicht, Ribbon, Befehle, Protokoll-Handler, Neuaufbau und die Aktionen am Obsidian-CLI. `mountFinanceLedger` (`../index.ts`) ruft `load`.
+// Regel: `reloadSettings` speichert nicht; die vereinigten Zähler und Zeitpunkte stehen bis zum nächsten eigenen Speichern nur im Speicher.
 import { Notice, WorkspaceLeaf, type Plugin } from 'obsidian';
-import { t } from '../strings';
+import { getLang, t } from '../strings';
 import { DashboardPanel } from './views/DashboardPanel';
 import { LedgerPanel } from './views/LedgerPanel';
 import { CategoryPanel } from './views/CategoryPanel';
@@ -19,11 +20,12 @@ import { notConfiguredMessage, resolveFinancePaths, type ResolvedFinancePaths } 
 import { setStorageApp, loadState, saveState } from './state/filterState';
 import type { FilterState, MoneyDisplay } from '../core/views/helpers';
 import { rebuildAndRecord, type RebuildOptions } from './rebuild';
-import { openSidebarView } from '../../../kit-obsidian/sidebar-view';
+import { addOpenSidebarCommand, openSidebarView } from '../../../kit-obsidian/sidebar-view';
 import { registerCliActions } from '../../../kit-obsidian/cli-actions';
 import { cliState, financeCliActions } from './cli';
 import { confirmRebuild } from './ui/confirmOverwrite';
 import { openCsvVersions } from './csvVersions';
+import { refreshSettingsTab } from "../../../kit-obsidian/settings_walker";
 
 /** Anzeigedauer der Import-Meldung: lang genug, um vier Zahlen zu lesen. */
 const REBUILD_NOTICE_MS = 20_000;
@@ -40,6 +42,31 @@ export class FinanceLedgerApp {
   pluginData: PluginData = { ...DEFAULT_PLUGIN_DATA };
 
   constructor(private readonly plugin: Plugin) {}
+
+  private settingTab: FinanceSettingTab | null = null;
+
+  /** data.json kam von außen (Sync): derselbe Prüfweg wie beim Start, ohne zu speichern. */
+  reloadSettings(data: Record<string, unknown>): void {
+    const own = this.pluginData;
+    const next = mergeLoadedPluginData(data);
+    const later = (a: string | null, b: string | null): string | null => (a === null || (b !== null && b > a) ? b : a);
+    const reimport = later(own.lastReimportTimestamp, next.lastReimportTimestamp);
+    // Stände neben den Einstellungen fallen nicht zurück: der jüngere Neuaufbau bestimmt den Zähler, bei gleichem gilt der höhere.
+    if (own.lastReimportTimestamp === next.lastReimportTimestamp) next.rulesAddedSinceReimport = Math.max(own.rulesAddedSinceReimport, next.rulesAddedSinceReimport);
+    else if (reimport === own.lastReimportTimestamp) next.rulesAddedSinceReimport = own.rulesAddedSinceReimport;
+    next.lastReimportTimestamp = reimport;
+    next.rulesChangedAt = later(own.rulesChangedAt, next.rulesChangedAt);
+    this.pluginData = next;
+    invalidateKonten();
+    this.refreshHub();
+    if (this.settingTab) refreshSettingsTab(this.settingTab);
+  }
+
+  private refreshHub(): void {
+    for (const leaf of this.plugin.app.workspace.getLeavesOfType(VIEW_TYPE_HUB)) {
+      if (leaf.view instanceof FinanceHubView) leaf.view.refresh();
+    }
+  }
 
   async load(): Promise<void> {
     const plugin = this.plugin;
@@ -93,12 +120,8 @@ export class FinanceLedgerApp {
       this.openImportCSVModal(accessor);
     });
 
-    const refreshHub = (): void => {
-      for (const leaf of plugin.app.workspace.getLeavesOfType(VIEW_TYPE_HUB)) {
-        if (leaf.view instanceof FinanceHubView) leaf.view.refresh();
-      }
-    };
-    plugin.addSettingTab(new FinanceSettingTab(plugin.app, plugin, accessor, refreshHub));
+    this.settingTab = new FinanceSettingTab(plugin.app, plugin, accessor, () => { this.refreshHub(); });
+    plugin.addSettingTab(this.settingTab);
 
     plugin.registerObsidianProtocolHandler('finance-ledger', (params) => {
       void this.handleProtocol(params);
@@ -116,6 +139,7 @@ export class FinanceLedgerApp {
       { id: 'open-tbc-triage', nameKey: 'cmd.openTbc', tab: 'tbc' },
       { id: 'open-categorizer-rules', nameKey: 'cmd.openRules', tab: 'rules' },
     ];
+    addOpenSidebarCommand(plugin, { id: 'open-sidebar', lang: getLang(), open: () => { void this.activateHub(); } });
     for (const cmd of tabCommands) {
       plugin.addCommand({
         id: cmd.id,

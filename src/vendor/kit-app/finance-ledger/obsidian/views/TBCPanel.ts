@@ -1,5 +1,5 @@
-// vendored from obsidian-kit@0.151.0, src/apps/finance-ledger/obsidian/views/TBCPanel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
-import { App, Modal, Notice } from 'obsidian';
+// vendored from obsidian-kit@0.164.0, src/apps/finance-ledger/obsidian/views/TBCPanel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+import { App, Notice } from 'obsidian';
 import { readJournal } from '../ledgerReads';
 import { renderDiagnosticsBanner } from './diagnosticsBanner';
 import { tbcTriage, formatMoneyAmount, flowCtxFromSign, buildImporterCommand, type MoneyDisplay } from '../../core/views/helpers';
@@ -12,53 +12,29 @@ import { notConfiguredMessage, importerEnvFor, type ResolvedFinancePaths } from 
 import type { FinancePanel } from './hub/panelTypes';
 import { t } from '../../strings';
 import { renderNotConfigured, renderNoJournal } from './emptyState';
-import { writeClipboard } from '../../../../kit/clipboard';
+import { showText } from '../../../../kit-obsidian/show-text';
 import { confirmRebuild } from '../ui/confirmOverwrite';
 import { openNote } from '../../../../kit-obsidian/open-note';
 import { errorMessage } from '../../../../kit/error-message';
+import { makeActivatable } from '../../../../kit-obsidian/activatable';
 
 export type DataAccessor = {
   loadData: () => Promise<PluginData>;
   saveData: (data: PluginData) => Promise<void>;
 };
 
-class ImportErrorModal extends Modal {
-  constructor(
-    app: App,
-    private readonly details: string,
-    private readonly onRetry: () => void,
-    private readonly importerCwd: string,
-    private readonly env: Record<string, string> = {},
-  ) {
-    super(app);
-  }
-
-  onOpen(): void {
-    const { contentEl } = this;
-    contentEl.createEl('h3', { text: t('tbc.importError.title') });
-    contentEl.createEl('pre', { text: this.details || t('tbc.importError.noDetails'), cls: 'fl-pre' });
-
-    const cmd = buildImporterCommand(this.importerCwd, this.env);
-    const btnRow = contentEl.createDiv({ cls: 'fl-row-actions' });
-
-    const btnRetry = btnRow.createEl('button', { text: t('tbc.importError.retry') });
-    btnRetry.onclick = () => { this.close(); this.onRetry(); };
-
-    const btnCopy = btnRow.createEl('button', { text: t('tbc.importError.copyCmd') });
-    // Die Erfolgs-Notice haengt am onCopied-Callback, nicht neben dem Aufruf: vorher las
-    // der Nutzer 'Kopiert!' auch dann, wenn writeText ablehnte (Fokusverlust im
-    // unfokussierten Electron-Fenster, verweigerte Permission) — bei leerer Zwischenablage.
-    btnCopy.onclick = () => {
-      void writeClipboard(cmd, {
-        onCopied: () => new Notice(t('tbc.importError.copied')),
-        onFailed: () => new Notice(t('tbc.importError.copyFailed')),
-      });
-    };
-
-    btnRow.createEl('button', { text: t('tbc.importError.close') }).onclick = () => this.close();
-  }
-
-  onClose(): void { this.contentEl.empty(); }
+/** Fehler eines Neuaufbaus: Details zum Lesen, „Kopieren“ legt den Importer-Befehl ab, „Wiederholen“ läuft erneut. */
+function showImportError(app: App, details: string, onRetry: () => void, importerCwd: string, env: Record<string, string> = {}): void {
+  void showText(app, {
+    title: t('tbc.importError.title'),
+    text: details || t('tbc.importError.noDetails'),
+    copyText: buildImporterCommand(importerCwd, env),
+    copyLabel: t('tbc.importError.copyCmd'),
+    copiedMessage: t('tbc.importError.copied'),
+    failedMessage: t('tbc.importError.copyFailed'),
+    closeLabel: t('tbc.importError.close'),
+    actions: [{ label: t('tbc.importError.retry'), onClick: () => { onRetry(); } }],
+  });
 }
 
 export class TBCPanel implements FinancePanel {
@@ -194,13 +170,12 @@ export class TBCPanel implements FinancePanel {
       // Das Modal bleibt: es hält den Wiederholen-Knopf und den kopierbaren
       // CLI-Befehl — und den braucht es nach dem Umbau mehr als vorher, weil die
       // Berichte nur noch dort entstehen.
-      new ImportErrorModal(
+      showImportError(
         this.app,
         errorMessage(err),
         () => { void this.triggerReimport(); },
         importerCwd,
-        importerEnvFor(this.app, this.getPaths()),
-      ).open();
+        importerEnvFor(this.app, this.getPaths()));
     } finally {
       if (this.reimportBtn) {
         this.reimportBtn.disabled = false;
@@ -280,8 +255,8 @@ export class TBCPanel implements FinancePanel {
       const cpTd = tr.createEl('td', { cls: 'fl-clickable' });
       const dot = cpTd.createSpan({ cls: 'fl-txn-state fl-mr-1' });
       dot.setAttribute('data-state', 'tbc');
-      cpTd.createSpan({ cls: 'fl-link-affordance', text: counterparty });
-      cpTd.onclick = () => this.openCounterpartyNote(counterparty);
+      const cpLink = cpTd.createSpan({ cls: 'fl-link-affordance fl-cell-link', text: counterparty });
+      makeActivatable(cpLink, () => this.openCounterpartyNote(counterparty), { role: 'link' });
 
       cell(String(txGroup.length)).addClass('fl-num');
 

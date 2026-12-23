@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.151.0, src/apps/finance-ledger/core/import/preview.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.0, src/apps/finance-ledger/core/import/preview.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * Die Anti-Duplikat-Vorschau des Import-Dialogs — „12 neu, 95 bereits vorhanden".
  *
@@ -14,7 +14,7 @@
 
 import { parseKontenConfig, type KontenConfig, type KontoSpec } from "../config/konten";
 import type { VaultPort } from "../ports";
-import { decodeUtf8OrLatin1 } from "../text/decode";
+import { decodeUtf8OrLatin1 } from "../../../../kit/decode-text";
 import { detectSchema, SCHEMA_VISA } from "./detectSchema";
 import { parseCamt52 } from "./parsers/camt52";
 import { parseVisa } from "./parsers/visa";

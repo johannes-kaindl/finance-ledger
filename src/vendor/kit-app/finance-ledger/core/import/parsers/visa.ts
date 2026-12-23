@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.151.0, src/apps/finance-ledger/core/import/parsers/visa.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.0, src/apps/finance-ledger/core/import/parsers/visa.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * Parser für Sparkassen-Visa-CSV.
  *
@@ -12,7 +12,7 @@
  * Kernfelder geprüft, nicht die exakte Liste.
  */
 
-import { isBlankRow, parseCsv, type CsvRow } from "../../csv/reader";
+import { isBlankRow, parseCsv, type CsvRow } from "../../../../../kit/csv";
 import { parseGermanDate } from "../../dates";
 import { InputFormatError } from "../../errors";
 import { parseGermanDecimal } from "../../money";

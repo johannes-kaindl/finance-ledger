@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.151.0"
+      "ref": "0.164.0"
     },
     "code-kit": {
-      "ref": "0.124.0"
+      "ref": "0.133.0"
     }
   },
   "targets": [
@@ -39,7 +39,14 @@
         "word-diff",
         "iso-date",
         "busy-guard",
-        "list-summary"
+        "list-summary",
+        "csv",
+        "decode-text",
+        "filename-template",
+        "frontmatter-field",
+        "text-clip",
+        "timeout",
+        "validate-input"
       ]
     },
     {
@@ -48,6 +55,12 @@
       "from": "src/ts/web",
       "modules": [
         "clipboard"
+      ],
+      "rewrite": [
+        [
+          "../pure/",
+          "./"
+        ]
       ]
     },
     {
@@ -67,7 +80,9 @@
         "vault-write-guard",
         "link-retarget",
         "folder-hide",
-        "link-sources"
+        "link-sources",
+        "output-target",
+        "shared-settings"
       ],
       "rewrite": [
         [
@@ -118,7 +133,16 @@
         "write-ports",
         "settings-overview",
         "status-indicator",
-        "pick-note"
+        "pick-note",
+        "activatable",
+        "clipboard",
+        "empty-state",
+        "expose-seam",
+        "external-settings",
+        "replace-file-safely",
+        "shared-settings",
+        "show-text",
+        "vault-adapter-port"
       ],
       "rewrite": [
         [
@@ -283,29 +307,6 @@
       ]
     },
     {
-      "dir": "src/vendor/kit-app/finance-ledger/core/csv",
-      "source": "obsidian-kit",
-      "fromDir": "src/apps/finance-ledger/core/csv",
-      "rewrite": [
-        [
-          "../../../../obsidian/",
-          "../../../../kit-obsidian/"
-        ],
-        [
-          "../../../../pure/",
-          "../../../../kit/"
-        ],
-        [
-          "../../../../vendor/code-kit/pure/",
-          "../../../../kit/"
-        ],
-        [
-          "../../../../vendor/code-kit/web/",
-          "../../../../kit/"
-        ]
-      ]
-    },
-    {
       "dir": "src/vendor/kit-app/finance-ledger/core/import",
       "source": "obsidian-kit",
       "fromDir": "src/apps/finance-ledger/core/import",
@@ -424,29 +425,6 @@
       "dir": "src/vendor/kit-app/finance-ledger/core/state",
       "source": "obsidian-kit",
       "fromDir": "src/apps/finance-ledger/core/state",
-      "rewrite": [
-        [
-          "../../../../obsidian/",
-          "../../../../kit-obsidian/"
-        ],
-        [
-          "../../../../pure/",
-          "../../../../kit/"
-        ],
-        [
-          "../../../../vendor/code-kit/pure/",
-          "../../../../kit/"
-        ],
-        [
-          "../../../../vendor/code-kit/web/",
-          "../../../../kit/"
-        ]
-      ]
-    },
-    {
-      "dir": "src/vendor/kit-app/finance-ledger/core/text",
-      "source": "obsidian-kit",
-      "fromDir": "src/apps/finance-ledger/core/text",
       "rewrite": [
         [
           "../../../../obsidian/",

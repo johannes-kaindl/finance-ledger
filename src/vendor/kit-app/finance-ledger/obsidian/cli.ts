@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.151.0, src/apps/finance-ledger/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.0, src/apps/finance-ledger/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // The plugin's actions at the Obsidian CLI (`finance-ledger:<name>`), under the contract of the kit (`cli-actions`).
 // `rule-create` writes one rule note the way the dialog does, `rebuild` runs the command "rebuild journal", `filter-preset-save` and
 // `filter-preset-delete` change the presets of this device; the others read. Each one translates parameters into the call the surface makes
@@ -8,7 +8,7 @@
 // named that lies outside the finance folder. The answers are English and do not go through the plugin's i18n.
 import { normalizePath, type App } from "obsidian";
 import type { CliAction, CliCall } from "../../../kit-obsidian/cli-actions";
-import { CliActionError, cliNumberParam, cliStateText, type CliOutcome } from "../../../kit/cli-contract";
+import { CliActionError, cliChoiceParam, cliCount, cliDateParam, cliNumberParam, cliRequiredParam, cliStateText, cliTextParam, type CliOutcome } from "../../../kit/cli-contract";
 import type { CategoryNode } from "../core/aggregator/category";
 import { totalSaldo } from "../core/aggregator/saldo";
 import { loadCategorizerRules } from "./categorizer-rules/loader";
@@ -16,7 +16,6 @@ import { checkRulePattern } from "./categorizer-rules/check";
 import { createCategorizerRule } from "./categorizer-rules/writer";
 import { splitList } from "../../../kit/split-list";
 import { kontoTyp } from "../core/accounts/kontoTyp";
-import { daysInMonth } from "../core/dates";
 import { ConfigError } from "../core/errors";
 import { Money, MONEY_SCALE, roundToCents } from "../core/money";
 import type { LedgerDiagnostics, LedgerParseResult } from "../core/parser/ledger";
@@ -28,7 +27,7 @@ import { loadKontenplan } from "./views/kontenplan";
 import { previewCsv } from "../core/import/preview";
 import type { KontenConfig, KontoSpec } from "../core/config/konten";
 import { loadKontenFromVault } from "./kontenSource";
-import { ObsidianVaultPort } from "./vault-port";
+import { obsidianVaultPort } from "./vault-port";
 import { recordingVault } from "./recordingVault";
 import { rebuildAndRecord, RebuildBusyError, type RebuildOptions } from "./rebuild";
 import { runNativeImport } from "./nativeImport";
@@ -74,7 +73,6 @@ const limitOf = (call: CliCall): number => cliNumberParam(call.values, "limit", 
 /** Raw amounts, in the sign of the journal: the display settings of the plugin are not applied. */
 const cents = (value: number): number => roundToCents(new Money(value)).toNumber();
 const eur = (value: number): string => `${new Money(value).toFixed(MONEY_SCALE)} EUR`;
-const plural = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`;
 const shownOf = (shown: number, total: number): string => (shown < total ? ` (the first ${shown}; raise limit= for more)` : "");
 
 /** The findings of the parser as counts; the lines themselves stay in the app, which shows them in its banner. */
@@ -95,9 +93,9 @@ async function tbc(paths: ResolvedFinancePaths, call: CliCall): Promise<CliOutco
   const rows = triage.groups.slice(0, limit).map((g) => ({ counterparty: g.counterparty, transactions: g.transactions.length, amount_eur: cents(g.amountEur) }));
   const found = findings(journal.diagnostics);
   return {
-    summary: `Journal ${paths.journal}: ${plural(triage.groups.length, "counterparty", "counterparties")} without a rule, `
-      + `${plural(triage.transactionCount, "transaction")}, ${eur(triage.totalEur)}${shownOf(rows.length, triage.groups.length)}.`,
-    details: [...rows.map((r) => `${r.counterparty}: ${plural(r.transactions, "transaction")}, ${eur(r.amount_eur)}`), ...found.details],
+    summary: `Journal ${paths.journal}: ${cliCount(triage.groups.length, "counterparty", "counterparties")} without a rule, `
+      + `${cliCount(triage.transactionCount, "transaction")}, ${eur(triage.totalEur)}${shownOf(rows.length, triage.groups.length)}.`,
+    details: [...rows.map((r) => `${r.counterparty}: ${cliCount(r.transactions, "transaction")}, ${eur(r.amount_eur)}`), ...found.details],
     effect: "none",
     data: {
       journal: paths.journal, counterparty_count: triage.groups.length, transaction_count: triage.transactionCount,
@@ -117,7 +115,7 @@ async function balances(paths: ResolvedFinancePaths, call: CliCall): Promise<Cli
   }));
   const found = findings(read.diagnostics);
   return {
-    summary: `Journal ${paths.journal}: ${plural(read.saldos.length, "asset account")}, total ${eur(total)}${shownOf(rows.length, read.saldos.length)}.`,
+    summary: `Journal ${paths.journal}: ${cliCount(read.saldos.length, "asset account")}, total ${eur(total)}${shownOf(rows.length, read.saldos.length)}.`,
     details: [
       ...rows.map((r) => `${r.account}: ${eur(r.balance_eur)} (${r.has_opening_balance ? `opening balance of ${r.as_of ?? "unknown date"}` : "no opening balance, movement only"})`),
       ...found.details,
@@ -125,21 +123,6 @@ async function balances(paths: ResolvedFinancePaths, call: CliCall): Promise<Cli
     effect: "none",
     data: { journal: paths.journal, account_count: read.saldos.length, total_eur: total, limit, accounts: rows, diagnostics: found.data },
   };
-}
-
-function dateParam(call: CliCall, name: "from" | "to"): string {
-  const raw = call.values[name];
-  if (raw === undefined) return "";
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw);
-  const [year, month, day] = m ? [Number(m[1]), Number(m[2]), Number(m[3])] : [0, 0, 0];
-  if (m && month >= 1 && month <= 12 && day >= 1 && day <= daysInMonth(year, month)) return raw;
-  throw new CliActionError("usage", `parameter "${name}" has to be a date as YYYY-MM-DD`);
-}
-
-function kindParam(call: CliCall): CategoryKind {
-  const raw = call.values.kind ?? "expense";
-  if (raw === "expense" || raw === "income" || raw === "all") return raw;
-  throw new CliActionError("usage", 'parameter "kind" has to be expense, income or all');
 }
 
 /** The tree as rows, parents before their children, in the order of the view. */
@@ -152,8 +135,8 @@ function categoryRows(nodes: readonly CategoryNode[]): Array<{ category: string;
 
 async function categories(paths: ResolvedFinancePaths, call: CliCall): Promise<CliOutcome> {
   const limit = limitOf(call);
-  const kind = kindParam(call);
-  const range = { from: dateParam(call, "from"), to: dateParam(call, "to") };
+  const kind: CategoryKind = cliChoiceParam(call.values, "kind", ["expense", "income", "all"] as const, "expense");
+  const range = { from: cliDateParam(call.values, "from") ?? "", to: cliDateParam(call.values, "to") ?? "" };
   if (range.from && range.to && range.from > range.to) throw new CliActionError("usage", '"from" lies after "to"');
   const journal = await journalOf(call.app, paths);
   const plan = await loadKontenplan(call.app, paths.accounts);
@@ -163,9 +146,9 @@ async function categories(paths: ResolvedFinancePaths, call: CliCall): Promise<C
   const found = findings(journal.diagnostics);
   const span = range.from || range.to ? `from ${range.from || "the start"} to ${range.to || "the end"}` : "all dates";
   return {
-    summary: `Journal ${paths.journal}, ${span}, kind ${kind}: ${plural(all.length, "category row")} from ${plural(inRange.length, "transaction")}${shownOf(rows.length, all.length)}.`,
+    summary: `Journal ${paths.journal}, ${span}, kind ${kind}: ${cliCount(all.length, "category row")} from ${cliCount(inRange.length, "transaction")}${shownOf(rows.length, all.length)}.`,
     details: [
-      ...rows.map((r) => `${"  ".repeat(r.level)}${r.category}: ${eur(r.amount_eur)}, ${plural(r.postings, "posting")}, ${r.share_percent} %`),
+      ...rows.map((r) => `${"  ".repeat(r.level)}${r.category}: ${eur(r.amount_eur)}, ${cliCount(r.postings, "posting")}, ${r.share_percent} %`),
       ...found.details,
     ],
     effect: "none",
@@ -179,10 +162,10 @@ async function categories(paths: ResolvedFinancePaths, call: CliCall): Promise<C
 /** The postings, newest first. `account=` names an account with everything under it (`:` as in the journal, not a bare text start). */
 async function postings(paths: ResolvedFinancePaths, call: CliCall): Promise<CliOutcome> {
   const limit = limitOf(call);
-  const range = { from: dateParam(call, "from"), to: dateParam(call, "to") };
+  const range = { from: cliDateParam(call.values, "from") ?? "", to: cliDateParam(call.values, "to") ?? "" };
   if (range.from && range.to && range.from > range.to) throw new CliActionError("usage", '"from" lies after "to"');
-  const account = (call.values.account ?? "").trim().replace(/:$/, "");
-  const who = (call.values.counterparty ?? "").trim().toLowerCase();
+  const account = (cliTextParam(call.values, "account") ?? "").replace(/:$/, "");
+  const who = (cliTextParam(call.values, "counterparty") ?? "").toLowerCase();
   const journal = await journalOf(call.app, paths);
   const all = transactionsInRange(journal.transactions, range)
     .filter((tx) => !who || tx.counterparty.toLowerCase().includes(who))
@@ -193,7 +176,7 @@ async function postings(paths: ResolvedFinancePaths, call: CliCall): Promise<Cli
   const rows = all.slice(0, limit);
   const found = findings(journal.diagnostics);
   return {
-    summary: `Journal ${paths.journal}: ${plural(all.length, "posting")}${shownOf(rows.length, all.length)}.`,
+    summary: `Journal ${paths.journal}: ${cliCount(all.length, "posting")}${shownOf(rows.length, all.length)}.`,
     details: [...rows.map((r) => `${r.date} ${r.counterparty}: ${r.account} ${eur(r.amount_eur)}`), ...found.details],
     effect: "none",
     data: { journal: paths.journal, posting_count: all.length, limit, postings: rows, diagnostics: found.data },
@@ -210,8 +193,8 @@ async function accounts(paths: ResolvedFinancePaths, call: CliCall): Promise<Cli
   const rows = all.slice(0, limit);
   const found = findings(journal.diagnostics);
   return {
-    summary: `Journal ${paths.journal}: ${plural(all.length, "account")} with postings${shownOf(rows.length, all.length)}.`,
-    details: [...rows.map((r) => `${r.account} (${r.type ?? "no type"}): ${plural(r.postings, "posting")}`), ...found.details],
+    summary: `Journal ${paths.journal}: ${cliCount(all.length, "account")} with postings${shownOf(rows.length, all.length)}.`,
+    details: [...rows.map((r) => `${r.account} (${r.type ?? "no type"}): ${cliCount(r.postings, "posting")}`), ...found.details],
     effect: "none",
     data: { journal: paths.journal, account_count: all.length, limit, accounts: rows, diagnostics: found.data },
   };
@@ -220,10 +203,8 @@ async function accounts(paths: ResolvedFinancePaths, call: CliCall): Promise<Cli
 type PatternType = "substring" | "paypal-sub";
 
 function patternParams(call: CliCall): { pattern: string; type: PatternType } {
-  const pattern = (call.values.pattern ?? "").trim();
-  if (!pattern) throw new CliActionError("usage", 'parameter "pattern" is empty');
-  const type = call.values.type ?? "substring";
-  if (type !== "substring" && type !== "paypal-sub") throw new CliActionError("usage", 'parameter "type" has to be substring or paypal-sub');
+  const pattern = cliRequiredParam(call.values, "pattern");
+  const type = cliChoiceParam(call.values, "type", ["substring", "paypal-sub"] as const, "substring");
   return { pattern, type };
 }
 
@@ -249,7 +230,7 @@ async function ruleCheck(paths: ResolvedFinancePaths, call: CliCall): Promise<Cl
   const savable = blockers.length === 0;
   const found = findings(journal.diagnostics);
   return {
-    summary: `Pattern "${pattern.replace(/\s+/g, " ")}" (${type}) matches ${plural(check.openMatches, "transaction")} still to classify and `
+    summary: `Pattern "${pattern.replace(/\s+/g, " ")}" (${type}) matches ${cliCount(check.openMatches, "transaction")} still to classify and `
       + `${check.classifiedMatches} classified already in journal ${paths.journal}; `
       + (savable ? `a rule could be saved as ${note}.` : `the app would not save it: ${blockers.join(", ")}.`),
     details: found.details,
@@ -263,8 +244,8 @@ async function ruleCheck(paths: ResolvedFinancePaths, call: CliCall): Promise<Cl
 
 /** `createCategorizerRule` itself locks nothing (it numbers a taken name and reports conflicts after writing), so the locks of the dialog are held here. */
 async function ruleCreate(paths: ResolvedFinancePaths, call: CliCall, write: boolean, created?: () => Promise<void>): Promise<CliOutcome> {
-  const account = (call.values.account ?? "").trim();
-  if (!account || /[\r\n]/.test(account)) throw new CliActionError("usage", 'parameter "account" has to be one ledger account');
+  const account = cliRequiredParam(call.values, "account");
+  if (/[\r\n]/.test(account)) throw new CliActionError("usage", 'parameter "account" has to be one ledger account');
   const { pattern, type, rules, check, note, blockers } = await checkedRule(paths, call);
   if (blockers.length > 0) throw new CliActionError("refused", `the app would not save this rule: ${blockers.join(", ")}`, "Check the pattern with rule-check.");
   let path = note;
@@ -279,7 +260,7 @@ async function ruleCreate(paths: ResolvedFinancePaths, call: CliCall, write: boo
   }
   return {
     summary: `Rule ${path} for "${pattern.replace(/\s+/g, " ")}" (${type}) to ${account} ${write ? "created" : "would be created"}; `
-      + `it matches ${plural(check.openMatches, "transaction")} still to classify and ${check.classifiedMatches} classified already. The journal follows with the next rebuild.`,
+      + `it matches ${cliCount(check.openMatches, "transaction")} still to classify and ${check.classifiedMatches} classified already. The journal follows with the next rebuild.`,
     effect: "created",
     paths: [path],
     data: { pattern, type, account, note: path, open_matches: check.openMatches, classified_matches: check.classifiedMatches },
@@ -295,15 +276,13 @@ function kontoOf(konten: KontenConfig, wanted: string): KontoSpec {
 
 /** The preview of the import dialog for a CSV that lies in the finance folder: how many of its postings are new. */
 async function csvCheck(paths: ResolvedFinancePaths, call: CliCall): Promise<CliOutcome> {
-  const given = (call.values.csv ?? "").trim();
-  const wanted = (call.values.account ?? "").trim();
-  if (!given) throw new CliActionError("usage", 'parameter "csv" is empty');
-  if (!wanted) throw new CliActionError("usage", 'parameter "account" is empty');
+  const given = cliRequiredParam(call.values, "csv");
+  const wanted = cliRequiredParam(call.values, "account");
   const path = normalizePath(given);
   if (!/\.csv$/i.test(path) || path.split("/").includes("..") || !isInFolder(path, paths.root)) {
     throw new CliActionError("refused", "parameter \"csv\" has to name a CSV file in the finance folder", "Put the file into the finance folder first.");
   }
-  const vault = new ObsidianVaultPort(call.app);
+  const vault = obsidianVaultPort(call.app);
   if (!(await vault.exists(path))) throw new CliActionError("not-found", `no file at ${path}`);
   let konten: KontenConfig;
   try {
@@ -315,7 +294,7 @@ async function csvCheck(paths: ResolvedFinancePaths, call: CliCall): Promise<Cli
   const found = await previewCsv({ vault, umsatzDir: paths.umsatzDir, incoming: { name: baseName(path), bytes: await vault.readBinary(path) }, konto, konten });
   const span = found.dateRange ? `, ${found.dateRange.first} to ${found.dateRange.last}` : "";
   return {
-    summary: `${path} for account ${found.kontoMatch}: ${plural(found.neu, "new posting")}, ${found.duplikate} already there${span}.`,
+    summary: `${path} for account ${found.kontoMatch}: ${cliCount(found.neu, "new posting")}, ${found.duplikate} already there${span}.`,
     details: found.warnings,
     effect: "none",
     data: {
@@ -327,7 +306,7 @@ async function csvCheck(paths: ResolvedFinancePaths, call: CliCall): Promise<Cli
 
 /** The command "rebuild journal". The dry run reads everything and keeps what it would write in memory, so it names what would change. */
 async function rebuild(paths: ResolvedFinancePaths, call: CliCall, write: boolean, accessor: RebuildOptions["accessor"]): Promise<CliOutcome> {
-  const recording = recordingVault(new ObsidianVaultPort(call.app), { keep: write });
+  const recording = recordingVault(obsidianVaultPort(call.app), { keep: write });
   let result;
   try {
     // The dry run writes nothing, so it neither takes the lock of the app nor records a rebuild.
@@ -350,8 +329,8 @@ async function rebuild(paths: ResolvedFinancePaths, call: CliCall, write: boolea
   const ledgerFiles = [...created, ...changed].filter((p) => vaultDirname(p) === folder).sort();
   const named = ledgerFiles.length > 0 || effect === "unchanged" ? ledgerFiles : [paths.root];
   return {
-    summary: `${write ? "Rebuilt" : "Would rebuild"} the journal from ${plural(result.files.length, "CSV file")}: ${plural(result.transactionCount, "transaction")}, `
-      + `${result.unkategorisiert} still to classify; ${plural(created.length, "file")} ${write ? "created" : "to create"}, ${changed.length} ${write ? "changed" : "to change"}.`,
+    summary: `${write ? "Rebuilt" : "Would rebuild"} the journal from ${cliCount(result.files.length, "CSV file")}: ${cliCount(result.transactionCount, "transaction")}, `
+      + `${result.unkategorisiert} still to classify; ${cliCount(created.length, "file")} ${write ? "created" : "to create"}, ${changed.length} ${write ? "changed" : "to change"}.`,
     effect,
     paths: named,
     data: {
@@ -371,7 +350,7 @@ function presetName(call: CliCall): string {
 function presetSave(call: CliCall, write: boolean): CliOutcome {
   const name = presetName(call);
   const state = {
-    dateFrom: dateParam(call, "from"), dateTo: dateParam(call, "to"), counterparty: (call.values.counterparty ?? "").trim(),
+    dateFrom: cliDateParam(call.values, "from") ?? "", dateTo: cliDateParam(call.values, "to") ?? "", counterparty: (call.values.counterparty ?? "").trim(),
     account: (call.values.account ?? "").trim(), tags: (call.values.tags ?? "").trim(),
   };
   const old = loadPresets(call.app).find((p) => p.name === name);

@@ -8,6 +8,8 @@ import { fileURLToPath } from "node:url";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const SOURCES = [
   ["src/vendor/kit-app/finance-ledger/styles.ts", "FINANCE_LEDGER_CSS"],
+  ["src/vendor/kit-obsidian/confirm.ts", "MODAL_TITLE_CSS"],
+  ["src/vendor/kit-obsidian/show-text.ts", "SHOW_TEXT_CSS"],
   ["src/vendor/kit-obsidian/hub.ts", "HUB_CSS"],
   ["src/vendor/kit-obsidian/prompt-text.ts", "PROMPT_TEXT_CSS"],
   ["src/vendor/kit-obsidian/redline.ts", "REDLINE_CSS"],

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.151.0, src/apps/finance-ledger/core/notes/mandatNotes.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.0, src/apps/finance-ledger/core/notes/mandatNotes.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * Mandats-Notizen (Etappe E7 des Importer-Ports, portiert aus `output/mandate.py`): je eindeutiger
  * `mandatsreferenz` eine Notiz unter `50-Mandate/<slug>.md` mit Übersicht, den zehn jüngsten Buchungen und dem
@@ -15,7 +15,7 @@
  */
 
 import type { ImporterContext } from "../config/context";
-import { daysBetween } from "../dates";
+import { daysBetween } from "../../../../kit/iso-date";
 import { zweiStellen, type Categorizer } from "../aggregate/aggregate";
 import type { BankTransaction } from "../import/transaction";
 import { ZERO, formatGermanEuro, type MoneyValue } from "../money";

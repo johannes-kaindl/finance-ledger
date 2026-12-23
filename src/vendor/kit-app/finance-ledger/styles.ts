@@ -1,5 +1,5 @@
-// vendored from obsidian-kit@0.151.0, src/apps/finance-ledger/styles.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
-// Eigene Stilregeln der App finance-ledger. Reines Literal: das Plugin erzeugt daraus (plus die Kit-Konstanten HUB_CSS, PROMPT_TEXT_CSS, SETTING_BODY_HOST_CSS) seine styles.css.
+// vendored from obsidian-kit@0.164.0, src/apps/finance-ledger/styles.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// Eigene Stilregeln der App finance-ledger. Reines Literal: das Plugin erzeugt daraus (plus die Kit-Konstanten HUB_CSS, PROMPT_TEXT_CSS, SETTING_BODY_HOST_CSS, SHOW_TEXT_CSS) seine styles.css.
 export const FINANCE_LEDGER_CSS = `/* ============================================================================
    Store-CSS-Lint: welche Eigenschaften hier bewusst NICHT vorkommen
    ============================================================================
@@ -593,6 +593,9 @@ body {
 .fl-block { display: block; }
 .fl-hidden { display: none; }
 .fl-clickable { cursor: pointer; }
+/* Der Link liegt in der Zelle, damit die ihre Zellenrolle behält; sein ::after deckt sie ab, Klickfläche und Fokusring bleiben die Zelle. */
+td.fl-clickable { position: relative; }
+.fl-cell-link::after { content: ""; position: absolute; inset: 0; }
 .fl-link-affordance {
   cursor: pointer;
   /* Unterstreichung über den Rahmen — siehe Dateikopf, Abschnitt Store-CSS-Lint. */
@@ -608,6 +611,11 @@ body {
 .fl-stat-row.fl-link-affordance > span {
   border-bottom: 1px dotted currentColor;
 }
+
+/* Fokusring für die mit makeActivatable bedienbaren Zeilen, Zellen, Karten und Links */
+.fl-clickable:focus-visible, .fl-link-affordance:focus-visible, .fl-caret:focus-visible, .fl-card-link:focus-visible, .fl-swatch-tile:focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: -2px; }
+.fl-cell-link.fl-link-affordance:focus-visible { outline: none; }
+.fl-cell-link:focus-visible::after { outline: 2px solid var(--interactive-accent); outline-offset: -2px; }
 .fl-ellipsis {
   overflow: hidden;
   text-overflow: ellipsis;

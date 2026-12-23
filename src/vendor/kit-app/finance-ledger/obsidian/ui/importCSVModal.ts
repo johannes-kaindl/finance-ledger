@@ -1,10 +1,10 @@
-// vendored from obsidian-kit@0.151.0, src/apps/finance-ledger/obsidian/ui/importCSVModal.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.0, src/apps/finance-ledger/obsidian/ui/importCSVModal.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { App, Modal, Notice, Setting, normalizePath, setIcon } from 'obsidian';
 import type { KontenConfig } from '../../core/config/konten';
 import { previewCsv, type CsvPreviewResult } from '../../core/import/preview';
 import { kontenSourceFor } from '../kontenSource';
 import { rebuildAndRecord } from '../rebuild';
-import { ObsidianVaultPort } from '../vault-port';
+import { obsidianVaultPort } from '../vault-port';
 import { loadKonten, loadKontenConfig, type KontoSpec } from '../../core/state/konten';
 import type { PluginData } from '../types/plugin-data';
 import { notConfiguredMessage, type ResolvedFinancePaths } from '../state/financePaths';
@@ -181,7 +181,7 @@ export class ImportCSVModal extends Modal {
     const originalText = this.previewBtn.textContent ?? t('modal.importCsv.previewBtn');
     this.previewBtn.textContent = t('modal.importCsv.checking');
 
-    const vault = new ObsidianVaultPort(this.app);
+    const vault = obsidianVaultPort(this.app);
     const umsatzDir = this.getPaths().umsatzDir;
 
     try {

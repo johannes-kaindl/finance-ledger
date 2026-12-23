@@ -1,4 +1,5 @@
-// vendored from obsidian-kit@0.151.0, src/apps/finance-ledger/core/views/helpers.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.0, src/apps/finance-ledger/core/views/helpers.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+import { clipWithin } from '../../../../kit/text-clip';
 import type { Transaction, LedgerDiagnostics } from '../parser/ledger';
 import { aggregateCategoryTotals, type CategoryNode } from '../aggregator/category';
 import { getLang, t, tPlural } from '../../strings';
@@ -364,5 +365,5 @@ export function summarizeStderr(stderr: string, maxLen = 600): string {
 
   const isTraceback = (lines[0] ?? '').startsWith('Traceback (most recent call last)');
   const text = isTraceback ? (lines[lines.length - 1] ?? '') : lines.join('\n');
-  return text.length > maxLen ? `${text.slice(0, maxLen - 1)}…` : text;
+  return clipWithin(text, maxLen);
 }

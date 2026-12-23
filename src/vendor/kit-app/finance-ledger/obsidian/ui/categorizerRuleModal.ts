@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.151.0, src/apps/finance-ledger/obsidian/ui/categorizerRuleModal.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.0, src/apps/finance-ledger/obsidian/ui/categorizerRuleModal.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { App, Modal, Notice, Setting, setIcon } from 'obsidian';
 import type { Transaction } from '../../core/parser/ledger';
 import { loadCategorizerRules, toRuleNote, type CategorizerRule } from '../categorizer-rules/loader';
@@ -13,6 +13,7 @@ import { t } from '../../strings';
 import { splitList } from '../../../../kit/split-list';
 import { openNote } from '../../../../kit-obsidian/open-note';
 import { errorMessage } from '../../../../kit/error-message';
+import { makeActivatable } from '../../../../kit-obsidian/activatable';
 
 export interface RuleModalParams {
   counterparty: string;
@@ -160,10 +161,10 @@ export class CategorizerRuleModal extends Modal {
         setIcon(slugEl.createSpan({ cls: 'fl-inline-icon' }), 'alert-triangle');
         slugEl.createSpan({ text: t('modal.categorizerRule.slugExists', `${effectiveSlug}.md`) });
         const openLink = slugEl.createSpan({ cls: 'fl-link-affordance', text: t('modal.categorizerRule.openExisting') });
-        openLink.onclick = (e) => {
+        makeActivatable(openLink, (e) => {
           void openNote(this.app, `${this.getPaths().rulesFolder}/${effectiveSlug}.md`, { event: e });
           this.close();
-        };
+        }, { role: 'link' });
       } else {
         slugEl.setText(edit ? t('modal.categorizerRule.file', edit.noteFile) : t('modal.categorizerRule.slug', effectiveSlug));
       }
