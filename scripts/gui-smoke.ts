@@ -1188,22 +1188,23 @@ async function pruefeEinstellungsgruppe(cdp: Cdp): Promise<void> {
     `);
     gelesen.push((await gespeichert()).modus ?? "(fehlt)");
   }
-  const feld = `${tabEl}?.querySelector('input[placeholder="_Archive"]')`;
-  const tippe = async (wert: string): Promise<string> => {
-    await cdp.evaluate(`
-      const i = ${feld};
-      i.focus();
-      i.value = ${JSON.stringify(wert)};
-      i.dispatchEvent(new Event("input", { bubbles: true }));
-      i.blur();
-      await new Promise((r) => setTimeout(r, 1200));
-      return true;
-    `);
-    return (await gespeichert()).ordner ?? "(fehlt)";
-  };
-  await warte(cdp, feld, "Feld Archivordner");
-  const gesetzt = await tippe("gsmoke-archiv");
-  const geleert = await tippe("");
+  // Obsidian zeichnet das Ordner-Feld als Auswahlknopf (Combobox), nicht als Textfeld: gewählt wird aus den vorhandenen Ordnern,
+  // geleert über den Knopf daneben. Die Unterseite wird neu geöffnet, weil das Umschalten oben sie neu zeichnen kann.
+  await cdp.evaluate(`if (!app.vault.getAbstractFileByPath("gsmoke-archiv")) await app.vault.createFolder("gsmoke-archiv"); return true;`);
+  await oeffneEinstellungen(cdp);
+  const zeileOrdner = `(${einstellung("Rule archive folder")})`;
+  await warte(cdp, `${zeileOrdner}?.querySelector(".combobox-button")`, "Auswahlknopf Archivordner");
+  await cdp.evaluate(`${zeileOrdner}.querySelector(".combobox-button").click(); await new Promise((r) => setTimeout(r, 800)); return true;`);
+  const eintrag = `[...${tabEl}.querySelectorAll(".suggestion-item")].find((e) => e.textContent.trim() === "gsmoke-archiv")`;
+  if (!(await pollUntil<boolean>(cdp, `return (${eintrag}) ? true : null;`, 10_000, 300))) {
+    const html = await cdp.evaluate<string>(`return [...${tabEl}.body.children].slice(-3).map((e) => e.outerHTML.slice(0, 500)).join(" || ");`);
+    throw new Vorbedingung(`Nicht erreicht: Eintrag gsmoke-archiv in der Ordnerauswahl — ${html}`);
+  }
+  await cdp.evaluate(`(${eintrag}).click(); await new Promise((r) => setTimeout(r, 1200)); return true;`);
+  const gesetzt = (await gespeichert()).ordner ?? "(fehlt)";
+  await cdp.evaluate(`${zeileOrdner}.querySelector(".combobox-clear-button").click(); await new Promise((r) => setTimeout(r, 1200)); return true;`);
+  const geleert = (await gespeichert()).ordner ?? "(fehlt)";
+  await cdp.evaluate(`const o = app.vault.getAbstractFileByPath("gsmoke-archiv"); if (o) await app.vault.delete(o, true); return true;`);
   await schliesseEinstellungen(cdp);
   record(EINSTELLUNGEN_PUNKT, stellungen.join() === "deprecate,delete,archive" && gelesen.join() === "delete,archive,deprecate" && gesetzt === "gsmoke-archiv" && geleert === "",
     `Stellungen ${stellungen.join(", ")} · data.json nacheinander ${gelesen.join(", ")} · Archivordner „${gesetzt}“, geleert „${geleert}“`);
