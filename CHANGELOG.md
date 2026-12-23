@@ -4,6 +4,14 @@ All notable changes to the Finance Ledger plugin. Format after [Keep a Changelog
 
 ## [Unreleased]
 
+### Changed
+
+- Requires Obsidian 1.16.2 or later.
+
+### Fixed
+
+- Docs: the plugin description now says bank CSV import is built in, and the README says the CSV files you pick may lie outside the vault and are copied into the finance folder.
+
 ## [0.18.2] — 2026-12-22
 
 ### Changed
