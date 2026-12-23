@@ -1,3 +1,9 @@
+---
+plugin: finance-ledger
+bereich: internal
+summary: "Verdichtete Begründungen zu den Regeln im Kern (AGENTS.md)."
+---
+
 # Entscheidungen — das Warum
 
 Verdichtete Begründungen zu den Regeln im Kern (`AGENTS.md`). Vor dem Übernehmen einer Altentscheidung gilt: Grund aufsuchen, messen, ob er heute trägt.

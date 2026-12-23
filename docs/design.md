@@ -1,3 +1,9 @@
+---
+plugin: finance-ledger
+bereich: internal
+summary: "Dieses Dokument erklärt die drei Schichten des Plugin-Designs und die Regeln, wann welche Token-Quelle genutzt wird."
+---
+
 # Plugin-Design-System — High-Level
 
 Dieses Dokument erklärt die **drei Schichten** des Plugin-Designs und die Regeln, wann welche Token-Quelle genutzt wird. Konkrete Token-Werte: [`design/README.md`](design/README.md).

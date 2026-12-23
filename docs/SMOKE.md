@@ -1,3 +1,9 @@
+---
+plugin: finance-ledger
+bereich: internal
+summary: "Was gegen einen Mock geprüft ist, ist spezifiziert, nicht getestet (CORE-TEST-02)."
+---
+
 # GUI-Smoke — Checkliste
 
 Was gegen einen Mock geprüft ist, ist spezifiziert, nicht getestet (CORE-TEST-02). Diese Liste läuft gegen ein **laufendes** Obsidian mit einem getrackten Fixture-Vault.

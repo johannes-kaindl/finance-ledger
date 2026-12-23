@@ -1,3 +1,9 @@
+---
+plugin: finance-ledger
+bereich: internal
+summary: "Vor allem anderen — F27/F29 wurden in der Anfrage zusammengezogen."
+---
+
 # Finance Plugin — UI-Cookbook
 
 > Status: 2026-05-26 · Erstellt anlässlich der AdminLTE-Anfrage. Komplementiert `docs/design.md` (Token-/Wiring-Stand) um konkrete UI-Pattern + Chart-Strategie für trigger-driven Slice-11+-Items (F27/F29).
