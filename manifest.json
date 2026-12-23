@@ -3,7 +3,7 @@
   "name": "Finance Ledger",
   "version": "0.18.2",
   "minAppVersion": "1.15.1",
-  "description": "View and triage hledger journals: filterable transaction table, balance and category dashboards, and categorizer-rule management synced with an external importer.",
+  "description": "View and triage hledger journals: filterable transaction table, balance and category dashboards, categorizer rules, and a built-in bank CSV import.",
   "author": "Johannes Kaindl",
   "authorUrl": "https://github.com/johannes-kaindl",
   "isDesktopOnly": false

@@ -28,7 +28,7 @@ Der eingebaute CSV-Import läuft im Plugin selbst, auf Desktop und Mobil, und sc
 ### Aktionen
 
 - **Journal aus CSVs neu aufbauen (eingebaut)** — Befehl, der `journal.ledger` und `accounts.ledger` direkt im Plugin erzeugt: kein Python, kein `uv`, kein Subprozess. Läuft auch mobil. Die Konten-Konfiguration kommt aus einer `konten.yaml` im Vault (Einstellung „Konten-Datei").
-- **CSV-Import-Modal** — mehrere CSVs hinzufügen, je Datei eine Anti-Duplikat-Vorschau ansehen, dann importieren. Alles im Plugin: kein Python, kein Subprozess und keine temporäre Datei außerhalb des Vaults — läuft deshalb auch mobil.
+- **CSV-Import-Modal** — mehrere CSVs hinzufügen, je Datei eine Anti-Duplikat-Vorschau ansehen, dann importieren. Alles im Plugin: kein Python, kein Subprozess und keine temporäre Datei außerhalb des Vaults — läuft deshalb auch mobil. Die ausgewählten Dateien dürfen irgendwo auf deinem Gerät liegen; der Import liest sie dort und legt eine Kopie in deinem Finanz-Ordner ab.
 - **Re-Import** — fährt den eingebauten Import erneut, mit UI-Sperre und Counter-Reset
 - **Schnappschuss vor dem Regel-Schreiben** — vor jeder Änderung sichert das Plugin die betroffenen Regel-Notizen in seinem Ordner in der Vault-Konfiguration, aufbewahrt nach Großvater-Vater-Sohn (die 6 neuesten von heute, dazu je der älteste der letzten 7 Tage, 4 Wochen und 6 Monate; der jüngste Lauf bleibt immer; Läufe, die Regel-Notizen gelöscht haben, bleiben zusätzlich, die neuesten 50). **Zurückholen…** unter *Frühere Stände* im Tab „Regeln“ stellt den Stand vor einer Änderung wieder her.
 - **Categorizer-Rule-Modal** — neue Pattern-Regel definieren, mit Live-Trefferzähler und Konflikt-Prüfung; schreibt nach `categorizer-rules/`

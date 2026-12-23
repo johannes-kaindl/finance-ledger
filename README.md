@@ -28,7 +28,7 @@ The built-in CSV import runs inside the plugin, on desktop and mobile, and write
 ### Actions
 
 - **Rebuild journal from CSVs (built-in)** — a command that produces `journal.ledger` and `accounts.ledger` inside the plugin: no Python, no `uv`, no subprocess. Works on mobile too. Account configuration comes from a `konten.yaml` in the vault (setting: *accounts file*).
-- **CSV import modal** — add several CSVs, see an anti-duplicate preview per file, then run the import. All of it inside the plugin: no Python, no subprocess, no temporary files outside the vault — so it works on mobile too.
+- **CSV import modal** — add several CSVs, see an anti-duplicate preview per file, then run the import. All of it inside the plugin: no Python, no subprocess, no temporary files outside the vault — so it works on mobile too. The files you pick may lie anywhere on your device; the import reads them there and writes a copy into your finance folder.
 - **Re-import** — re-runs the built-in import with a UI lock and counter reset
 - **Snapshot before writing rules** — before every change the plugin saves the affected rule notes in its folder inside the vault configuration, kept under grandfather-father-son rotation (the 6 newest of today, plus the oldest of each of the last 7 days, 4 weeks and 6 months; the newest run always stays; runs that deleted rule notes are kept in addition, the newest 50). **Restore…** under *Earlier states* in the rules tab brings back the state from before a change.
 - **Categorizer rule modal** — define a new pattern rule with a live match counter and conflict check; writes to `categorizer-rules/`
