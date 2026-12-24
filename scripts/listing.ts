@@ -73,6 +73,12 @@ async function warte<T>(cdp: Cdp, ausdruck: string, was: string, ms = 20_000): P
 // Vault und Plugin
 // ---------------------------------------------------------------------------
 
+/**
+ * Die Hub-Ansicht abbauen, ihr Blatt aber behalten. Kein `detach`: `activeLeaf` zeigt danach noch auf das geschlossene Blatt (bis zum verzögerten
+ * Layout-Lauf), `getLeaf(false)` gibt es zurück, und die nächste Ansicht entsteht unsichtbar (Obsidian 1.16.2, `getUnpinnedLeaf`).
+ */
+const HUB_LEEREN = `for (const l of app.workspace.getLeavesOfType("finance-hub")) await l.setViewState({ type: "empty" });`;
+
 async function dialogeZu(cdp: Cdp): Promise<void> {
   await cdp.evaluate(`
     for (let i = 0; i < 4; i++) {
@@ -98,7 +104,7 @@ async function neuAufbauen(cdp: Cdp): Promise<void> {
 /** Vault auf die Listing-Daten stellen, Finanzordner setzen, Journal durch das Plugin bauen lassen. */
 async function frisch(cdp: Cdp, vault: string): Promise<void> {
   await dialogeZu(cdp);
-  await cdp.evaluate(`app.workspace.detachLeavesOfType("finance-hub"); await app.plugins.disablePlugin(${q(PLUGIN_ID)}); return true;`);
+  await cdp.evaluate(`${HUB_LEEREN} await app.plugins.disablePlugin(${q(PLUGIN_ID)}); return true;`);
   for (const eintrag of readdirSync(vault)) if (eintrag !== ".obsidian") rmSync(join(vault, eintrag), { recursive: true, force: true });
   await warte(cdp, `app.vault.getFiles().every((f) => !f.path.startsWith(${q(`${ORDNER}/`)}))`, "Obsidian sieht die alten Dateien noch");
   cpSync(join(cwd(), FIXTURE), vault, { recursive: true });
@@ -129,8 +135,10 @@ async function hub(cdp: Cdp, tab: "ledger" | "category" | "saldo" | "tbc" | "rul
   await dialogeZu(cdp);
   await cdp.evaluate(`
     app.saveLocalStorage("finance:filterState", JSON.stringify({ dateFrom: "", dateTo: "", counterparty: "", account: ${q(konto)}, tags: "" }));
-    app.workspace.detachLeavesOfType("finance-hub");
-    const leaf = app.workspace.getLeaf(false);
+    ${HUB_LEEREN}
+    // Die Ansicht entsteht neu, damit jeder Reiter Filter, Journal und Regeln frisch liest.
+    const leaf = app.workspace.getMostRecentLeaf(app.workspace.rootSplit);
+    await leaf.setViewState({ type: "empty" });
     await leaf.setViewState({ type: "finance-hub", active: true });
     app.workspace.setActiveLeaf(leaf, { focus: true });
     leaf.view.showTab(${q(tab)});
@@ -463,7 +471,7 @@ async function main(): Promise<void> {
     try {
       if (mobil) { await mobilAus(cdp); cdp = await haenge(); }
       await dialogeZu(cdp);
-      await cdp.evaluate(`app.workspace.detachLeavesOfType("finance-hub"); app.saveLocalStorage("finance:filterState", null); await app.plugins.disablePlugin(${q(PLUGIN_ID)}); return true;`);
+      await cdp.evaluate(`${HUB_LEEREN} app.saveLocalStorage("finance:filterState", null); await app.plugins.disablePlugin(${q(PLUGIN_ID)}); return true;`);
       buildVault({ repoRoot: cwd(), vaultDir: vault, fixtureDir: join(cwd(), "docs/images/fixture"), generator: "make-ledger.mjs", pluginId: PLUGIN_ID });
     } catch (e) {
       fehler++;
