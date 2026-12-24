@@ -4,6 +4,10 @@ All notable changes to the Finance Ledger plugin. Format after [Keep a Changelog
 
 ## [Unreleased]
 
+### Fixed
+
+- The rule preview counts matches per rule type, as the import does (paypal-sub rules match the PayPal text, substring rules skip PayPal postings and self transfers).
+
 ## [0.18.3] — 2026-12-23
 
 ### Changed
