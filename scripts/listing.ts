@@ -19,7 +19,7 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, write
 import { join } from "node:path";
 import { argv, cwd, env, exit } from "node:process";
 
-import { type Cdp, attachTo, bereiteInstanzVor, closeExtraLeaves, installiereAbbruch, mitAufraeumen, pollUntil, requireVisible } from "../../../tools/obsidian-cdp/cdp.js";
+import { type Cdp, attachTo, bereiteInstanzVor, clickReal, closeExtraLeaves, installiereAbbruch, mitAufraeumen, pollUntil, requireVisible } from "../../../tools/obsidian-cdp/cdp.js";
 import { mobilAus, mobilEin } from "../../../tools/obsidian-cdp/chat-layout.js";
 import { bereichSetzen, dunkelBereit, herkunftAus, nimmMotiv, sequenzSchrift, type Herkunft, type Motiv } from "../../../tools/obsidian-cdp/listing.js";
 import type { Schritt } from "../../../tools/obsidian-cdp/sequenz.js";
@@ -54,6 +54,40 @@ const flag = (name: string): string | undefined => {
 
 /** Der Treiber erkennt den Zustand nicht (anderes DOM, andere Version): der Lauf bricht ab. */
 class ZustandUnbekannt extends Error {}
+
+/** Eine Logzeile je Schritt, mit Uhrzeit; der letzte steht in der Fehlermeldung des Motivs. */
+let letzterSchritt = "";
+function spur(text: string): void {
+  letzterSchritt = text;
+  console.log(`    · ${new Date().toISOString().slice(11, 23)} ${text}`);
+}
+
+/** Seit dem letzten Aufbau hat das Fenster neu geladen oder ist abgestürzt. */
+let neugeladen = false;
+
+/**
+ * Sagt im Log, wenn das Fenster während eines Schritts wegnavigiert, neu lädt oder abstürzt, samt Fehlern aus der Konsole.
+ * `frameRequestedNavigation` nennt den Anlass (`reload`, `anchorClick`, `scriptInitiated` …), soweit Chromium ihn meldet.
+ */
+async function beobachten(cdp: Cdp): Promise<void> {
+  cdp.on("Page.frameRequestedNavigation", (p) => {
+    const e = p as { reason?: string; url?: string };
+    spur(`EREIGNIS Navigation angefordert: ${e.reason} → ${e.url}`);
+  });
+  cdp.on("Page.frameNavigated", (p) => {
+    const f = (p as { frame?: { parentId?: string; url?: string } }).frame;
+    if (f?.parentId) return;
+    neugeladen = true;
+    spur(`EREIGNIS Fenster neu geladen: ${f?.url}`);
+  });
+  cdp.on("Inspector.targetCrashed", () => {
+    neugeladen = true;
+    spur("EREIGNIS Renderer abgestürzt");
+  });
+  await cdp.send("Page.enable");
+  await cdp.send("Inspector.enable");
+  await cdp.mitschnitt((zeile) => console.log(`    ! ${new Date().toISOString().slice(11, 23)} ${zeile}`));
+}
 
 async function diagnose(cdp: Cdp): Promise<string> {
   const ordner = env["LISTING_DIAGNOSE"] ?? join(cwd(), OUT_DIR);
@@ -94,15 +128,18 @@ async function dialogeZu(cdp: Cdp): Promise<void> {
 
 /** Der Befehl „Rebuild journal“ samt Rückfrage; wartet, bis das Plugin den Lauf vermerkt hat. */
 async function neuAufbauen(cdp: Cdp): Promise<void> {
+  spur("Journal neu bauen");
   const vorher = await cdp.evaluate<string>(`return (await ${PLUGIN}.loadData())?.lastReimportTimestamp ?? "";`);
   await cdp.evaluate(`app.commands.executeCommandById(${q(`${PLUGIN_ID}:finance-rebuild-journal`)}); return true;`);
   await warte(cdp, `(() => { const b = [...document.querySelectorAll(".modal-container button")].find((e) => e.textContent.trim() === "Rebuild"); b?.click(); return !!b; })()`, "die Rückfrage zum Neuaufbau erschien nicht");
   await warte(cdp, `((await ${PLUGIN}.loadData())?.lastReimportTimestamp ?? "") !== ${q(vorher)}`, "der Neuaufbau lief nicht durch");
+  spur("Journal gebaut, Dialoge schließen");
   await dialogeZu(cdp);
 }
 
 /** Vault auf die Listing-Daten stellen, Finanzordner setzen, Journal durch das Plugin bauen lassen. */
 async function frisch(cdp: Cdp, vault: string): Promise<void> {
+  spur("Vault neu aufbauen");
   await dialogeZu(cdp);
   await cdp.evaluate(`${HUB_LEEREN} await app.plugins.disablePlugin(${q(PLUGIN_ID)}); return true;`);
   for (const eintrag of readdirSync(vault)) if (eintrag !== ".obsidian") rmSync(join(vault, eintrag), { recursive: true, force: true });
@@ -132,6 +169,7 @@ async function frisch(cdp: Cdp, vault: string): Promise<void> {
 
 /** Der Finance-Hub als einziges Blatt im Hauptbereich, auf dem gewünschten Reiter. `konto` filtert den Ledger. */
 async function hub(cdp: Cdp, tab: "ledger" | "category" | "saldo" | "tbc" | "rules", konto = ""): Promise<void> {
+  spur(`Ansicht öffnen: Reiter ${tab}`);
   await dialogeZu(cdp);
   await cdp.evaluate(`
     app.saveLocalStorage("finance:filterState", JSON.stringify({ dateFrom: "", dateTo: "", counterparty: "", account: ${q(konto)}, tags: "" }));
@@ -152,6 +190,9 @@ async function hub(cdp: Cdp, tab: "ledger" | "category" | "saldo" | "tbc" | "rul
 /** Echter Klick auf die Mitte des Elements, das `finde` liefert. */
 async function klickAuf(cdp: Cdp, finde: string, was: string): Promise<{ x: number; y: number }> {
   const p = await warte<{ x: number; y: number }>(cdp, `(() => { const e = ${finde}; if (!e) return null; const r = e.getBoundingClientRect(); return r.height > 1 ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : null; })()`, `${was} fehlt`);
+  // Nennt das Element, das unter dem Zeiger liegt, wenn es nicht das Ziel ist.
+  const fremd = await cdp.evaluate<string>(`const z = ${finde}; const o = document.elementFromPoint(${p.x}, ${p.y}); return !z || !o || z === o || z.contains(o) ? "" : o.tagName + "." + o.getAttribute("class");`);
+  spur(`Klick: ${was} bei ${Math.round(p.x)},${Math.round(p.y)}${fremd ? ` (dort liegt ${fremd})` : ""}`);
   const m = { x: p.x, y: p.y, button: "left", clickCount: 1 };
   await cdp.send("Input.dispatchMouseEvent", { ...m, type: "mouseMoved", button: "none" });
   await cdp.send("Input.dispatchMouseEvent", { ...m, type: "mousePressed" });
@@ -291,13 +332,18 @@ async function ohneFesteZahl(cdp: Cdp): Promise<void> {
   if (treffer) throw new Error(`der Regel-Dialog nennt „${treffer[0]} accounts“ (feste Zahl im Plugin): Motiv erst nach dem Release aufnehmen, das den Satz ändert`);
 }
 
+/** Kontofeld füllen wie der GUI-Smoke (`scripts/gui-smoke.ts`): Wert setzen und `input` melden, ohne Fokus und damit ohne native Vorschlagsliste. */
+async function kontoSetzen(cdp: Cdp): Promise<void> {
+  spur("Kontofeld füllen");
+  await cdp.evaluate(`const i = ${KONTOFELD}; i.value = ${q(REGEL)}; i.dispatchEvent(new Event("input", { bubbles: true })); return true;`);
+}
+
 async function regelDialog(cdp: Cdp): Promise<Rect> {
   const box = await fenster(cdp, 460, 860);
   await hub(cdp, "tbc");
   await dialogOeffnen(cdp);
   await ohneFesteZahl(cdp);
-  await cdp.evaluate(`${KONTOFELD}.focus(); return true;`);
-  await cdp.send("Input.insertText", { text: REGEL });
+  await kontoSetzen(cdp);
   await cdp.evaluate(`document.activeElement?.blur?.(); return true;`);
   await sleep(500);
   await zeigerWeg(cdp);
@@ -309,9 +355,10 @@ async function regelDialog(cdp: Cdp): Promise<Rect> {
 async function regelAnlegen(cdp: Cdp): Promise<void> {
   await hub(cdp, "tbc");
   await dialogOeffnen(cdp);
-  await cdp.evaluate(`${KONTOFELD}.focus(); return true;`);
-  await cdp.send("Input.insertText", { text: REGEL });
-  await cdp.evaluate(`${SPEICHERN}.click(); return true;`);
+  await kontoSetzen(cdp);
+  spur("Klick: „Save rule“");
+  if (!(await clickReal(cdp, SPEICHERN))) throw new ZustandUnbekannt(`Knopf „Save rule“ fehlt (HTML: ${await diagnose(cdp)})`);
+  spur("auf Dialog-Ende und Regel-Notiz warten");
   await warte(cdp, `!document.querySelector(".modal-container")`, "die Regel wurde nicht gespeichert");
   await warte(cdp, `app.vault.getMarkdownFiles().some((f) => app.metadataCache.getFileCache(f)?.frontmatter?.ledger_account === ${q(REGEL)})`, "die neue Regel-Notiz fehlt");
   await neuAufbauen(cdp);
@@ -321,9 +368,11 @@ async function vorherNachher(cdp: Cdp, stand: "vorher" | "nachher"): Promise<Rec
   await fenster(cdp, 520, 700);
   if (stand === "nachher") await regelAnlegen(cdp);
   await kategorienBaum(cdp);
+  spur("Blatt auf 440 × 520 stellen");
   const box = await bereichSetzen(cdp, 440, 520);
   await zeigerWeg(cdp);
   await sleep(600);
+  spur("Bildinhalt prüfen");
   await sichtbar(cdp, box, stand === "vorher" ? ["Uncategorized", "119.90"] : ["Bike", "89.00", "Uncategorized", "30.90"]);
   return box;
 }
@@ -418,6 +467,7 @@ async function main(): Promise<void> {
     const c = await attachTo("workspace", port, REPO_NAME);
     if (!c) throw new Error(`Kein Obsidian-Fenster mit dem Vault "${REPO_NAME}" auf Port ${port}.`);
     await requireVisible(c);
+    await beobachten(c);
     console.log(`Instanz: ${(await bereiteInstanzVor(c, { pluginIds: [PLUGIN_ID], nurVault: REPO_NAME, sprache: "en" })).hinweis}`);
     return c;
   };
@@ -432,11 +482,35 @@ async function main(): Promise<void> {
     await dunkelBereit(cdp, { zoom: 1 });
   };
 
+  /** Wartet nach einem Neuladen, bis `app` wieder steht; ist die Verbindung weg, wird neu angehängt. */
+  const appDa = async (): Promise<void> => {
+    const ende = Date.now() + 45_000;
+    let grund = "";
+    while (Date.now() < ende) {
+      try {
+        if (await cdp.evaluate<boolean>("return !!window.app?.workspace?.layoutReady && !!window.app.plugins;", { timeoutMs: 3000 })) return;
+        grund = "app fehlt";
+      } catch (e) {
+        grund = (e as Error).message;
+        if (/Verbindung geschlossen/.test(grund)) cdp = await haenge().catch(() => cdp);
+      }
+      await sleep(500);
+    }
+    throw new Error(`Obsidian kommt nach dem Neuladen nicht zurück: ${grund}`);
+  };
+
   await mitAufraeumen(async () => {
     await bereit();
     let unberuehrt = false;
     for (const name of dran) {
       try {
+        console.log(`  … ${name}`);
+        if (neugeladen) {
+          await appDa();
+          await bereit();
+          neugeladen = false;
+          unberuehrt = false;
+        }
         const istMobil = name.endsWith("-mobil");
         const v = LESEN.find((x) => x.name === name.replace(/-mobil$/, ""));
         if (istMobil && !mobil) {
@@ -456,6 +530,7 @@ async function main(): Promise<void> {
           async run(c) {
             const box = v ? await lesen(c, v, istMobil) : name === "regel" ? await regelDialog(c) : await vorherNachher(c, name as "vorher" | "nachher");
             await ohneVerbotenes(c);
+            spur("Bild aufnehmen");
             return box;
           },
         };
@@ -463,13 +538,15 @@ async function main(): Promise<void> {
       } catch (e) {
         fehler++;
         unberuehrt = false;
-        console.log(`  ✗ ${name}: ${(e as Error).message}`);
+        console.log(`  ✗ ${name}: ${(e as Error).message}\n    letzter Schritt: ${letzterSchritt}`);
         if (e instanceof ZustandUnbekannt) throw e;
       }
     }
   }, async () => {
     try {
-      if (mobil) { await mobilAus(cdp); cdp = await haenge(); }
+      spur("Aufräumen: auf app warten");
+      await appDa();
+      if (mobil) { await mobilAus(cdp); cdp = await haenge(); await appDa(); }
       await dialogeZu(cdp);
       await cdp.evaluate(`${HUB_LEEREN} app.saveLocalStorage("finance:filterState", null); await app.plugins.disablePlugin(${q(PLUGIN_ID)}); return true;`);
       buildVault({ repoRoot: cwd(), vaultDir: vault, fixtureDir: join(cwd(), "docs/images/fixture"), generator: "make-ledger.mjs", pluginId: PLUGIN_ID });
