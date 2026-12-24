@@ -1,7 +1,7 @@
 {
   "id": "finance-ledger",
   "name": "Finance Ledger",
-  "version": "0.18.3",
+  "version": "0.18.4",
   "minAppVersion": "1.16.2",
   "description": "View and triage hledger journals: filterable transaction table, balance and category dashboards, categorizer rules, and a built-in bank CSV import.",
   "author": "Johannes Kaindl",
