@@ -35,8 +35,8 @@ const ORDNER = "Finance";
 const JOURNAL = `${ORDNER}/Ledger/journal.ledger`;
 /** iPhone Pro Max, wie bei den Schwester-Plugins. */
 const TELEFON: Rect = { x: 0, y: 0, width: 440, height: 956 };
-/** Sequenz: Fenstermaß in CSS-Pixeln. Schmal, damit die Schrift im Clip lesbar bleibt. */
-const SEQUENZ = { name: "zuordnen", breite: 440, hoehe: 480, dichte: 3 };
+/** Sequenz: Fenstermaß in CSS-Pixeln. Höchstens 438 × 409, sonst fällt 12-px-Schrift im Clip unter 26 px (clipwerk, Referenz Plugin-Stücke). */
+const SEQUENZ = { name: "zuordnen", breite: 420, hoehe: 408, dichte: 3 };
 /** Feste Konten, die der Import jedem in `accounts.ledger` schreibt: sie dürfen in keinem Bild stehen. */
 const VERBOTEN = /Sparkasse|Wuestenrot|LBS_|Musterstadt|Leasing:VW|KK_Muster|Otto_Muster|Mia_Muster|Mieter_/;
 /** Hinweis im Regel-Dialog mit fester Zahl, auf jedem Vault falsch. */
