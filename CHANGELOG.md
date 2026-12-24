@@ -4,6 +4,8 @@ All notable changes to the Finance Ledger plugin. Format after [Keep a Changelog
 
 ## [Unreleased]
 
+## [0.18.5] — 2026-12-24
+
 ### Fixed
 
 - A rebuild no longer writes built-in personal accounts into `accounts.ledger`; it declares the accounts from your configuration, rules and transactions and keeps every `account` line that is already there. Counters use the singular for one.
