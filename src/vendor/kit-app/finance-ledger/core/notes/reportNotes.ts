@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.1, src/apps/finance-ledger/core/notes/reportNotes.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.3, src/apps/finance-ledger/core/notes/reportNotes.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * Import-Report (Etappe E7 des Importer-Ports, portiert aus `output/report.py`): eine Notiz `import_report.md` neben
  * dem Journal mit der Zusammenfassung je Konto, der Validierung, den TBC- und unkategorisierten Buchungen, der
@@ -88,7 +88,7 @@ function intro(ctx: ImporterContext, anzahl: number, today: string, journalLinkP
 	return (
 		"# Import-Report — Finanzplan\n\n" +
 		`> [!info] Auto-generiert am ${today}\n` +
-		`> ${anzahl} Buchungen aus den Sparkasse-CSVs in den Ledger-Output importiert. Per Konto Cent-genau validiert. ` +
+		`> ${anzahl} Buchungen aus den Bank-CSVs in den Ledger-Output importiert. Per Konto Cent-genau validiert. ` +
 		`Output: [[${journalLinkPath}/journal.ledger|journal.ledger]] (siehe Sektion 7+8 für die Vertrags- und Konto-Notes).`
 	);
 }

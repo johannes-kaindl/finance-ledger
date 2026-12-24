@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.1, src/apps/finance-ledger/obsidian/ui/categorizerRuleModal.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.3, src/apps/finance-ledger/obsidian/ui/categorizerRuleModal.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { App, Modal, Notice, Setting, setIcon } from 'obsidian';
 import type { Transaction } from '../../core/parser/ledger';
 import { loadCategorizerRules, toRuleNote, type CategorizerRule } from '../categorizer-rules/loader';
@@ -9,7 +9,7 @@ import { checkRulePattern } from '../categorizer-rules/check';
 import { createCategorizerRule } from '../categorizer-rules/writer';
 import { loadAccountSuggestions } from '../categorizer-rules/accountSuggestions';
 import type { ResolvedFinancePaths } from '../state/financePaths';
-import { t } from '../../strings';
+import { t, tPlural } from '../../strings';
 import { splitList } from '../../../../kit/split-list';
 import { openNote } from '../../../../kit-obsidian/open-note';
 import { errorMessage } from '../../../../kit/error-message';
@@ -170,7 +170,7 @@ export class CategorizerRuleModal extends Modal {
       }
 
       matchEl.empty();
-      matchEl.createSpan({ text: t('modal.categorizerRule.matches', tbcMatches) });
+      matchEl.createSpan({ text: tPlural('modal.categorizerRule.matches', tbcMatches) });
       if (nonTbcMatches > 0) {
         setIcon(matchEl.createSpan({ cls: 'fl-inline-icon fl-warning' }), 'alert-triangle');
         matchEl.createSpan({ cls: 'fl-warning', text: t('modal.categorizerRule.reclassified', nonTbcMatches) });

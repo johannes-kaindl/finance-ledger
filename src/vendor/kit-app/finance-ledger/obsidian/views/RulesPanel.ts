@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.1, src/apps/finance-ledger/obsidian/views/RulesPanel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.3, src/apps/finance-ledger/obsidian/views/RulesPanel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Der Tab „Regeln“: Konflikte und unvollständige Regeln oben, dann die aktiven Regeln nach Konto mit Trefferzahl, veraltete Regeln und frühere Stände.
 // Jede Änderung fragt vorher (die Dialoge bzw. `confirmAction`), läuft als ein Lauf (`categorizer-rules/ops`) und bietet danach den Neuaufbau an.
 import { Component, Notice, Setting, type App } from 'obsidian';
@@ -26,7 +26,7 @@ import type { PluginData } from '../types/plugin-data';
 import { renderNotConfigured } from './emptyState';
 import { renderEmptyState } from '../../../../kit-obsidian/empty-state';
 import type { FinancePanel, HubNavigate } from './hub/panelTypes';
-import { getLang, t } from '../../strings';
+import { getLang, t, tPlural } from '../../strings';
 import { makeActivatable } from '../../../../kit-obsidian/activatable';
 
 /** So viele frühere Stände zeigt der Tab. */
@@ -221,7 +221,7 @@ export class RulesPanel implements FinancePanel {
       const el = this.section(body, `${group.account} (${group.rules.length})`, 'fl-rules-group');
       for (const rule of group.rules) {
         const parts = [
-          m.journalRead ? t('rules.row.hits', hits.get(rule.path) ?? 0) : t('rules.row.noJournal'),
+          m.journalRead ? tPlural('rules.row.hits', hits.get(rule.path) ?? 0) : t('rules.row.noJournal'),
           t('rules.row.priority', rule.priority),
         ];
         if (rule.patternType === 'paypal-sub') parts.unshift('PayPal');

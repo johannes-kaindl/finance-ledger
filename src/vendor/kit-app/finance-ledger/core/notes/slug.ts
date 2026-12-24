@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.1, src/apps/finance-ledger/core/notes/slug.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.3, src/apps/finance-ledger/core/notes/slug.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * Ableitungen aus einem Ledger-Konto: Dateiname und Anzeigename.
  *

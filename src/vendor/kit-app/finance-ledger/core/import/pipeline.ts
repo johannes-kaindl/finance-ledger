@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.1, src/apps/finance-ledger/core/import/pipeline.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.3, src/apps/finance-ledger/core/import/pipeline.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * Der Importlauf: CSVs lesen, entdoppeln, kategorisieren, Journal schreiben.
  *
@@ -25,7 +25,6 @@ import { silentLog, type LogPort, type VaultPort } from "../ports";
 import { decodeLatin1, decodeUtf8OrLatin1 } from "../../../../kit/decode-text";
 import type { CategorizationResult, SignDependentRule } from "./categorize";
 import { txHash } from "./dedupe";
-import { defaultSignRules, signRuleAccounts } from "./defaultSignRules";
 import { detectSchema, SCHEMA_VISA } from "./detectSchema";
 import {
 	categorizeAll,
@@ -132,7 +131,7 @@ interface ParsedFile {
 
 export async function runImport(options: ImportOptions): Promise<ImportResult> {
 	const log = options.log ?? silentLog;
-	const signRules = options.signRules ?? defaultSignRules(options.ctx.wurzeln, options.ctx.ordner);
+	const signRules = options.signRules ?? [];
 
 	const parsed = await readCsvFiles(options, log);
 	const { transactions, duplicatesSkipped } = dedupeAcrossFiles(parsed, log);
@@ -146,10 +145,16 @@ export async function runImport(options: ImportOptions): Promise<ImportResult> {
 
 	const journalPath = joinVaultPath(options.outDir, JOURNAL_FILENAME);
 	const accountsPath = joinVaultPath(options.outDir, ACCOUNTS_FILENAME);
+	const bisher = await declaredBefore(options.vault, accountsPath);
 	await options.vault.write(journalPath, formatJournal(categorized));
 	await options.vault.write(
 		accountsPath,
-		formatAccounts(options.ctx, options.rules, signRuleAccounts(signRules)),
+		formatAccounts(
+			options.ctx,
+			options.rules,
+			categorized.flatMap((c) => [c.posting, c.result.gegenAccount]),
+			bisher,
+		),
 	);
 	const writtenFiles = [journalPath, accountsPath];
 
@@ -191,6 +196,22 @@ export async function runImport(options: ImportOptions): Promise<ImportResult> {
 		importReportWritten: importReport.length > 0,
 		dateRange: dateRange(transactions),
 	};
+}
+
+/**
+ * Die `account`-Zeilen des bisherigen Kontenplans, Name → Zeile im Wortlaut. Der Neuaufbau nimmt nie eine Deklaration
+ * zurück: welche Journal-Datei sie noch braucht (Unterordner, `include`, andere Schreibweisen, noch nicht synchronisiert),
+ * ist von hier aus nicht zu entscheiden, und `; type:`-Tags stehen nur in diesen Zeilen.
+ */
+async function declaredBefore(vault: VaultPort, accountsPath: string): Promise<Map<string, string>> {
+	const lines = new Map<string, string>();
+	if (!(await vault.exists(accountsPath))) return lines;
+	for (const line of (await vault.read(accountsPath)).split(/\r?\n/)) {
+		const name = /^account[ \t]+(.*?)(?=\t| {2}|$)/.exec(line)?.[1]?.trim();
+		// Bei doppelter Deklaration darf die Zeile ohne Tag die mit `; type:` nicht ersetzen.
+		if (name && !(lines.get(name)?.includes(";") && !line.includes(";"))) lines.set(name, line.trimEnd());
+	}
+	return lines;
 }
 
 /**

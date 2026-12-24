@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.1, src/apps/finance-ledger/core/notes/berichtNotes.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.3, src/apps/finance-ledger/core/notes/berichtNotes.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * Monats-, Quartals- und Jahresberichte (Etappe E5 des Importer-Ports, portiert aus `output/monatsbericht.py`,
  * `quartalsbericht.py` und `jahresbericht.py`).
@@ -373,13 +373,13 @@ function renderAuto(
 	if (sichten.privat !== null && sichten.vermietung !== null) {
 		sektionen.push(
 			`## 🏠 Privat-only (${kontoLinks(ctx, (rolle) => PRIVAT_ROLLEN.has(rolle))})\n\n` +
-				"> Konto 1 (Hauptkonto) + Konto 2 (Familienpool) + Visa — ohne Konto 3 Vermietung.\n\n" +
+				"> Die oben verlinkten privaten Konten — ohne die Vermietung.\n\n" +
 				`### Kennzahlen\n\n${kennzahlenTabelle(sichten.privat)}\n\n` +
 				`### Ausgaben pro Top-Kategorie\n\n${kategorienTabelle(ctx, sichten.privat)}`,
 		);
 		sektionen.push(
 			`## 🏘️ Vermietung-only (${kontoLinks(ctx, (rolle) => rolle === VERMIETUNG_ROLLE)})\n\n` +
-				"> Nur Konto 3 (Vermietung) — Mieteinnahmen und Bewirtschaftungs-Ausgaben.\n\n" +
+				"> Nur das Vermietungskonto — Mieteinnahmen und Bewirtschaftungs-Ausgaben.\n\n" +
 				`### Kennzahlen\n\n${kennzahlenTabelle(sichten.vermietung)}\n\n` +
 				`### Ausgaben pro Top-Kategorie\n\n${kategorienTabelle(ctx, sichten.vermietung)}`,
 		);
@@ -416,7 +416,7 @@ function renderAuto(
 
 function kopfCallout(periode: Periode, info: PeriodeInfo, today: string, dreiSichten: boolean): string {
 	const sichtenText = dreiSichten
-		? "Drei Sichten parallel: Gesamt (inkl. Vermietung), Privat-only (Konto 1+2+Visa), Vermietung-only (Konto 3)."
+		? "Drei Sichten parallel: Gesamt (inkl. Vermietung), Privat-only (ohne Vermietung), Vermietung-only."
 		: "Eine Sicht: Gesamt (kein Konto mit der Rolle `vermietung` konfiguriert).";
 	if (periode.art === "monat") {
 		return (

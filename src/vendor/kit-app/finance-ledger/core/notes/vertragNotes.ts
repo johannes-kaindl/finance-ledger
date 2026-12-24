@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.1, src/apps/finance-ledger/core/notes/vertragNotes.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.3, src/apps/finance-ledger/core/notes/vertragNotes.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * Vertrags-Notizen — je wiederkehrender Zahlung eine Notiz.
  *
@@ -163,7 +163,7 @@ const IBAN_FORM = /^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/;
  *
  * Die Mandatsreferenz ist die verlässlichste Quelle und hat deshalb Vorrang vor
  * allem, was sich aus dem Verwendungszweck herauslesen lässt. Eine IBAN ist keine: Bausparkassen tragen die IBAN des Zahlers
- * als Mandatsreferenz ein (gemessen Welle 34 am Bestand, `LBS Sued – Bauspar`), sie stand als Aktenzeichen in der Notiz.
+ * als Mandatsreferenz ein (gemessen Welle 34 am Bestand), sie stand als Aktenzeichen in der Notiz.
  * Die echte Nummer steht dort im Verwendungszweck ohne Stichwort, davor ein Muster zu raten wäre bei einem Vertrag geraten.
  */
 export function extractVertragsnummer(

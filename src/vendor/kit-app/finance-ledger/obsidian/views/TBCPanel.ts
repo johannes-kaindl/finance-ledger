@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.1, src/apps/finance-ledger/obsidian/views/TBCPanel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.3, src/apps/finance-ledger/obsidian/views/TBCPanel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { App, Notice } from 'obsidian';
 import { readJournal } from '../ledgerReads';
 import { renderDiagnosticsBanner } from './diagnosticsBanner';
@@ -10,7 +10,7 @@ import { rebuildAndRecord, RebuildBusyError } from '../rebuild';
 import type { PluginData } from '../types/plugin-data';
 import { notConfiguredMessage, importerEnvFor, type ResolvedFinancePaths } from '../state/financePaths';
 import type { FinancePanel } from './hub/panelTypes';
-import { t } from '../../strings';
+import { t, tPlural } from '../../strings';
 import { renderNotConfigured, renderNoJournal } from './emptyState';
 import { showText } from '../../../../kit-obsidian/show-text';
 import { confirmRebuild } from '../ui/confirmOverwrite';
@@ -105,7 +105,7 @@ export class TBCPanel implements FinancePanel {
   }
 
   private updateCounter(count: number): void {
-    this.counterEl.setText(t('tbc.counter', count));
+    this.counterEl.setText(tPlural('tbc.counter', count));
   }
 
   private openCounterpartyNote(counterparty: string, event?: MouseEvent): void {
