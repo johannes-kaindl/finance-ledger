@@ -1,0 +1,20 @@
+# Invented example account for the store pictures. No real bank, account number or person.
+kontowurzeln:
+  asset: Assets
+  liability: Liabilities
+  income: Income
+  expense: Expenses
+  equity: Equity
+  clearing: Clearing
+kategorien:
+  unkategorisiert: Uncategorized
+konten:
+  - id: checking
+    iban: DEMO-CHECKING
+    ledger_account: "Assets:Checking"
+    bank: Example Bank
+    konto_typ: giro
+    konto_rolle: checking
+    csv_schema: camt52
+    inhaber: Sam Field
+    filename: "Checking.md"

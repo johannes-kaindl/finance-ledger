@@ -1,0 +1,14 @@
+Auftragskonto;Buchungstag;Valutadatum;Buchungstext;Verwendungszweck;Glaeubiger ID;Mandatsreferenz;Kundenreferenz (End-to-End);Sammlerreferenz;Lastschrift Ursprungsbetrag;Auslagenersatz Ruecklastschrift;Beguenstigter/Zahlungspflichtiger;Kontonummer/IBAN;BIC (SWIFT-Code);Betrag;Waehrung;Info
+DEMO-CHECKING;01.10.26;01.10.26;CREDIT;Salary;;;;;;;Employer;;;2400,00;EUR;Umsatz gebucht
+DEMO-CHECKING;02.10.26;02.10.26;TRANSFER;Rent;;;;;;;Landlord;;;-850,00;EUR;Umsatz gebucht
+DEMO-CHECKING;03.10.26;03.10.26;CARD;Card payment;;;;;;;Market Hall;;;-54,30;EUR;Umsatz gebucht
+DEMO-CHECKING;05.10.26;05.10.26;CARD;Card payment;;;;;;;Corner Bakery;;;-4,60;EUR;Umsatz gebucht
+DEMO-CHECKING;06.10.26;06.10.26;DIRECT DEBIT;Electricity;;;;;;;Power Company;;;-62,00;EUR;Umsatz gebucht
+DEMO-CHECKING;08.10.26;08.10.26;CARD;Card payment;;;;;;;Market Hall;;;-47,85;EUR;Umsatz gebucht
+DEMO-CHECKING;10.10.26;10.10.26;CARD;Card payment;;;;;;;Bike Shop;;;-89,00;EUR;Umsatz gebucht
+DEMO-CHECKING;12.10.26;12.10.26;CARD;Card payment;;;;;;;Corner Bakery;;;-5,50;EUR;Umsatz gebucht
+DEMO-CHECKING;15.10.26;15.10.26;CARD;Card payment;;;;;;;Market Hall;;;-61,20;EUR;Umsatz gebucht
+DEMO-CHECKING;17.10.26;17.10.26;CARD;Card payment;;;;;;;Book Nook;;;-18,90;EUR;Umsatz gebucht
+DEMO-CHECKING;19.10.26;19.10.26;CARD;Card payment;;;;;;;Corner Bakery;;;-4,60;EUR;Umsatz gebucht
+DEMO-CHECKING;22.10.26;22.10.26;CARD;Card payment;;;;;;;Market Hall;;;-38,40;EUR;Umsatz gebucht
+DEMO-CHECKING;24.10.26;24.10.26;CARD;Card payment;;;;;;;Flower Stall;;;-12,00;EUR;Umsatz gebucht

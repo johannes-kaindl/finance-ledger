@@ -40,3 +40,34 @@ Bis 2026-11-18 standen hier deutsche Wurzeln (`Ausgaben:Groceries:Northwind`), w
 - Den Aufnahme-Vault (`npm run shots -- --setup` legt ihn an) **in der Zweitinstanz öffnen** und ihm vertrauen. ⚠️ **Nicht über einen `obsidian://`-Link** — der geht an die *reguläre* Instanz, die den Protokoll-Handler hält. Ein frisches Profil erfährt seinen Vault über die **eigene `obsidian.json`** (`{"vaults":{"<id>":{"path":"…","ts":…,"open":true}}}`), und die liest Obsidian **nur beim Start**: erst schreiben, dann starten. Das Rezept in `scripts/shots.ts` zeigt den Dreizeiler.
 - **Den eigenen Build im Aufnahme-Vault** (`npm run deploy` mit `OBSIDIAN_PLUGIN_DIR` auf dessen Plugin-Ordner). `npm run shots` baut und deployt nicht selbst: es fotografiert, was installiert ist, nicht was im Arbeitsbaum liegt — und meldet dabei Erfolg.
 - Die Aufnahmesprache ist **app-weit** (`localStorage["language"]`): der Treiber stellt sie auf Englisch und **danach auf den Vorwert zurück** — sonst startet der Arbeits-Vault des Maintainers in der Aufnahmesprache.
+
+## Store listing
+
+The pictures for the Obsidian store and the clip are composed in clipwerk (`plugins/finance-ledger`) from recordings made by `scripts/listing.ts` (`npm run listing`). The output (`out/listing/`) is not tracked; next to each picture lies a JSON file with size, font size of the main spot, commit, versions and date. The README images above stay with `npm run shots`.
+
+State: default theme in dark, no ribbon, no status bar, no sidebars, the finance hub as the only tab. Phone pictures use Obsidian's mobile emulation, 440 × 956; the emulation is not the device.
+
+Data is invented (`fixture/listing/`): one checking account with an opening balance of 1,200.00 as of 2026-09-30, thirteen payments in October 2026, five rules. No bank, account number, person or brand is real. The journal is built by the plugin itself (**Rebuild journal**) from `october.csv`. Sums the pictures rest on: expenses 1,248.35 (Home 912.00, Food 216.45, without a rule 119.90), balance 2,351.65; after a rule for Bike Shop: Bike 89.00, without a rule 30.90.
+
+No recording may show one of the fixed accounts the import writes into `accounts.ledger`, or the sentence with a fixed number of accounts in the rule dialog.
+
+| Recording | Must show | The run fails unless |
+|---|---|---|
+| `kategorien` | Expense categories with Home and Food expanded, amounts and shares. | the four sums are there |
+| `ledger-ausgaben`, `ledger-food` | The ledger filtered to `Expenses` and to `Food`, with the sum of the visible rows. | 12 rows with 1,248.35 and 7 rows with 216.45 |
+| `salden` | The account with balance and as-of date. | balance 2,351.65 |
+| `offen` | The three payments without a rule. | the three amounts and their total 119.90 |
+| `regeln` | The five rules. | all five patterns are listed |
+| `<name>-mobil` | The same on the phone. | the same sums, at least one row in view |
+| `vorher`, `nachher` | The categories before and after a rule for Bike Shop. | the rule is saved through the dialog and the journal rebuilt |
+| `regel` | The dialog for a new rule. | the dialog names no fixed number of accounts |
+| `zuordnen/` | **Classify** at Bike Shop, type the account, **Save rule**, the row is gone and two remain. | the same, and the rule is in a note afterwards |
+
+The recordings come in two groups. The first (reading only) runs without `--only`. The second (`zuordnen`, `regel`, `vorher`, `nachher`) runs only when named; `zuordnen` and `regel` end red as long as the rule dialog says "117+ declared accounts".
+
+```bash
+npm run build && npm run shots -- --setup --port <port>
+npm run listing -- --port <port>                                   # reading recordings, desktop and phone
+npm run listing -- --port <port> --only zuordnen,regel,vorher,nachher
+npm run listing -- --list
+```

@@ -6,6 +6,8 @@ main.js
 .parity.mjs
 .gui-smoke.mjs
 .shots.mjs
+.listing.mjs
+out/
 
 # Interne Arbeitsdokumente (maintainer-lokal, nie veroeffentlichen)
 docs/superpowers/specs/*
