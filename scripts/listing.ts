@@ -355,7 +355,7 @@ async function kontoSetzen(cdp: Cdp): Promise<void> {
 }
 
 async function regelDialog(cdp: Cdp): Promise<Rect> {
-  const box = await fenster(cdp, 460, 860);
+  const box = await fenster(cdp, 400, 860);
   await hub(cdp, "tbc");
   await dialogOeffnen(cdp);
   await dialogPruefen(cdp);
