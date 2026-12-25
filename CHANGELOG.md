@@ -4,6 +4,24 @@ All notable changes to the Finance Ledger plugin. Format after [Keep a Changelog
 
 ## [Unreleased]
 
+### Changed
+
+- If `data.json` is there but cannot be read (damaged or half synced), the plugin does not start. Until now it started with default settings. The file stays as it is. A notice names it and offers “Start over with default settings”, which keeps the damaged file under another name. As soon as a readable version arrives, for example from Obsidian Sync, the plugin starts by itself.
+- An account type behind a single space (`account Loan ; type: L`) no longer counts, because hledger reads it as part of the name. Put two spaces in front of the semicolon.
+
+### Fixed
+
+- The import and the rebuild no longer rewrite `accounts.ledger`. Your own lines (commodity, comments, indented lines, order) stay as they are, and only missing accounts are added.
+- `journal.ledger` and `opening_balances.ledger` now state that the decimal mark is a point. With a line of your own such as `commodity 1.000,00 EUR` in `accounts.ledger`, hledger could otherwise read 39.95 as 3995.
+- A line `account Name  with two spaces` written by an earlier import made hledger refuse the whole file. The import corrects exactly these lines.
+- Account names with a space at the edge, several spaces or a tab are written the way hledger reads them.
+- The account view reads types the way hledger does, and it finds the note of an account whose name contains several or non-breaking spaces.
+- Account suggestions for a rule no longer carry the comment that stands behind the account in `accounts.ledger`. In a rule saved with one, the comment is left out when booking.
+- A rebuild no longer writes built-in personal accounts into `accounts.ledger`.
+- Stored versions of a file now follow it when it is renamed or moved.
+- If a settings change cannot be saved, for example on a full disk, a notice says so. Until now it was lost without a message when Obsidian closed.
+- Command line: a control character in an answer can no longer clear the terminal or cover earlier lines.
+
 ## [0.18.5] — 2026-12-24
 
 ### Fixed
