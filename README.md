@@ -99,7 +99,7 @@ kategorien:
   unkategorisiert: Uncategorized
 ```
 
-Name only the categories you want to change; the keys are `wohnen`, `tech_abos`, `versicherung`, `lebensmittel`, `essen_auswaerts`, `kommunikation`, `mobilitaet`, `steuern`, `gesundheit`, `freizeit`, `sonstiges`, `online_shopping`, `spende`, `mitgliedschaft`, `privat_transfers`, `bankgebuehren`, `unkategorisiert`. A folder name must be a single segment and may belong to one category only; an unknown key or a duplicate is reported when `konten.yaml` is read. The import creates its own accounts (bank fees, catch-all) under the folder names you chose.
+Name only the categories you want to change; the keys are `wohnen`, `tech_abos`, `versicherung`, `lebensmittel`, `essen_auswaerts`, `kommunikation`, `mobilitaet`, `steuern`, `gesundheit`, `freizeit`, `sonstiges`, `online_shopping`, `spende`, `mitgliedschaft`, `privat_transfers`, `bankgebuehren`, `unkategorisiert`. A folder name must be a single segment and may belong to one category only; an unknown key or a duplicate is reported when `konten.yaml` is read. The import creates its own accounts (bank fees, catch-all) under the folder names you chose. Postings without a category carry the tag `unkategorisiert`, or `uncategorized` once both the expense root and the folder for `unkategorisiert` have a name of their own.
 
 ## Install
 
@@ -191,7 +191,7 @@ Settings → Community plugins → **Finance Ledger**:
 
 <img src="https://raw.githubusercontent.com/johannes-kaindl/finance-ledger/main/docs/images/settings.png" width="820" alt="The Appearance page of the plugin settings: a live preview with income in green and expenses in red, a sign-convention dropdown, and three colour-scheme tiles (Classic selected, Monochrome, Inverted).">
 
-- **Amount display**: sign mode (*intuitive*: income +, expenses − · *accounting*: raw, as in hledger) plus a colour scheme (classic / monochrome / inverted) shown as swatch tiles with a live preview. Cash flow follows the setting, balances stay sign-based; colour follows the account type and is orthogonal to the sign.
+- **Amount display**: sign mode (*intuitive*: income +, expenses − · *accounting*: raw, as in hledger) plus a colour scheme (classic / monochrome / inverted) shown as swatch tiles with a live preview. Cash flow follows the setting, balances stay sign-based; colour follows the account type and is orthogonal to the sign. The setting does not reach the notes: the `ausgaben_…_eur` fields there show expenses as positive amounts, and a negative amount means that refunds outweigh the expenses of that category.
 - Vault-relative paths to ledger, accounts, contracts and categorizer rules
 - **Rule management**: what happens to a merged rule (mark as deprecated, delete, archive) and the archive folder (empty: `_Archive` inside the rules folder)
 - Filter presets (create, edit, delete — stored locally)

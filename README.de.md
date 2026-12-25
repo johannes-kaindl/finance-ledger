@@ -99,7 +99,7 @@ kategorien:
   unkategorisiert: Uncategorized
 ```
 
-Nenne nur die Kategorien, die du ändern willst; die Schlüssel sind `wohnen`, `tech_abos`, `versicherung`, `lebensmittel`, `essen_auswaerts`, `kommunikation`, `mobilitaet`, `steuern`, `gesundheit`, `freizeit`, `sonstiges`, `online_shopping`, `spende`, `mitgliedschaft`, `privat_transfers`, `bankgebuehren`, `unkategorisiert`. Ein Ordnername ist ein einzelnes Segment und gehört genau einer Kategorie; ein unbekannter Schlüssel oder ein doppelter Name wird beim Lesen der `konten.yaml` gemeldet. Die eigenen Konten des Imports (Bankgebühren, Auffangkonto) legt er unter den gewählten Ordnernamen an.
+Nenne nur die Kategorien, die du ändern willst; die Schlüssel sind `wohnen`, `tech_abos`, `versicherung`, `lebensmittel`, `essen_auswaerts`, `kommunikation`, `mobilitaet`, `steuern`, `gesundheit`, `freizeit`, `sonstiges`, `online_shopping`, `spende`, `mitgliedschaft`, `privat_transfers`, `bankgebuehren`, `unkategorisiert`. Ein Ordnername ist ein einzelnes Segment und gehört genau einer Kategorie; ein unbekannter Schlüssel oder ein doppelter Name wird beim Lesen der `konten.yaml` gemeldet. Die eigenen Konten des Imports (Bankgebühren, Auffangkonto) legt er unter den gewählten Ordnernamen an. Buchungen ohne Kategorie tragen den Tag `unkategorisiert`, oder `uncategorized`, sobald die Ausgaben-Wurzel und der Ordner zu `unkategorisiert` beide einen eigenen Namen haben.
 
 ## Installation
 
@@ -180,7 +180,7 @@ Einstellungen → Community-Plugins → **Finance Ledger**:
 
 <img src="https://raw.githubusercontent.com/johannes-kaindl/finance-ledger/main/docs/images/settings.png" width="820" alt="Die Unterseite Appearance der Plugin-Einstellungen: Live-Vorschau mit Einnahmen in Grün und Ausgaben in Rot, das Auswahlfeld für die Vorzeichen-Konvention und drei Farbschema-Kacheln (Classic ausgewählt, Monochrome, Inverted).">
 
-- **Betragsdarstellung**: Vorzeichen-Modus (*intuitiv*: Einnahmen +, Ausgaben − · *buchhalterisch*: roh nach hledger) plus Farbschema (klassisch / monochrom / invertiert) als Swatch-Kacheln mit Live-Vorschau. Der Fluss folgt der Einstellung, Saldi bleiben vorzeichen-basiert; die Farbe hängt am Konto-Typ und ist orthogonal zum Vorzeichen.
+- **Betragsdarstellung**: Vorzeichen-Modus (*intuitiv*: Einnahmen +, Ausgaben − · *buchhalterisch*: roh nach hledger) plus Farbschema (klassisch / monochrom / invertiert) als Swatch-Kacheln mit Live-Vorschau. Der Fluss folgt der Einstellung, Saldi bleiben vorzeichen-basiert; die Farbe hängt am Konto-Typ und ist orthogonal zum Vorzeichen. In den Notizen wirkt die Einstellung nicht: Die Felder `ausgaben_…_eur` zeigen Ausgaben dort als positive Beträge, ein negativer Betrag heißt, dass in dieser Kategorie die Erstattungen überwiegen.
 - Vault-relative Pfade zu Ledger, Konten, Verträgen und Categorizer-Rules
 - **Regel-Verwaltung**: was mit einer zusammengeführten Regel geschieht (als veraltet markieren, löschen, archivieren) und der Archivordner (leer: `_Archive` im Regel-Ordner)
 - Filter-Presets (anlegen, ändern, löschen — lokal gespeichert)

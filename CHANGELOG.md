@@ -8,6 +8,8 @@ All notable changes to the Finance Ledger plugin. Format after [Keep a Changelog
 
 - If `data.json` is there but cannot be read (damaged or half synced), the plugin does not start. Until now it started with default settings. The file stays as it is. A notice names it and offers “Start over with default settings”, which keeps the damaged file under another name. As soon as a readable version arrives, for example from Obsidian Sync, the plugin starts by itself.
 - An account type behind a single space (`account Loan ; type: L`) no longer counts, because hledger reads it as part of the name. Put two spaces in front of the semicolon.
+- The sum under the “Ledger” tab now follows “Sign convention” like the rows above it: with “Intuitive”, expenses are negative there too. If bank accounts are in the table as well, the sum stays the balance of both sides. This changes the display only. No sum in your existing notes changes, and there is nothing to check in them.
+- If you use a chart of accounts in another language (expense root and the folder for uncategorized postings both renamed), the import now tags such postings `uncategorized` instead of `unkategorisiert`. The next import writes the new tag on your older postings too. Filters, saved filters and the import report treat both spellings alike. If you search the journal with `hledger` or another tool, look for both spellings.
 
 ### Fixed
 
