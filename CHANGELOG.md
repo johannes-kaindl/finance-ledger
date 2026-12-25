@@ -4,6 +4,17 @@ All notable changes to the Finance Ledger plugin. Format after [Keep a Changelog
 
 ## [Unreleased]
 
+### Changed
+
+- The explanation above the balances and the title of the column now say what is counted: transactions after the as of date. Those on that day are already part of the opening balance, as before. No number changes.
+
+### Fixed
+
+- A booking text with `|` or a line break no longer breaks the sample table of a contract note.
+- A mandate reference with a quotation mark no longer breaks the properties of a contract note. Contract notes now write such a reference the way mandate notes do: a character that SEPA references do not allow becomes an underscore.
+- The pattern in a rule note and the name of an imported file in the report always stay plain text.
+- In the list of earlier versions of a statement CSV, the text of a row sits in the middle of the row.
+
 ## [0.18.6] — 2026-12-25
 
 ### Changed
