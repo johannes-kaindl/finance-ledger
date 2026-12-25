@@ -6,7 +6,7 @@ summary: "This walks you from an empty vault to your first balance overview."
 
 # Getting started
 
-This walks you from an empty vault to your first balance overview. You need Obsidian 1.15.1 or newer, the plugin installed (see the [README](https://github.com/johannes-kaindl/finance-ledger/blob/main/README.md#install)) and one or more bank CSV exports. The built-in import reads the bank export **Excel (CSV-CAMT V8)** and Visa transaction CSVs.
+This walks you from an empty vault to your first balance overview. You need Obsidian 1.16.2 or newer, the plugin installed (see the [README](https://github.com/johannes-kaindl/finance-ledger/blob/main/README.md#install)) and one or more bank CSV exports. The built-in import reads two formats, both from the German Sparkasse: the export **Excel (CSV-CAMT V8)** and the transaction CSV of its Visa card.
 
 ## 1. Enable the plugin and choose the finance folder
 
@@ -21,17 +21,17 @@ Create `konten.yaml` in the finance folder (the file name is the **Accounts file
 ```yaml
 konten:
   - id: checking
-    iban: GB00ACME00000001
+    iban: DEMO0000000001
     ledger_account: "Assets:Bank:Everyday Checking"
-    bank: Acme Bank
+    bank: Example Bank
     konto_typ: giro
     konto_rolle: checking
-    csv_schema: camt52
+    csv_schema: sparkasse_camt52
     inhaber: Jane Doe
     filename: "Account 01 – Everyday Checking.md"
 ```
 
-`csv_schema` is `camt52` for the CAMT export and `sparkasse_visa` for a Visa CSV.
+`csv_schema` is `sparkasse_camt52` for the CAMT export and `sparkasse_visa` for a Visa CSV. In `iban` put the account number without spaces, as in the first column of the CSV. The import matches transactions to the account by this number.
 
 The import creates a few accounts of its own (catch-all, bank fees, opening balance) under German root names such as `Ausgaben:` unless you add a `kontowurzeln:` block to this file; the README section *Account names* shows it. Accounts you name yourself, like the one above, keep your names.
 
@@ -52,7 +52,7 @@ anfangssaldo_eur: 1234,56
 anfangssaldo_stand_am: 2026-09-26
 ```
 
-Run **Rebuild journal from CSVs (built-in)** again. Transactions before that date are no longer counted twice. Until you do this, the balance overview warns that it shows *only transaction movement, NOT the real bank balance*.
+Run **Rebuild journal from CSVs (built-in)** again. Transactions up to and including that date are no longer counted twice. Until you do this, the balance overview warns that it shows *only transaction movement, NOT the real bank balance*.
 
 ## 6. Look at the result
 

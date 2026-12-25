@@ -2,7 +2,7 @@
 
 > [🇬🇧 English](https://github.com/johannes-kaindl/finance-ledger/blob/main/README.md) · 🇩🇪 Deutsch
 
-Obsidian-Plugin, das hledger-Journale als filterbare Tabellen mit Saldo- und Kategorie-Dashboards, Transaktions-Triage und Categorizer-Rule-Verwaltung rendert — aufgebaut aus deinen Bank-CSVs durch den eingebauten Import.
+Obsidian-Plugin, das hledger-Journale als filterbare Tabellen mit Saldo- und Kategorie-Dashboards, Transaktions-Triage und Categorizer-Rule-Verwaltung rendert — aufgebaut vom eingebauten Import aus den CSV-Exporten der Sparkasse.
 
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](https://github.com/johannes-kaindl/finance-ledger/blob/main/LICENSE) [![Docs: CC BY-SA 4.0](https://img.shields.io/badge/docs-CC%20BY--SA%204.0-lightgrey.svg)](https://github.com/johannes-kaindl/finance-ledger/blob/main/LICENSE-DOCS) [![Release](https://img.shields.io/github/v/release/johannes-kaindl/finance-ledger?label=release)](https://github.com/johannes-kaindl/finance-ledger/releases) ![Platform](https://img.shields.io/badge/platform-Obsidian%20%7C%20Desktop%2BMobile-lightgrey)
 
@@ -29,10 +29,11 @@ Der eingebaute CSV-Import läuft im Plugin selbst, auf Desktop und Mobil, und sc
 
 ### Aktionen
 
-- **Journal aus CSVs neu aufbauen (eingebaut)** — Befehl, der `journal.ledger` und `accounts.ledger` direkt im Plugin erzeugt: kein Python, kein `uv`, kein Subprozess. Läuft auch mobil. Die Konten-Konfiguration kommt aus einer `konten.yaml` im Vault (Einstellung „Konten-Datei").
+- **Journal aus CSVs neu aufbauen (eingebaut)** — Befehl, der im Plugin `journal.ledger` schreibt und in `accounts.ledger` fehlende Konten ergänzt: kein Python, kein `uv`, kein Subprozess. Deine eigenen Zeilen in `accounts.ledger` bleiben stehen. Läuft auch mobil. Die Konten-Konfiguration kommt aus einer `konten.yaml` im Vault (Einstellung „Konten-Datei").
+- **Unterstützte Bank-Exporte** — zwei CSV-Formate, beide von der Sparkasse: **Excel (CSV-CAMT V8)** für Girokonten und die Umsatz-CSV ihrer Visa-Karte. Eine Datei mit anderen Spalten wird nicht importiert, die Meldung sagt, warum.
 - **CSV-Import-Modal** — mehrere CSVs hinzufügen, je Datei eine Anti-Duplikat-Vorschau ansehen, dann importieren. Alles im Plugin: kein Python, kein Subprozess und keine temporäre Datei außerhalb des Vaults — läuft deshalb auch mobil. Die ausgewählten Dateien dürfen irgendwo auf deinem Gerät liegen; der Import liest sie dort und legt eine Kopie in deinem Finanz-Ordner ab.
 - **Re-Import** — fährt den eingebauten Import erneut, mit UI-Sperre und Counter-Reset
-- **Schnappschuss vor dem Regel-Schreiben** — vor jeder Änderung sichert das Plugin die betroffenen Regel-Notizen in seinem Ordner in der Vault-Konfiguration, aufbewahrt nach Großvater-Vater-Sohn (die 6 neuesten von heute, dazu je der älteste der letzten 7 Tage, 4 Wochen und 6 Monate; der jüngste Lauf bleibt immer; Läufe, die Regel-Notizen gelöscht haben, bleiben zusätzlich, die neuesten 50). **Zurückholen…** unter *Frühere Stände* im Tab „Regeln“ stellt den Stand vor einer Änderung wieder her.
+- **Schnappschuss vor dem Regel-Schreiben** — bevor du an Regeln etwas änderst, sichert das Plugin die betroffenen Regel-Notizen in seinem Ordner in der Vault-Konfiguration, aufbewahrt nach Großvater-Vater-Sohn (die 6 neuesten von heute, dazu je der älteste der letzten 7 Tage, 4 Wochen und 6 Monate; der jüngste Lauf bleibt immer; Läufe, die Regel-Notizen gelöscht haben, bleiben zusätzlich, die neuesten 50). **Zurückholen…** unter *Frühere Stände* im Tab „Regeln“ stellt den Stand vor einer Änderung wieder her. Der Neuaufbau des Journals macht keinen Schnappschuss: Er erneuert nur den erzeugten Block in einer Regel-Notiz, dein eigener Text außerhalb des Blocks bleibt stehen.
 - **Categorizer-Rule-Modal** — neue Pattern-Regel definieren, mit Live-Trefferzähler und Konflikt-Prüfung; schreibt nach `categorizer-rules/`
 - **Konto-Vorschläge** — Type-Ahead aus `accounts.ledger` plus Frontmatter-Crawl, dedupliziert
 - **Deep-Link-URI** — `obsidian://finance?mode=filter&kategorie=…` (auch `empfaenger=`, `account=`) zur Filter-Steuerung von außen
@@ -61,13 +62,13 @@ parseOpeningBalances(text: string): Map<account, {amount, standAm}>
 
 `computeSaldo(account)` = `opening.amount + Summe(tx mit tx.date > opening.standAm)`.
 
-Bootstrap-Ablauf: Du trägst den aktuellen Bank-Saldo und das heutige Datum ins Frontmatter der Konto-Notiz ein (`anfangssaldo_eur` + `anfangssaldo_stand_am`). Der CSV-Import schreibt daraus `opening_balances.ledger`. Das Plugin filtert dann die Buchungen vor dem Stand-Am.
+Bootstrap-Ablauf: Du trägst den aktuellen Bank-Saldo und das heutige Datum ins Frontmatter der Konto-Notiz ein (`anfangssaldo_eur` + `anfangssaldo_stand_am`). Der CSV-Import schreibt daraus `opening_balances.ledger`. Das Plugin lässt dann die Buchungen bis einschließlich Stand-Am weg, weil der Anfangssaldo sie schon enthält.
 
 ## Voraussetzungen
 
 - **Obsidian 1.16.2 oder neuer**, Desktop und Mobile (`isDesktopOnly: false`).
-- Ein **hledger-Journal im Vault** — `journal.ledger`, `accounts.ledger` und optional `opening_balances.ledger`. Ohne Journal zeigen die Ansichten nichts an.
-- Für den **eingebauten** Journal-Aufbau aus CSVs: eine `konten.yaml` im Vault. Kein Python, kein `uv` — dieser Weg läuft auch mobil.
+- Ein **hledger-Journal im Vault** — `journal.ledger`, `accounts.ledger` und optional `opening_balances.ledger`. Ohne Journal zeigen die Ansichten nichts an. Ein selbst geschriebenes Journal geht in der Form, die der Import schreibt: erste Zeile wie `2026-01-31 * Name`, an jeder Buchungszeile ein Betrag mit Dezimalpunkt und `EUR`, eine Leerzeile zwischen den Buchungen. Was anders geschrieben ist, lassen die Ansichten weg.
+- Für den **eingebauten** Journal-Aufbau aus CSVs: Exporte in einem der zwei Formate unter *Unterstützte Bank-Exporte* und eine `konten.yaml` im Vault. Kein Python, kein `uv` — dieser Weg läuft auch mobil.
 - Optional `vertraege.yaml` (Vertrags-Notizen) und `sparziele.yaml` (Sparziele) neben der `konten.yaml`. Der Python-Importer wird nicht gebraucht.
 
 ### Kontonamen
@@ -138,7 +139,7 @@ Das Pie-Chart-Symbol in der Seitenleiste öffnet das Dashboard. Alles Weitere ü
 | `Rename account in rules` | fragt altes und neues Konto ab und benennt es in allen Regeln um |
 | `Archive deprecated rules` / `Delete deprecated rules` | verschiebt oder löscht alle als veraltet markierten Regeln, nach Rückfrage |
 | `Restore rules before the last change` | holt den jüngsten gesicherten Stand zurück, nach Rückfrage |
-| `Rebuild journal from CSVs (built-in)` | baut `journal.ledger` und `accounts.ledger` neu — ohne externen Prozess |
+| `Rebuild journal from CSVs (built-in)` | baut `journal.ledger` neu und ergänzt fehlende Konten in `accounts.ledger` — ohne externen Prozess |
 | `CSV importieren` | Mehrfach-Upload mit Dedup; ersetzt er eine gleichnamige Datei, bleibt die alte Fassung gesichert |
 | `Frühere Fassung einer Umsatz-CSV zurückholen` | holt die frühere Fassung einer beim Import ersetzten Umsatzdatei zurück; danach das Journal neu aufbauen |
 

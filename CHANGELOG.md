@@ -6,6 +6,9 @@ All notable changes to the Finance Ledger plugin. Format after [Keep a Changelog
 
 ### Changed
 
+- README, the guide and the plugin description now say which bank exports the import reads: **Excel (CSV-CAMT V8)** and the Visa card CSV of the German Sparkasse. The import itself is unchanged.
+- The README now names the form a journal needs that you write yourself. The views leave out what is written differently, as before.
+- The README now says that rebuilding the journal takes no snapshot of rule notes. It only renews the generated block in them.
 - The explanation above the balances and the title of the column now say what is counted: transactions after the as of date. Those on that day are already part of the opening balance, as before. No number changes.
 
 ### Fixed
