@@ -57,7 +57,6 @@ No recording may show one of the collective accounts the import writes into `acc
 | `ledger-ausgaben`, `ledger-food` | The ledger filtered to `Expenses` and to `Food`, with the sum of the visible rows. | 12 rows with 1,248.35 and 7 rows with 216.45 |
 | `salden` | The account with balance and as-of date. | balance 2,351.65 |
 | `offen` | The three payments without a rule. | the three amounts and their total 119.90 |
-| `regeln` | The five rules. | all five patterns are listed |
 | `<name>-mobil` | The same on the phone. | the same sums, at least one row in view |
 | `vorher`, `nachher` | The categories before and after a rule for Bike Shop. | before: no Bike account and 119.90 without a rule; after: the rule is saved through the dialog, the journal rebuilt, Bike 89.00 and 30.90 without a rule |
 | `regel` | The dialog for a new rule for Bike Shop with `Expenses:Bike`. | both values are in the fields, it matches 1 transaction and **Save rule** is there |

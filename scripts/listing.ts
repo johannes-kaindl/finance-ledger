@@ -306,11 +306,6 @@ const LESEN: Lesen[] = [
     werte: ["89.00", "18.90", "12.00", "119.90"],
     desktop: ["Bike Shop", "Book Nook", "Flower Stall", "89.00", "119.90"], mobil: ["Bike Shop", "Book Nook", "Flower Stall"],
   },
-  {
-    name: "regeln", hauptstelle: ".workspace-leaf.mod-active .setting-item-name", blatt: [440, 640], zustand: (c) => hub(c, "rules"),
-    werte: ["employer", "landlord", "market hall", "corner bakery", "power company"],
-    desktop: ["employer", "landlord", "market hall", "corner bakery", "power company"], mobil: ["market hall"],
-  },
 ];
 
 async function lesen(cdp: Cdp, v: Lesen, mobil: boolean): Promise<Rect> {
