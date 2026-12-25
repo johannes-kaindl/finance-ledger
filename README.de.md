@@ -6,7 +6,9 @@ Obsidian-Plugin, das hledger-Journale als filterbare Tabellen mit Saldo- und Kat
 
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](https://github.com/johannes-kaindl/finance-ledger/blob/main/LICENSE) [![Docs: CC BY-SA 4.0](https://img.shields.io/badge/docs-CC%20BY--SA%204.0-lightgrey.svg)](https://github.com/johannes-kaindl/finance-ledger/blob/main/LICENSE-DOCS) [![Release](https://img.shields.io/github/v/release/johannes-kaindl/finance-ledger?label=release)](https://github.com/johannes-kaindl/finance-ledger/releases) ![Platform](https://img.shields.io/badge/platform-Obsidian%20%7C%20Desktop%2BMobile-lightgrey)
 
-<img src="https://raw.githubusercontent.com/johannes-kaindl/finance-ledger/main/docs/images/hero.png" width="640" alt="Obsidian mit geöffneter Konto-Notiz links und dem Finance-Hub rechts: eine filterbare Buchungstabelle mit Datum, Empfänger, Konto-Chips, Beträgen und Tags.">
+<p align="center"><img src="https://raw.githubusercontent.com/johannes-kaindl/finance-ledger/main/docs/images/hero-clip.webp" width="800" alt="Eine Liste offener Zahlungen im Finance-Hub. „Classify“ öffnet einen Dialog für Bike Shop, das Konto Expenses:Bike wird eingetippt und die Regel gespeichert. Zwei offene Zahlungen bleiben."></p>
+
+<p align="center">Eine offene Zahlung zuordnen, ein Konto wählen und die Regel speichern. In ihre Kategorie wandert die Zahlung beim nächsten Neuaufbau; die Pausen sind zum Lesen geschnitten.</p>
 
 > Plugin-ID: `finance-ledger` (bis 2026-06-10: `finance`).
 

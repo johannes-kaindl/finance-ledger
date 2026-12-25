@@ -8,7 +8,7 @@ Aufnahme: `npm run shots -- --setup`, **Zweitinstanz** mit eigenem Profil starte
 
 | Datei | Klasse | referenziert von | muss zeigen |
 |---|---|---|---|
-| `hero.png` | hero | `README.md`, `README.de.md` | Das ganze Fenster: Notizbaum links, der Finance-Hub rechts auf dem Reiter **Ledger** — die filterbare Buchungstabelle mit Datum, Empfänger, Konto und Betrag. Das Bild muss auf einen Blick sagen: „ein Kontoauszug, den man filtern kann, in Obsidian" |
+| `hero-clip.webp` | hero-video | `README.md`, `README.de.md`, ganz oben, mit Unterschrift darunter | Der README-Clip aus clipwerk (`plugins/finance-ledger`, gebaut mit `bin/plugin-stueck finance-ledger`) aus der Sequenz `zuordnen/` (§ Store listing; Aufnahme-Commit `c6d0d8b`, Finance Ledger 0.18.5, Obsidian 1.16.2): **Classify** bei Bike Shop, Konto `Expenses:Bike` tippen, **Save rule**, die Zeile ist weg, zwei offene Zahlungen bleiben. Jede Handlung wird vorher angesagt, der Rest des Fensters ist gedimmt. 11,5 s, 1280 px breit, animiertes WebP. Nicht von `npm run shots` aufgenommen, sondern von Hand kopiert. |
 | `dashboard.png` | feature | `README.md`, `README.de.md` | Reiter **Dashboard** mit den Karten (Salden, offene Zuordnungen, wiederkehrende Zahlungen, größte Ausgabenkategorien). Mindestens drei Karten mit echten Zahlen aus dem Fixture |
 | `balances.png` | feature | `README.md`, `README.de.md` | Reiter **Balances**: die drei Konten mit Anfangssaldo, Bewegung und Endstand. Zeigt die Stand-Am-Logik — deshalb muss das Anfangssaldo-Datum sichtbar sein |
 | `categories.png` | feature | `README.md`, `README.de.md` | Reiter **Categories**: die Kategorie-Hierarchie mit Beträgen und Anteil in Prozent, mindestens eine aufgeklappte Ebene |

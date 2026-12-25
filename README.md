@@ -6,7 +6,9 @@ An Obsidian plugin that renders hledger journals as filterable tables with balan
 
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](https://github.com/johannes-kaindl/finance-ledger/blob/main/LICENSE) [![Docs: CC BY-SA 4.0](https://img.shields.io/badge/docs-CC%20BY--SA%204.0-lightgrey.svg)](https://github.com/johannes-kaindl/finance-ledger/blob/main/LICENSE-DOCS) [![Release](https://img.shields.io/github/v/release/johannes-kaindl/finance-ledger?label=release)](https://github.com/johannes-kaindl/finance-ledger/releases) ![Platform](https://img.shields.io/badge/platform-Obsidian%20%7C%20Desktop%2BMobile-lightgrey)
 
-<img src="https://raw.githubusercontent.com/johannes-kaindl/finance-ledger/main/docs/images/hero.png" width="640" alt="Obsidian with an account note open on the left and the Finance hub on the right: a filterable transaction table with date, payee, account chips, amounts and tags.">
+<p align="center"><img src="https://raw.githubusercontent.com/johannes-kaindl/finance-ledger/main/docs/images/hero-clip.webp" width="800" alt="A list of open payments in the Finance hub. Classify opens a dialog for Bike Shop, the account Expenses:Bike is typed in and the rule saved. Two open payments remain."></p>
+
+<p align="center">Classify an open payment, pick an account and save the rule. The payment moves into its category on the next rebuild; the pauses are edited for reading.</p>
 
 > Plugin ID: `finance-ledger` (until 2026-06-10: `finance`).
 

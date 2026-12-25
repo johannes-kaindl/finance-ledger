@@ -108,7 +108,7 @@ const HUB = '.workspace-leaf-content[data-type="finance-hub"]';
 
 interface Shot {
   name: string;
-  klasse: "hero" | "feature" | "detail";
+  klasse: "feature" | "detail";
   run(cdp: Cdp): Promise<Rect | null>;
   /** Läuft nach der Aufnahme, auch wenn sie scheitert: stellt zurück, was `run` verändert hat (Fenstergröße). */
   nachher?(cdp: Cdp): Promise<void>;
@@ -273,31 +273,6 @@ async function panelBox(cdp: Cdp): Promise<Rect | null> {
 }
 
 const SHOTS: Shot[] = [
-  {
-    name: "hero.png",
-    klasse: "hero",
-    async run(cdp) {
-      // Das ganze Fenster: der Hub allein erklärt nicht, dass das in Obsidian lebt.
-      // Links eine echte Notiz statt des leeren „New tab" — sonst zeigt das Hauptbild
-      // zur Hälfte Obsidians Startbildschirm.
-      await cdp.evaluate(`
-        const datei = app.vault.getMarkdownFiles().find((f) => f.path.includes("10-Konten"));
-        if (datei) await app.workspace.getLeaf(false).openFile(datei, { state: { mode: "preview" } });
-        return true;
-      `);
-      // Der Filter des Ledger-Tabs liegt im localStorage des PROFILS (`finance:filterState`) und überlebt
-      // Läufe: der GUI-Smoke setzt über den Kategorie-Klick einen Datumsfilter, und das Hero zeigte danach
-      // eine leere Tabelle. Das Rezept setzt den Zustand, den es zeigen will, selbst (CORE-TEST-21).
-      await cdp.evaluate(`
-        app.saveLocalStorage("finance:filterState", JSON.stringify({ dateFrom: "", dateTo: "", counterparty: "", account: "", tags: "" }));
-        return true;
-      `);
-      await hubTab(cdp, "open-ledger-viewer");
-      await sidebarBreit(cdp, 820);
-      await statusleisteAus(cdp);
-      return null;
-    },
-  },
   {
     name: "dashboard.png",
     klasse: "feature",
