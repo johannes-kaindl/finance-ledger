@@ -21,6 +21,7 @@ All notable changes to the Finance Ledger plugin. Format after [Keep a Changelog
 - Account suggestions for a rule no longer carry the comment that stands behind the account in `accounts.ledger`. In a rule saved with one, the comment is left out when booking.
 - A rebuild no longer writes built-in personal accounts into `accounts.ledger`.
 - Stored versions of a file now follow it when it is renamed or moved.
+- In the import report, the name of a counterparty always stays plain text.
 - If a settings change cannot be saved, for example on a full disk, a notice says so. Until now it was lost without a message when Obsidian closed.
 - Command line: a control character in an answer can no longer clear the terminal or cover earlier lines.
 

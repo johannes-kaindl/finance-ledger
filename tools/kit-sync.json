@@ -87,7 +87,8 @@
         "edit-confirmed",
         "hledger-accounts",
         "strict-text",
-        "editor-write"
+        "editor-write",
+        "quiet-code"
       ],
       "rewrite": [
         [
