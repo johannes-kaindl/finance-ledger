@@ -49,7 +49,7 @@ State: default theme in dark, no ribbon, no status bar, no sidebars, the finance
 
 Data is invented (`fixture/listing/`): one checking account with an opening balance of 1,200.00 as of 2026-09-30, thirteen payments in October 2026, five rules. No bank, account number, person or brand is real. The journal is built by the plugin itself (**Rebuild journal**) from `october.csv`. Sums the pictures rest on: expenses 1,248.35 (Home 912.00, Food 216.45, without a rule 119.90), balance 2,351.65; after a rule for Bike Shop: Bike 89.00, without a rule 30.90.
 
-No recording may show one of the fixed accounts the import writes into `accounts.ledger`, or the sentence with a fixed number of accounts in the rule dialog.
+No recording may show one of the collective accounts the import writes into `accounts.ledger` under German names (cash, bank fees, clearing and the like). The rule dialog must carry the hint *Type-ahead from the declared accounts* and name no number of accounts.
 
 | Recording | Must show | The run fails unless |
 |---|---|---|
@@ -59,15 +59,15 @@ No recording may show one of the fixed accounts the import writes into `accounts
 | `offen` | The three payments without a rule. | the three amounts and their total 119.90 |
 | `regeln` | The five rules. | all five patterns are listed |
 | `<name>-mobil` | The same on the phone. | the same sums, at least one row in view |
-| `vorher`, `nachher` | The categories before and after a rule for Bike Shop. | the rule is saved through the dialog and the journal rebuilt |
-| `regel` | The dialog for a new rule. | the dialog names no fixed number of accounts |
-| `zuordnen/` | **Classify** at Bike Shop, type the account, **Save rule**, the row is gone and two remain. | the same, and the rule is in a note afterwards |
+| `vorher`, `nachher` | The categories before and after a rule for Bike Shop. | before: no Bike account and 119.90 without a rule; after: the rule is saved through the dialog, the journal rebuilt, Bike 89.00 and 30.90 without a rule |
+| `regel` | The dialog for a new rule for Bike Shop with `Expenses:Bike`. | both values are in the fields, it matches 1 transaction and **Save rule** is there |
+| `zuordnen/` | **Classify** at Bike Shop, type the account, **Save rule**, the row is gone and two remain. | the same, the counter says 1 new rule, and the rule is in a note afterwards |
 
-The recordings come in two groups. The first (reading only) runs without `--only`. The second (`zuordnen`, `regel`, `vorher`, `nachher`) runs only when named; `zuordnen` and `regel` end red as long as the rule dialog says "117+ declared accounts".
+Without `--only` everything runs: first the recordings that write a rule (`zuordnen`, `regel`, `vorher`, `nachher`), then the reading ones on the desktop, the phone last.
 
 ```bash
 npm run build && npm run shots -- --setup --port <port>
-npm run listing -- --port <port>                                   # reading recordings, desktop and phone
-npm run listing -- --port <port> --only zuordnen,regel,vorher,nachher
+npm run listing -- --port <port>                                   # everything
+npm run listing -- --port <port> --only zuordnen,regel             # a selection
 npm run listing -- --list
 ```

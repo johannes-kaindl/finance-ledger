@@ -6,14 +6,15 @@
  * ```bash
  * npm run build && npm run shots -- --setup --port <port>
  * # Zweitinstanz mit eigenem Profil und Port, Lock holen, Arbeitsbaum committet (Dach: tools/obsidian-cdp/messlauf.sh mit RUNNER=listing)
- * npm run listing -- --port <port> [--only kategorien,salden-mobil]
+ * npm run listing -- --port <port>                        # alle Motive
+ * npm run listing -- --port <port> [--only regel,zuordnen]
  * ```
  *
  * Die Daten sind erfunden (`docs/images/fixture/listing/`). Das Journal entsteht nicht im Treiber, sondern durch den Befehl „Rebuild journal“ des
  * Plugins aus der CSV. Der Wegwerf-Vault steht am Ende wieder auf dem Stand von `shots.ts --setup`.
  *
- * Zwei Gruppen: `LESEN` läuft ohne `--only`. `REGEL` (Dialog, Vorher/Nachher, Sequenz) läuft nur auf ausdrückliche Wahl; `regel` und `zuordnen`
- * brechen ab, solange der Regel-Dialog eine feste Kontenzahl („117+ declared accounts“) nennt.
+ * Ohne `--only` läuft alles, das Riskanteste zuerst: die Regel-Motive (Sequenz, Dialog, Vorher/Nachher), dann die Lese-Motive am Desktop, zuletzt
+ * mobil (die Emulation wird erst beim Aufräumen zurückgenommen).
  */
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -33,14 +34,16 @@ const OUT_DIR = "out/listing";
 const FIXTURE = "docs/images/fixture/listing/notes";
 const ORDNER = "Finance";
 const JOURNAL = `${ORDNER}/Ledger/journal.ledger`;
+const SNAPSHOTS = `.obsidian/plugins/${PLUGIN_ID}/snapshots`;
 /** iPhone Pro Max, wie bei den Schwester-Plugins. */
 const TELEFON: Rect = { x: 0, y: 0, width: 440, height: 956 };
 /** Sequenz: Fenstermaß in CSS-Pixeln. Höchstens 438 × 409, sonst fällt 12-px-Schrift im Clip unter 26 px (clipwerk, Referenz Plugin-Stücke). */
 const SEQUENZ = { name: "zuordnen", breite: 420, hoehe: 408, dichte: 3 };
-/** Feste Konten, die der Import jedem in `accounts.ledger` schreibt: sie dürfen in keinem Bild stehen. */
-const VERBOTEN = /Sparkasse|Wuestenrot|LBS_|Musterstadt|Leasing:VW|KK_Muster|Otto_Muster|Mia_Muster|Mieter_/;
-/** Hinweis im Regel-Dialog mit fester Zahl, auf jedem Vault falsch. */
-const FESTE_ZAHL = /\d+\+ declared/;
+/** Sammelkonten, die der Import auch unter englischen Wurzeln mit deutschem Namen in `accounts.ledger` schreibt: sie dürfen in keinem Bild stehen. */
+const VERBOTEN = /Bargeld|Selbst-Bewegung|Umbuchung|Eroeffnungsbilanz|Habenzinsen|Bankgebuehren/;
+/** Hinweis am Kontofeld des Regel-Dialogs seit 0.18.5. Davor nannte er eine feste Kontenzahl, die auf jedem Vault falsch war. */
+const KONTO_HINWEIS = "Type-ahead from the declared accounts";
+const FESTE_ZAHL = /\d+\+? declared/;
 
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 const q = (wert: unknown): string => JSON.stringify(wert);
@@ -143,6 +146,8 @@ async function frisch(cdp: Cdp, vault: string): Promise<void> {
   await dialogeZu(cdp);
   await cdp.evaluate(`${HUB_LEEREN} await app.plugins.disablePlugin(${q(PLUGIN_ID)}); return true;`);
   for (const eintrag of readdirSync(vault)) if (eintrag !== ".obsidian") rmSync(join(vault, eintrag), { recursive: true, force: true });
+  // Stände früherer Läufe stünden im Reiter „Rules“ unter „Earlier states“.
+  rmSync(join(vault, SNAPSHOTS), { recursive: true, force: true });
   await warte(cdp, `app.vault.getFiles().every((f) => !f.path.startsWith(${q(`${ORDNER}/`)}))`, "Obsidian sieht die alten Dateien noch");
   cpSync(join(cwd(), FIXTURE), vault, { recursive: true });
   const regeln = readdirSync(join(cwd(), FIXTURE, ORDNER, "55-Categorizer-Rules")).map((f) => `${ORDNER}/55-Categorizer-Rules/${f}`);
@@ -326,10 +331,17 @@ async function dialogOeffnen(cdp: Cdp): Promise<void> {
   await sleep(400);
 }
 
-async function ohneFesteZahl(cdp: Cdp): Promise<void> {
+async function dialogPruefen(cdp: Cdp): Promise<void> {
   const text = await cdp.evaluate<string>(`return ${DIALOG}?.textContent ?? "";`);
   const treffer = FESTE_ZAHL.exec(text);
-  if (treffer) throw new Error(`der Regel-Dialog nennt „${treffer[0]} accounts“ (feste Zahl im Plugin): Motiv erst nach dem Release aufnehmen, das den Satz ändert`);
+  if (treffer) throw new Error(`der Regel-Dialog nennt „${treffer[0]} accounts“ (feste Kontenzahl, alter Build im Vault?)`);
+  if (!text.includes(KONTO_HINWEIS)) throw new Error(`dem Regel-Dialog fehlt der Hinweis „${KONTO_HINWEIS}“`);
+}
+
+/** Muster und Konto stehen so in den Feldern, wie das Bild und die Regel sie brauchen. */
+async function felderPruefen(cdp: Cdp): Promise<void> {
+  const werte = await cdp.evaluate<string[]>(`return [...${DIALOG}.querySelectorAll("input")].map((e) => e.value);`);
+  for (const wert of ["bike shop", REGEL]) if (!werte.includes(wert)) throw new Error(`im Regel-Dialog fehlt der Feldwert „${wert}“ (steht: ${werte.filter(Boolean).join(" | ")})`);
 }
 
 /** Kontofeld füllen wie der GUI-Smoke (`scripts/gui-smoke.ts`): Wert setzen und `input` melden, ohne Fokus und damit ohne native Vorschlagsliste. */
@@ -342,12 +354,13 @@ async function regelDialog(cdp: Cdp): Promise<Rect> {
   const box = await fenster(cdp, 460, 860);
   await hub(cdp, "tbc");
   await dialogOeffnen(cdp);
-  await ohneFesteZahl(cdp);
+  await dialogPruefen(cdp);
   await kontoSetzen(cdp);
   await cdp.evaluate(`document.activeElement?.blur?.(); return true;`);
   await sleep(500);
   await zeigerWeg(cdp);
-  await sichtbar(cdp, box, ["Save rule"], DIALOG);
+  await felderPruefen(cdp);
+  await sichtbar(cdp, box, ["New categorization rule", "Matches: 1 TBC transaction", "Save rule"], DIALOG);
   return box;
 }
 
@@ -374,6 +387,7 @@ async function vorherNachher(cdp: Cdp, stand: "vorher" | "nachher"): Promise<Rec
   await sleep(600);
   spur("Bildinhalt prüfen");
   await sichtbar(cdp, box, stand === "vorher" ? ["Uncategorized", "119.90"] : ["Bike", "89.00", "Uncategorized", "30.90"]);
+  if (stand === "vorher" && (await cdp.evaluate<boolean>(`return ${BLATT}.innerText.includes("Bike");`))) throw new Error("vorher: das Konto Bike steht schon im Baum");
   return box;
 }
 
@@ -383,7 +397,7 @@ async function sequenz(cdp: Cdp, vault: string, herkunft: Herkunft): Promise<str
   await hub(cdp, "tbc");
   // Vorprobe ohne Aufnahme: nennt der Dialog die feste Zahl, entsteht gar nichts.
   await dialogOeffnen(cdp);
-  await ohneFesteZahl(cdp);
+  await dialogPruefen(cdp);
   await dialogeZu(cdp);
   await zeigerWeg(cdp);
   await sleep(500);
@@ -404,6 +418,7 @@ async function sequenz(cdp: Cdp, vault: string, herkunft: Herkunft): Promise<str
       const k = ${SPEICHERN}.getBoundingClientRect();
       return { x: m.x + m.width / 2, y: m.y + m.height / 2, dy: Math.max(0, Math.round(k.bottom + 16 - Math.min(m.bottom, window.innerHeight))) };
     `);
+    await felderPruefen(cdp);
     if (weg.dy > 0) await cdp.send("Input.dispatchMouseEvent", { type: "mouseWheel", x: weg.x, y: weg.y, deltaX: 0, deltaY: weg.dy });
     await sleep(700);
     await sichtbar(cdp, box, ["Save rule"], DIALOG);
@@ -433,6 +448,8 @@ async function sequenz(cdp: Cdp, vault: string, herkunft: Herkunft): Promise<str
   const ziel = join(OUT_DIR, SEQUENZ.name);
   const ergebnis = await aufnehmen(cdp, SEQUENZ.name, schritte, { outDir: ziel, modus: "schritt", clip: box, scale, anschlag: 0.08, vorhalt: 0.8, herkunft: herk });
   await sichtbar(cdp, box, ["Book Nook", "Flower Stall", "30.90"]);
+  await zeigt(cdp, ["1 new rule"]);
+  if (await cdp.evaluate<boolean>(`return !!(${CLASSIFY});`)) throw new Error("die Zeile „Bike Shop“ steht noch in der Liste");
   await ohneVerbotenes(cdp);
   const regeln = join(vault, ORDNER, "55-Categorizer-Rules");
   if (!readdirSync(regeln).some((f) => readFileSync(join(regeln, f), "utf-8").includes(REGEL))) throw new Error("die Regel steht nicht in einer Notiz");
@@ -449,16 +466,17 @@ const GRUPPE_REGEL = [SEQUENZ.name, "regel", "vorher", "nachher"];
 
 async function main(): Promise<void> {
   if (argv.includes("--list")) {
-    console.log(`lesen: ${GRUPPE_LESEN.join(",")}\nregel: ${GRUPPE_REGEL.join(",")}`);
+    console.log(`regel: ${GRUPPE_REGEL.join(",")}\nlesen: ${GRUPPE_LESEN.join(",")}`);
     return;
   }
   const port = Number(flag("--port"));
   if (!Number.isInteger(port) || port < 1024 || port > 65535 || port === 9222) throw new Error("--port <1024-65535> ist Pflicht (Port der eigenen Zweitinstanz, nie 9222).");
   const nur = flag("--only")?.split(",");
-  const alle = [...GRUPPE_LESEN, ...GRUPPE_REGEL];
+  // Reihenfolge des Laufs, auch mit `--only`: mobil zuletzt.
+  const alle = [...GRUPPE_REGEL, ...GRUPPE_LESEN];
   const unbekannt = (nur ?? []).filter((n) => !alle.includes(n));
   if (unbekannt.length > 0) throw new Error(`Unbekanntes Motiv ${unbekannt.join(", ")}; bekannt: ${alle.join(", ")}`);
-  const dran = nur ? alle.filter((n) => nur.includes(n)) : GRUPPE_LESEN;
+  const dran = nur ? alle.filter((n) => nur.includes(n)) : alle;
   const vault = stagingVaultDir(REPO_NAME);
   if (!existsSync(join(vault, ".obsidian"))) throw new Error(`${vault} fehlt: erst npm run shots -- --setup`);
   requireEigenerBuild(join(vault, ".obsidian", "plugins", PLUGIN_ID, "main.js"), join(cwd(), "main.js"));
