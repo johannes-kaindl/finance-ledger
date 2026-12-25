@@ -46,6 +46,8 @@ Der Schwerpunkt liegt auf der **Eigentumsgrenze** aus E3: der Importer darf sein
 | 12 | Das Import-Modal liest die Konten aus `konten.yaml` — Gegenprobe: ohne die Datei zeigt es den Ladefehler | Die Konten-Quelle ist ein Vault-Lesevorgang im echten Modal |
 | 13 | Die CSV-Vorschau zählt neu und Duplikate — Gegenprobe: dieselbe CSV unter anderem Namen ist komplett Duplikat | Datei-Feld, `DataTransfer` und Vergleich gegen den Umsatzordner |
 | 14 | Ein Regel-Schreibvorgang legt einen Schnappschuss mit dem Stand **vorher** an und rotiert den Bestand; Dateien mit fremdem Namen bleiben liegen | echter Mausklick im Regel-Modal, GFS-Aufbewahrung über die Vault-API |
+| 15 | Import-Report: die Nummer eines Kontos, das nicht eingerichtet ist, steht in „Zusammenfassung“ und „Validierung“ als Text | echte CSV im Umsatzordner, echter Import |
+| 16 | Eine neue Mandats-Notiz behält lesbare Eigenschaften, wenn die Mandatsreferenz einen Doppelpunkt enthält | ob die Eigenschaften lesbar sind, sagt nur Obsidians eigener Metadaten-Cache |
 
 ## Was er bewusst nicht prüft
 

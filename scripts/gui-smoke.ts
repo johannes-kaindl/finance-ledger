@@ -110,6 +110,8 @@ const SCHREIBWEISEN_PUNKT = "Kontonummern in mehreren Schreibweisen: jede Buchun
 const SCHMAL_PUNKT = "Schmale Spalte: Beträge in Dashboard und Salden bleiben innerhalb des rechten Rands";
 const EINSTELLUNGEN_PUNKT = "Einstellungen, Gruppe Regel-Verwaltung: die drei Stellungen und der Archivordner speichern über die Oberfläche in data.json";
 const CSV_ZURUECK_PUNKT = "CSV ersetzen, zurückholen: die Datei mit BOM ist wieder byte-gleich";
+const KONTONUMMER_PUNKT = "Import-Report: die Nummer eines Kontos, das nicht eingerichtet ist, steht in beiden Tabellen als Text";
+const MANDAT_PUNKT = "Mandats-Notiz: Obsidian liest die Eigenschaften auch bei einem Doppelpunkt in der Mandatsreferenz";
 const OHNE_ASCII_PUNKT = "Regel aus einem Muster ohne ASCII-Zeichen heißt regel.md, „Zurückholen“ nimmt sie wieder weg";
 
 const PUNKTE = [
@@ -148,6 +150,8 @@ const PUNKTE = [
   "Import-Modal liest die Konten aus konten.yaml",
   "CSV-Vorschau zählt neu und Duplikate",
   CSV_ZURUECK_PUNKT,
+  KONTONUMMER_PUNKT,
+  MANDAT_PUNKT,
   "Regel anlegen sichert als Lauf; alte Schnappschüsse bleiben liegen; „Zurückholen“ nimmt die neue Regel wieder weg",
   "Tab Regeln: Konflikte und unvollständige oben, Gruppen nach Konto mit Trefferzahl, veraltete getrennt",
   "Regel bearbeiten: „Abbrechen“ schreibt nichts, Bestätigen ändert die Notiz und zeigt den Neuaufbau-Hinweis",
@@ -588,6 +592,45 @@ async function pruefeVorschau(cdp: Cdp, root: string): Promise<void> {
     );
   } finally {
     await schliesseModale(cdp);
+  }
+}
+
+/**
+ * Zwei Buchungen aus einer eigenen CSV, ein Import, zwei Punkte: ein Konto, das nicht in `konten.yaml` steht und dessen Nummer wie ein Link aussieht, und eine
+ * Mandatsreferenz mit Doppelpunkt. Die Eigenschaften liest Obsidian selbst (`metadataCache`), der Text der Notiz sagt nicht, ob sie lesbar sind.
+ */
+async function pruefeBankText(cdp: Cdp, root: string): Promise<void> {
+  const vorlage = await readNote(cdp, `${root}/Umsätze/2026-08-31-ME00000001-camt52v8.CSV`);
+  const kopf = vorlage?.split(/\r?\n/)[0];
+  if (!kopf) throw new Vorbedingung("Fixture-CSV fehlt");
+  const pfad = `${root}/Umsätze/gui-smoke-text-camt52v8.CSV`;
+  const mandat = `${root}/50-Mandate/gsmoke__1.md`;
+  const zeileCsv = (konto: string, referenz: string, betrag: string): string => `${konto};02.08.26;02.08.26;LASTSCHRIFT;Stromabschlag;;${referenz};;;;;Acme Power;;;${betrag};EUR;Umsatz gebucht`;
+  const entferne = (): Promise<boolean> => cdp.evaluate<boolean>(`
+    for (const p of ${JSON.stringify([pfad, mandat])}) if (await app.vault.adapter.exists(p)) await app.vault.adapter.remove(p);
+    return true;
+  `);
+  await entferne();
+  try {
+    const csv = [kopf, zeileCsv("GSMOKE [[gui-smoke]]", "", "-11,11"), zeileCsv("GB00ACME00000001", "GSMOKE: 1", "-12,12")].join("\r\n");
+    await cdp.evaluate(`await app.vault.adapter.write(${JSON.stringify(pfad)}, ${JSON.stringify(csv)}); return true;`);
+    await runImport(cdp);
+    const report = (await readNote(cdp, `${root}/Ledger/import_report.md`)) ?? "";
+    const zeilen = report.split("\n").filter((z) => z.startsWith("| `GSMOKE"));
+    record(KONTONUMMER_PUNKT, zeilen.length === 2 && zeilen.every((z) => !z.includes("[[")), zeilen.join(" · ") || "keine Zeile mit dem Konto");
+    // Erst wenn Obsidian die Notiz gelesen hat (Abschnitte im Cache), sagt ein fehlender Titel etwas über die Eigenschaften.
+    const gelesen = await pollUntil<{ titel: string }>(cdp, `
+      const f = app.vault.getAbstractFileByPath(${JSON.stringify(mandat)});
+      const c = f && app.metadataCache.getFileCache(f);
+      return c?.sections?.length ? { titel: String(c.frontmatter?.title ?? "") } : null;
+    `, 15_000, 300);
+    if (gelesen === null) unmeasured(MANDAT_PUNKT, `${mandat} fehlt oder steht nicht im Cache`);
+    else record(MANDAT_PUNKT, gelesen.titel === "Mandat GSMOKE: 1", gelesen.titel === "" ? "Obsidian liest keinen Titel" : `Titel „${gelesen.titel}“`);
+  } finally {
+    await entferne();
+    // Journal und Notizen stehen wieder auf dem Bestand ohne die Probe-CSV.
+    await runImport(cdp);
+    await clearNotices(cdp);
   }
 }
 
@@ -1916,6 +1959,7 @@ async function main(): Promise<void> {
     await bilanz.punkt("Import-Modal liest die Konten aus konten.yaml", () => pruefeKontenModal(cdp, root));
     await bilanz.punkt("CSV-Vorschau zählt neu und Duplikate", () => pruefeVorschau(cdp, root));
     await bilanz.punkt(CSV_ZURUECK_PUNKT, () => pruefeCsvZurueck(cdp, root));
+    await bilanz.punkt(KONTONUMMER_PUNKT, () => pruefeBankText(cdp, root));
     await bilanz.punkt(
       "Regel anlegen sichert als Lauf; alte Schnappschüsse bleiben liegen; „Zurückholen“ nimmt die neue Regel wieder weg",
       () => pruefeSchnappschuss(cdp, root),
