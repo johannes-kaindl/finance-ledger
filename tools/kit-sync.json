@@ -46,7 +46,8 @@
         "frontmatter-field",
         "text-clip",
         "timeout",
-        "validate-input"
+        "validate-input",
+        "diff"
       ]
     },
     {
@@ -82,7 +83,10 @@
         "folder-hide",
         "link-sources",
         "output-target",
-        "shared-settings"
+        "shared-settings",
+        "edit-confirmed",
+        "hledger-accounts",
+        "strict-text"
       ],
       "rewrite": [
         [
@@ -142,7 +146,15 @@
         "replace-file-safely",
         "shared-settings",
         "show-text",
-        "vault-adapter-port"
+        "vault-adapter-port",
+        "edit-note",
+        "main-markdown-view",
+        "note-flush",
+        "note-settled",
+        "plugin-dir",
+        "settings-file-notices",
+        "short-name",
+        "trash-path"
       ],
       "rewrite": [
         [
