@@ -86,7 +86,8 @@
         "shared-settings",
         "edit-confirmed",
         "hledger-accounts",
-        "strict-text"
+        "strict-text",
+        "editor-write"
       ],
       "rewrite": [
         [
