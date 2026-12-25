@@ -1,13 +1,14 @@
-// vendored from obsidian-kit@0.171.0, src/apps/finance-ledger/obsidian/categorizer-rules/ops.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.1, src/apps/finance-ledger/obsidian/categorizer-rules/ops.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Die Schreibwege der Regel-Verwaltung: bearbeiten, zusammenführen, Konto umbenennen, veraltete archivieren oder löschen.
 //
 // Jeder Weg läuft als EIN Lauf über den Kit-Baustein `run-snapshot`: erst alle Prüfungen (was nicht lesbar oder nicht änderbar ist, bricht ab, bevor etwas
 // geschrieben ist), dann der Vorabstand aller betroffenen Dateien, dann die Schreibvorgänge, am Ende `finish` — auch nach einem Fehler mitten im Lauf, damit
 // der Lauf rückholbar bleibt. Geschrieben wird nur über `vaultRunIo` (Vault-API: Umbenennen zieht Links nach, Löschen folgt der Papierkorb-Einstellung).
 // Die Rückfrage stellt der Aufrufer, BEVOR er eine Funktion hier ruft.
-import type { App } from 'obsidian';
+import { parseYaml, type App } from 'obsidian';
 import { patchFrontmatter, type FrontmatterPatchSpec } from '../../../../kit/frontmatter-patch';
 import { locateFrontmatter, parseFrontmatter } from '../../../../kit/frontmatter';
+import { quietHead, unquietValue } from '../../../../kit/quiet-marks';
 import { startRunSnapshot, vaultRunIo, type RunHandle, type RunInfo, type RunSnapshotIo, type RunSnapshotOptions } from '../../../../kit-obsidian/run-snapshot';
 import { errorMessage } from '../../../../kit/error-message';
 import { baseName } from '../../../../kit/rel-path';
@@ -146,7 +147,7 @@ function patched(note: ReadNote, set: NonNullable<FrontmatterPatchSpec['set']>):
   if (!result.ok) {
     throw new RuleCheckError(`${note.path}: frontmatter cannot be changed (${result.reason}${result.key ? `, ${result.key}` : ''})`);
   }
-  return result.content;
+  return quietHead(result.content, ['pattern', 'aliases'], parseYaml);
 }
 
 function writeStep(path: string, text: string): Step {
@@ -212,11 +213,11 @@ export async function mergeRules(app: App, options: MergeOptions): Promise<RuleR
   if (source.data['pattern_type'] !== target.data['pattern_type']) {
     throw new RuleCheckError('source and target have different pattern types');
   }
-  const list = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
+  const list = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string').map((x) => unquietValue(x)) : []);
   const pattern = (note: ReadNote): string => {
     const value = note.data['pattern'];
     if (typeof value !== 'string' || value === '') throw new RuleCheckError(`${note.path}: the rule has no pattern`);
-    return value;
+    return unquietValue(value);
   };
   const written = target.data['aliases'];
   if (typeof written === 'string' && written.trim() !== '') {

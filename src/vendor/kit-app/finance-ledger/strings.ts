@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.171.0, src/apps/finance-ledger/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.1, src/apps/finance-ledger/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { defineStrings, getLang, setLang, pickLang, t } from '../../kit/i18n';
 export { setLang, getLang, pickLang, t };
 
@@ -121,13 +121,13 @@ export const FINANCE_LEDGER_STRINGS_EN: Record<string, string> = {
   // Saldo panel
   'saldo.title': 'Account balances (assets)',
   'saldo.hint.withOpening':
-    'Balance = opening balance (as of date per account, from opening_balances.ledger) + transactions from as of date onwards. Transactions before the as of date are already included in the opening balance and are not counted twice.',
+    'Balance = opening balance (as of date per account, from opening_balances.ledger) + transactions after that date. Transactions on or before the as of date are already included in the opening balance and are not counted twice.',
   'saldo.hint.withoutOpening':
     'Note: opening balances in opening_balances.ledger are missing — balances show only transaction movement, NOT the real bank balance. Set anfangssaldo_eur + anfangssaldo_stand_am in the account notes.',
   'saldo.col.account': 'Account',
   'saldo.col.balance': 'Balance (€)',
   'saldo.col.asOf': 'As of',
-  'saldo.col.txSinceAsOf': 'Transactions from as of date',
+  'saldo.col.txSinceAsOf': 'Transactions after as of date',
   'saldo.col.lastTx': 'Last transaction',
   'saldo.openingTbcTitle': 'Opening balance TBC for {0} — set anfangssaldo_eur + anfangssaldo_stand_am in the account note frontmatter',
   'saldo.noAssets': 'No asset accounts found in the ledger.',
@@ -488,13 +488,13 @@ export const FINANCE_LEDGER_STRINGS_DE: Record<string, string> = {
 
   'saldo.title': 'Kontostände (Aktiva)',
   'saldo.hint.withOpening':
-    'Kontostand = Anfangssaldo (Stand-Datum je Konto, aus opening_balances.ledger) + Transaktionen ab dem Stand-Datum. Transaktionen vor dem Stand-Datum sind bereits im Anfangssaldo enthalten und werden nicht doppelt gezählt.',
+    'Kontostand = Anfangssaldo (Stand-Datum je Konto, aus opening_balances.ledger) + Transaktionen nach diesem Tag. Transaktionen bis einschließlich zum Stand-Datum sind bereits im Anfangssaldo enthalten und werden nicht doppelt gezählt.',
   'saldo.hint.withoutOpening':
     'Hinweis: Anfangssalden in opening_balances.ledger fehlen — Kontostände zeigen nur die Transaktionsbewegung, NICHT den echten Bankkontostand. anfangssaldo_eur + anfangssaldo_stand_am in den Konto-Notizen setzen.',
   'saldo.col.account': 'Konto',
   'saldo.col.balance': 'Kontostand (€)',
   'saldo.col.asOf': 'Stand',
-  'saldo.col.txSinceAsOf': 'Transaktionen ab Stand-Datum',
+  'saldo.col.txSinceAsOf': 'Transaktionen nach Stand-Datum',
   'saldo.col.lastTx': 'Letzte Transaktion',
   'saldo.openingTbcTitle': 'Anfangssaldo TBC für {0} — anfangssaldo_eur + anfangssaldo_stand_am im Konto-Notiz-Frontmatter setzen',
   'saldo.noAssets': 'Keine Aktivkonten im Journal gefunden.',

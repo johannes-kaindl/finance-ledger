@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.171.0"
+      "ref": "0.171.1"
     },
     "code-kit": {
-      "ref": "0.148.1"
+      "ref": "0.148.2"
     }
   },
   "targets": [
@@ -47,7 +47,12 @@
         "text-clip",
         "timeout",
         "validate-input",
-        "diff"
+        "diff",
+        "decode-entities",
+        "fences",
+        "quiet-text",
+        "read-value",
+        "regexp-escape"
       ]
     },
     {
@@ -88,7 +93,9 @@
         "hledger-accounts",
         "strict-text",
         "editor-write",
-        "quiet-code"
+        "quiet-code",
+        "quiet-marks",
+        "sepa-text"
       ],
       "rewrite": [
         [

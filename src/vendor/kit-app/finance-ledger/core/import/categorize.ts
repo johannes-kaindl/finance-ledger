@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.171.0, src/apps/finance-ledger/core/import/categorize.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.1, src/apps/finance-ledger/core/import/categorize.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * Buchung → Gegenkonto + Tags.
  *
@@ -14,6 +14,7 @@
 
 import { auffangTag, ausgabenKonto, type KategorieOrdner } from "../accounts/kategorienOrdner";
 import { type KontoWurzeln } from "../accounts/wurzeln";
+import { quietFileName } from "../../../../kit/quiet-marks";
 import type { ImporterContext } from "../config/context";
 import { parsePaypalRecipient } from "./paypal";
 import { findMatchingRule, type CategorizerRules } from "./rules";
@@ -226,7 +227,8 @@ function quelleStem(quelle: string): string {
 	}
 	// Nicht `splitFileName`: es schnitte Verzeichnisse ab und behielte `.x` als Namen; der Name wird Teil eines Kontos, er bleibt wie bisher.
 	const withoutExt = quelle.replace(/\.[^.]*$/, "");
-	return withoutExt.replace(/-/g, "_");
+	// Der Name steht im Import-Report und als Titel der Empfänger-Notiz; andere Namen bleiben, sonst wechselten bestehende Konten.
+	return quietFileName(withoutExt, new Uint8Array()).replace(/-/g, "_");
 }
 
 function result(

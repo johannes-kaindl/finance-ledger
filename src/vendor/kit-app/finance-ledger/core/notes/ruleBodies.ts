@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.171.0, src/apps/finance-ledger/core/notes/ruleBodies.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.1, src/apps/finance-ledger/core/notes/ruleBodies.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * Rümpfe der Categorizer-Regel-Notizen (Etappe E7 des Importer-Ports, portiert aus `output/categorizer_rule.py`):
  * unter dem Marker-Block jeder Regel-Notiz stehen die Regel-Übersicht und bis zu fünf Buchungen, auf die das Muster
@@ -11,6 +11,8 @@
 import type { ImporterContext } from "../config/context";
 import type { BankTransaction } from "../import/transaction";
 import { parseFrontmatter } from "../../../../kit/frontmatter";
+import { quietSpan } from "../../../../kit/quiet-code";
+import { quietMarks, unquietValue } from "../../../../kit/quiet-marks";
 import { updateAutoNote } from "./autoNote";
 import type { NotePlan } from "./kontoNotes";
 import { empfaengerWikilink, monatsberichtWikilink } from "./wikilinks";
@@ -61,7 +63,7 @@ export function planRuleBodies(
 		const fm = parseFrontmatter(notiz.text);
 		if (Object.keys(fm.data).length === 0 || fm.data["kategorie"] !== "categorizer-rule") continue;
 
-		const pattern = String(fm.data["pattern"] ?? "");
+		const pattern = String(unquietValue(fm.data["pattern"] ?? ""));
 		const patternType = String(fm.data["pattern_type"] ?? "substring");
 		const ledgerAccount = String(fm.data["ledger_account"] ?? "?");
 		const priority = fm.data["priority"] === undefined ? "0" : String(fm.data["priority"]);
@@ -87,7 +89,7 @@ function renderAuto(
 		"## 🏷️ Rule-Übersicht\n",
 		"| Feld | Wert |",
 		"|---|---|",
-		`| Pattern | \`${pattern}\` |`,
+		`| Pattern | \`${quietSpan(quietMarks(pattern))}\` |`,
 		`| Pattern-Type | \`${patternType}\` |`,
 		`| Ziel-Account | \`${ledgerAccount}\` |`,
 		`| Priority | ${priority} |`,

@@ -1,7 +1,8 @@
-// vendored from obsidian-kit@0.171.0, src/apps/finance-ledger/obsidian/categorizer-rules/loader.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.1, src/apps/finance-ledger/obsidian/categorizer-rules/loader.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { App } from 'obsidian';
 import type { RuleNote } from '../../core/import/rules';
 import { baseName } from '../../../../kit/rel-path';
+import { unquietValue } from '../../../../kit/quiet-marks';
 
 export interface CategorizerRule {
   pattern: string;
@@ -77,7 +78,8 @@ export function scanRuleNotes(app: App): RuleNoteEntry[] {
     const rawLedgerAccount = fm['ledger_account'];
     const rawPriority = fm['priority'];
 
-    const pattern: string | undefined = typeof rawPattern === 'string' ? rawPattern : undefined;
+    // Ohne das unsichtbare Zeichen von `quietHead`: verglichen wird mit dem Text der Bank.
+    const pattern: string | undefined = typeof rawPattern === 'string' ? unquietValue(rawPattern) : undefined;
     const patternType: string | undefined =
       typeof rawPatternType === 'string' ? rawPatternType : undefined;
     const ledgerAccount: string | undefined =
@@ -92,7 +94,7 @@ export function scanRuleNotes(app: App): RuleNoteEntry[] {
         ledgerAccount,
         priority: Number(priority),
         tags: strings(fm['tags']),
-        aliases: strings(fm['aliases']),
+        aliases: strings(unquietValue(fm['aliases'])),
         noteFile: name,
         path,
         order: out.length,

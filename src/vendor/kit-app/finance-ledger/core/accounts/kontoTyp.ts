@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.171.0, src/apps/finance-ledger/core/accounts/kontoTyp.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.1, src/apps/finance-ledger/core/accounts/kontoTyp.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * Kontotyp eines Kontos: Vermögen, Schuld, Einnahme, Ausgabe, Eigenkapital.
  *

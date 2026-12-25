@@ -1,10 +1,11 @@
-// vendored from obsidian-kit@0.171.0, src/apps/finance-ledger/obsidian/categorizer-rules/writer.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
-import { normalizePath, type App, type TFile } from 'obsidian';
+// vendored from obsidian-kit@0.171.1, src/apps/finance-ledger/obsidian/categorizer-rules/writer.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+import { normalizePath, parseYaml, type App, type TFile } from 'obsidian';
 import type { CategorizerRule, CategorizerRulesResult, ConflictWarning } from './loader';
 import { createNote } from '../../../../kit-obsidian/create-note';
 import { safeFileName } from '../../../../kit-obsidian/safe-file-name';
 import { startRunSnapshot } from '../../../../kit-obsidian/run-snapshot';
 import { quoteScalar } from '../../../../kit/frontmatter';
+import { quietHead } from '../../../../kit/quiet-marks';
 import { RULE_RUN_OPTIONS, RULES_PLUGIN_ID } from './ops';
 import { localDate, localIso } from '../../../../kit/local-stamp';
 
@@ -172,7 +173,8 @@ export async function createCategorizerRule(
     : null;
   await run?.capture([path]);
 
-  const content = buildFrontmatter(params, slug, priority, new Date());
+  // Muster und Aliase kommen meist aus dem Namen der Gegenseite (`pure/quiet-marks`); gelesen werden sie durch `unquietValue`.
+  const content = quietHead(buildFrontmatter(params, slug, priority, new Date()), ['pattern', 'aliases'], parseYaml);
   // Kit `createNote` (Welle 39): reserviert den Pfad gegen ein gleichzeitiges Anlegen (Obsidians `vault.create` ueberschreibt sonst still) und
   // legt den Ordner an. `ifExists: "reject"`: der Slug steht auch im Frontmatter, ein nummerierter Dateiname liefe auseinander; ein belegter Name
   // ist wie bisher ein Fehler (vorher warf `vault.create` „file already exists“).

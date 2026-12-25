@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.171.0, src/apps/finance-ledger/core/notes/vertragNotes.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.1, src/apps/finance-ledger/core/notes/vertragNotes.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * Vertrags-Notizen — je wiederkehrender Zahlung eine Notiz.
  *
@@ -22,9 +22,11 @@ import { wrapCallout } from "../../../../kit/callout";
 import { assembleBody, replaceAutoSection } from "./markers";
 import type { NotePlan } from "./kontoNotes";
 import { renderMermaidBar } from "./render";
+import { sepaText } from "../../../../kit/sepa-text";
 import { mandatsSlug } from "./slug";
 import { monatsberichtWikilink } from "./wikilinks";
 import { quoteScalar } from "../../../../kit/frontmatter";
+import { neutralizeCellText } from "../../../../kit/markdown-table";
 
 /** Wie viele Buchungen die Stichprobe höchstens zeigt. */
 export const MAX_SAMPLE_TX = 10;
@@ -200,7 +202,9 @@ function renderVertragNote(
 	const erste = daten.reduce((a, b) => (b < a ? b : a));
 	const letzte = daten.reduce((a, b) => (b > a ? b : a));
 	const rhythmus = detectRhythmus(matching.length, daysBetween(erste, letzte));
-	const nummer = extractVertragsnummer(matching);
+	const gelesen = extractVertragsnummer(matching);
+	// Die Nummer steht im Zeichensatz der SEPA-Referenzen, wie in der Mandats-Notiz.
+	const nummer = gelesen === null ? null : sepaText(gelesen);
 	const title = spec.filename.replace(/\.md$/, "");
 	const heute = ctx.clock.today();
 	const kontoName =
@@ -302,7 +306,8 @@ function autoSection(
 				display: tx.buchungstag,
 				forTable: true,
 			});
-			const zweck = tx.verwendungszweck.trim().replace(/\n/g, " ").slice(0, 80);
+			// Fremder Text, wie in den Mandats- und Report-Notizen: er zerreißt die Tabelle nicht.
+			const zweck = neutralizeCellText(tx.verwendungszweck.trim().slice(0, 80));
 			rows.push(
 				`| ${datum} | ${tx.betrag.abs().toFixed(MONEY_SCALE)} € | ${zweck === "" ? "—" : zweck} |`,
 			);
@@ -339,7 +344,7 @@ function autoSection(
 				referenzen
 					.map(
 						(r) =>
-							`- [[${ctx.notesPrefix}/${ctx.folders.mandate}/${mandatsSlug(r)}|${r}]]`,
+							`- [[${ctx.notesPrefix}/${ctx.folders.mandate}/${mandatsSlug(r)}|${sepaText(r)}]]`,
 					)
 					.join("\n"),
 		);

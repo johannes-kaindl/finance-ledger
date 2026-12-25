@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.171.0, src/pure/hledger-accounts.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.1, src/pure/hledger-accounts.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * Die `account`-Deklarationen eines hledger-Journals so gelesen, wie hledger sie liest (Erstverbraucher finance-ledger: Kontenplan schreiben und Kontotypen anzeigen).
  *

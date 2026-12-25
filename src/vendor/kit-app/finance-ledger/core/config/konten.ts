@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.171.0, src/apps/finance-ledger/core/config/konten.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.1, src/apps/finance-ledger/core/config/konten.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * Konten-Konfiguration — Validierung und abgeleitete Nachschlagetabellen.
  *
@@ -18,6 +18,7 @@ import { leseWurzeln, type KontoWurzeln } from "../accounts/wurzeln";
 import { ConfigError } from "../errors";
 import { asStringArray } from "../../../../kit/string-list";
 import { isRecord } from "../../../../kit/is-record";
+import { stringOr } from "../../../../kit/read-value";
 
 export interface KontoSpec {
 	id: string;
@@ -99,13 +100,13 @@ export function parseKontenConfig(data: unknown): KontenConfig {
 			iban: String(entry.iban),
 			ledgerAccount: String(entry.ledger_account),
 			bank: String(entry.bank),
-			bic: optionalString(entry.bic),
+			bic: stringOr(entry.bic, ""),
 			kontoTyp: String(entry.konto_typ),
 			kontoRolle: String(entry.konto_rolle),
 			csvSchema: String(entry.csv_schema),
 			inhaber: String(entry.inhaber),
 			aliases: asStringArray(entry.aliases),
-			rolleBeschreibung: optionalString(entry.rolle_beschreibung),
+			rolleBeschreibung: stringOr(entry.rolle_beschreibung, ""),
 			filename:
 				typeof entry.filename === "string" && entry.filename !== ""
 					? entry.filename
@@ -174,9 +175,5 @@ export function defaultFilename(index: number, bank: string): string {
 
 function stripMd(name: string): string {
 	return name.endsWith(".md") ? name.slice(0, -3) : name;
-}
-
-function optionalString(value: unknown): string {
-	return typeof value === "string" ? value : "";
 }
 

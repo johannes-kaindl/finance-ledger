@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.171.0, src/apps/finance-ledger/core/config/vertraege.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.1, src/apps/finance-ledger/core/config/vertraege.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * `vertraege.yaml` — welche wiederkehrenden Zahlungen eine eigene Notiz bekommen.
  *
@@ -15,6 +15,7 @@
 import { ConfigError } from "../errors";
 import { asStringArray } from "../../../../kit/string-list";
 import { isRecord } from "../../../../kit/is-record";
+import { stringOr } from "../../../../kit/read-value";
 
 export interface VertragSpec {
 	/** Dateiname der Notiz, mit `.md`. */
@@ -104,7 +105,7 @@ export function parseVertraegeConfig(data: unknown): VertraegeConfig {
 			vertragSubkategorie: String(entry.vertrag_subkategorie),
 			abbuchtVonKonto: String(entry.abbucht_von_konto),
 			aliases: asStringArray(entry.aliases),
-			noteExtraWarning: optionalString(entry.note_extra_warning),
+			noteExtraWarning: stringOr(entry.note_extra_warning, ""),
 		});
 	});
 
@@ -114,9 +115,5 @@ export function parseVertraegeConfig(data: unknown): VertraegeConfig {
 		);
 	}
 	return { vertraege };
-}
-
-function optionalString(value: unknown): string {
-	return typeof value === "string" ? value : "";
 }
 

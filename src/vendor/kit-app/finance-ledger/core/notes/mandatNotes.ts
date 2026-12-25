@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.171.0, src/apps/finance-ledger/core/notes/mandatNotes.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.1, src/apps/finance-ledger/core/notes/mandatNotes.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * Mandats-Notizen (Etappe E7 des Importer-Ports, portiert aus `output/mandate.py`): je eindeutiger
  * `mandatsreferenz` eine Notiz unter `50-Mandate/<slug>.md` mit Übersicht, den zehn jüngsten Buchungen und dem
@@ -24,6 +24,7 @@ import { parseFrontmatter, quoteScalar } from "../../../../kit/frontmatter";
 import { renderNote } from "./dimensionNotes";
 import type { NotePlan } from "./kontoNotes";
 import { empfaengerWikilink, monatsberichtWikilink } from "./wikilinks";
+import { sepaText } from "../../../../kit/sepa-text";
 import { canonicalFromAccount, mandatsSlug } from "./slug";
 
 export const TOP_N_TX = 10;
@@ -31,13 +32,6 @@ export const TOP_N_TX = 10;
 export const AKTIV_SCHWELLE_TAGE = 35;
 
 const FOUNDATION = "_Foundation – Konten-Plan und Kategorien";
-
-/**
- * Mandats- und Gläubiger-ID stammen aus Bankdaten Dritter und landen in Frontmatter, Titel, Callout und
- * Tabellenzellen. Erlaubt ist der Zeichensatz der SEPA-Referenzen (Buchstaben, Ziffern und `+?/-:().,' `); alles andere
- * wird zum Unterstrich. Gewöhnliche Referenzen bleiben dabei unverändert.
- */
-const SEPA_UNERLAUBT = /[^A-Za-z0-9+?/\-:().,' ]/g;
 
 /** Eine Vertrags-Notiz, wie sie im Vault liegt. */
 export interface VertragNotiz {
@@ -64,14 +58,14 @@ export function mandatPath(ctx: ImporterContext, mandatsId: string): string {
 function aggregiere(transactions: readonly BankTransaction[]): MandatAggregat[] {
 	const agg = new Map<string, MandatAggregat>();
 	for (const tx of transactions) {
-		const ref = (tx.mandatsreferenz ?? "").trim().replace(SEPA_UNERLAUBT, "_");
+		const ref = sepaText(tx.mandatsreferenz ?? "");
 		if (ref === "") continue;
 		let m = agg.get(ref);
 		if (m === undefined) {
 			m = { mandatsId: ref, glaeubigerId: "", erstes: tx.buchungstag, letztes: tx.buchungstag, anzahl: 0, volumen: ZERO, txs: [] };
 			agg.set(ref, m);
 		}
-		if (m.glaeubigerId === "" && tx.glaeubigerId) m.glaeubigerId = tx.glaeubigerId.replace(SEPA_UNERLAUBT, "_");
+		if (m.glaeubigerId === "" && tx.glaeubigerId) m.glaeubigerId = sepaText(tx.glaeubigerId);
 		m.anzahl += 1;
 		m.volumen = m.volumen.plus(zweiStellen(tx.betrag.abs()));
 		if (tx.buchungstag < m.erstes) m.erstes = tx.buchungstag;

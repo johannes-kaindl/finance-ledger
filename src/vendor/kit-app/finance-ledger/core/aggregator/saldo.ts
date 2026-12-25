@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.171.0, src/apps/finance-ledger/core/aggregator/saldo.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.1, src/apps/finance-ledger/core/aggregator/saldo.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { Money, ZERO, roundToCents, type MoneyValue } from '../money';
 import type { Transaction } from '../parser/ledger';
 import type { OpeningBalance } from './openingBalances';
@@ -62,7 +62,7 @@ export function aggregateAccountSaldos(
     for (const posting of tx.postings) {
       if (kontoTyp(posting.account, plan) !== 'asset') continue;
       const opening = openingBalances?.get(posting.account);
-      // Stand-Am-Filter: bei vorhandenem Anfangssaldo Tx vor Stand-Am skippen
+      // Der Anfangssaldo gilt für das Ende des Stand-Tags: Buchungen bis einschließlich diesem Tag stecken schon darin
       if (opening && tx.date <= opening.standAm) continue;
 
       const entry =
