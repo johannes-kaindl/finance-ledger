@@ -29,7 +29,7 @@ The built-in CSV import runs inside the plugin, on desktop and mobile, and write
 
 ### Actions
 
-- **Rebuild journal from CSVs (built-in)** — a command that produces `journal.ledger` and `accounts.ledger` inside the plugin: no Python, no `uv`, no subprocess. Works on mobile too. Account configuration comes from a `konten.yaml` in the vault (setting: *accounts file*).
+- **Rebuild journal from CSVs (built-in)** — a command that writes `journal.ledger` and adds missing accounts to `accounts.ledger` inside the plugin: no Python, no `uv`, no subprocess. Your own lines in `accounts.ledger` stay as they are. Works on mobile too. Account configuration comes from a `konten.yaml` in the vault (setting: *accounts file*).
 - **CSV import modal** — add several CSVs, see an anti-duplicate preview per file, then run the import. All of it inside the plugin: no Python, no subprocess, no temporary files outside the vault — so it works on mobile too. The files you pick may lie anywhere on your device; the import reads them there and writes a copy into your finance folder.
 - **Re-import** — re-runs the built-in import with a UI lock and counter reset
 - **Snapshot before writing rules** — before every change the plugin saves the affected rule notes in its folder inside the vault configuration, kept under grandfather-father-son rotation (the 6 newest of today, plus the oldest of each of the last 7 days, 4 weeks and 6 months; the newest run always stays; runs that deleted rule notes are kept in addition, the newest 50). **Restore…** under *Earlier states* in the rules tab brings back the state from before a change.
@@ -72,7 +72,7 @@ Bootstrap workflow: you put the current bank balance and today's date into the a
 
 ### Account names
 
-The views read the **type** of an account (asset, liability, income, expense, equity) from the chart of accounts, not from its name. An `account` line in `accounts.ledger` carries it as an hledger tag (`account Savings  ; type: A`, values `A` `L` `E` `R` `X` or `Asset` `Liability` `Equity` `Revenue` `Expense`) and applies to every sub-account. Without a tag the root of the name decides: `Assets`, `Liabilities`, `Income` (or `Revenues`), `Expenses`, `Equity` in English and `Aktiva`, `Passiva`, `Einnahmen`, `Ausgaben`, `Eigenkapital` in German. A chart of accounts in either language works as it is.
+The views read the **type** of an account (asset, liability, income, expense, equity) from the chart of accounts, not from its name. An `account` line in `accounts.ledger` carries it as an hledger tag (`account Savings  ; type: A`, values `A` `L` `E` `R` `X` or `Asset` `Liability` `Equity` `Revenue` `Expense`) and applies to every sub-account. Put at least two spaces before the semicolon; behind a single space hledger reads the tag as part of the name. Without a tag the root of the name decides: `Assets`, `Liabilities`, `Income` (or `Revenues`), `Expenses`, `Equity` in English and `Aktiva`, `Passiva`, `Einnahmen`, `Ausgaben`, `Eigenkapital` in German. A chart of accounts in either language works as it is.
 
 The built-in import creates a few accounts of its own (catch-all, bank fees, interest, opening balance, the clearing account for transfers between your accounts). It creates them under the German roots unless `konten.yaml` says otherwise:
 
@@ -138,7 +138,7 @@ The pie-chart icon in the ribbon opens the dashboard. Everything else lives in t
 | `Rename account in rules` | asks for the old and the new account, then renames it in all rules |
 | `Archive deprecated rules` / `Delete deprecated rules` | moves or deletes all rules marked as deprecated, after a confirmation |
 | `Restore rules before the last change` | brings back the newest saved state, after a confirmation |
-| `Rebuild journal from CSVs (built-in)` | rebuilds `journal.ledger` and `accounts.ledger` — no external process |
+| `Rebuild journal from CSVs (built-in)` | rebuilds `journal.ledger` and adds missing accounts to `accounts.ledger` — no external process |
 | `Import CSV` | multi-file upload with deduplication; if it replaces a file of the same name, the old version is kept |
 | `Restore an earlier statement CSV` | brings back the earlier version of a statement file the import replaced; rebuild the journal afterwards |
 
