@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.3, src/apps/finance-ledger/core/rules/ruleView.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.0, src/apps/finance-ledger/core/rules/ruleView.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * Was die Regel-Verwaltung über die Regel-Notizen wissen will: wer gewinnt je Buchung, was ein Zusammenführen und ein Konto-Umbenennen ändern.
  *

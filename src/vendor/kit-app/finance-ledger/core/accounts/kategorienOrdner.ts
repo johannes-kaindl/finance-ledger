@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.3, src/apps/finance-ledger/core/accounts/kategorienOrdner.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.0, src/apps/finance-ledger/core/accounts/kategorienOrdner.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * Die Ordnernamen der Berichts-Kategorien unter der Ausgaben-Wurzel (`Ausgaben:Lebensmittel:…`).
  *
@@ -11,7 +11,7 @@
  */
 
 import { ConfigError } from "../errors";
-import { istWurzelName, type KontoWurzeln } from "./wurzeln";
+import { DEUTSCHE_WURZELN, istWurzelName, type KontoWurzeln } from "./wurzeln";
 
 /** Kategorie-Suffix → Ordnername unter der Ausgaben-Wurzel; die Reihenfolge der Schlüssel ist Teil des Vertrags. */
 export type KategorieOrdner = Record<string, string>;
@@ -36,6 +36,15 @@ export const STANDARD_ORDNER: Readonly<KategorieOrdner> = {
 	bankgebuehren: "Bankgebuehren",
 	unkategorisiert: "Unkategorisiert",
 };
+
+/** Die Tags des Auffangkontos: der deutsche und der eines Kontenplans in anderer Sprache. Beide meinen dasselbe, denn alte Journale behalten ihren Tag. */
+export const AUFFANG_TAGS: readonly [string, string] = ["unkategorisiert", "uncategorized"];
+
+/** Der Tag für neue Buchungen auf dem Auffangkonto. Er bleibt deutsch, solange die Ausgaben-Wurzel oder der Ordner den deutschen Namen trägt; der Ordnername selbst taugt nicht als Tag (Leerzeichen, Umlaute). */
+export function auffangTag(wurzeln: KontoWurzeln, ordner: KategorieOrdner): string {
+	const deutsch = wurzeln.expense === DEUTSCHE_WURZELN.expense || ordner.unkategorisiert === STANDARD_ORDNER.unkategorisiert;
+	return AUFFANG_TAGS[deutsch ? 0 : 1];
+}
 
 export const KATEGORIE_SUFFIXE: readonly string[] = Object.keys(STANDARD_ORDNER);
 

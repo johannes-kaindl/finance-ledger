@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.3, src/apps/finance-ledger/core/notes/wikilinks.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.0, src/apps/finance-ledger/core/notes/wikilinks.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * Wikilinks auf die generierten Notizen — die Verdrahtung zwischen den Gattungen.
  *

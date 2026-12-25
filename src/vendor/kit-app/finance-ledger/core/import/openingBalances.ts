@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.3, src/apps/finance-ledger/core/import/openingBalances.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.0, src/apps/finance-ledger/core/import/openingBalances.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * `opening_balances.ledger` — die Eröffnungsbilanz.
  *
@@ -18,7 +18,8 @@ import { type KontoWurzeln, } from "../accounts/wurzeln";
 import type { ImporterContext } from "../config/context";
 import type { IsoDate } from "../dates";
 import { Money, type MoneyValue } from "../money";
-import { fmtEur } from "./journal";
+import { cleanAccountName } from "../../../../kit/hledger-accounts";
+import { DEZIMALPUNKT, fmtEur } from "./journal";
 import { readFrontmatter } from "../notes/frontmatter";
 
 /** Gegenkonto jeder Eröffnungsbuchung. */
@@ -109,6 +110,7 @@ export function formatOpeningBalances(
 		"; Bootstrap: Werte aus Online-Banking ziehen und in der jeweiligen Konto-Note",
 		`; unter <Vault>/${ctx.folders.konten}/Konto 0X – ....md setzen. Importer überschreibt diese`,
 		"; Felder bei Re-Run NICHT (User-Edit-Schutz).",
+		DEZIMALPUNKT,
 		"",
 	];
 
@@ -123,7 +125,7 @@ export function formatOpeningBalances(
 		if (betrag !== null && standAm !== null) {
 			lines.push(
 				`${standAm} * Eröffnungsbilanz ${filename}`,
-				`    ${spec.ledgerAccount}  ${fmtEur(betrag)}`,
+				`    ${cleanAccountName(spec.ledgerAccount)}  ${fmtEur(betrag)}`,
 				`    ${eigenkapitalAccount(ctx.wurzeln)}  ${fmtEur(betrag.negated())}`,
 				"",
 			);

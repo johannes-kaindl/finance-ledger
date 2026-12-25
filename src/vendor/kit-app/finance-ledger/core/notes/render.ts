@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.3, src/apps/finance-ledger/core/notes/render.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.0, src/apps/finance-ledger/core/notes/render.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * Markdown-Bausteine für die Auto-Abschnitte generierter Notizen.
  *

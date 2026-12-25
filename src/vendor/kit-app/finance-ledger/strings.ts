@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.3, src/apps/finance-ledger/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.0, src/apps/finance-ledger/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { defineStrings, getLang, setLang, pickLang, t } from '../../kit/i18n';
 export { setLang, getLang, pickLang, t };
 
@@ -245,7 +245,7 @@ export const FINANCE_LEDGER_STRINGS_EN: Record<string, string> = {
   'cmd.rebuildJournal': 'Rebuild journal from CSVs (built-in)',
   'notice.rebuildRunning': 'Rebuilding journal…',
   'confirm.rebuild.title': 'Rebuild journal?',
-  'confirm.rebuild.message1': 'This rewrites journal.ledger, accounts.ledger and opening_balances.ledger from the CSVs in your statements folder.',
+  'confirm.rebuild.message1': 'This rewrites journal.ledger and opening_balances.ledger from the CSVs in your statements folder. In accounts.ledger it only adds missing accounts; your own lines stay.',
   'confirm.rebuild.message2': 'The managed fields of the account and contract notes are updated; the text you wrote in them stays.',
   'confirm.rebuild.confirm': 'Rebuild',
   'cmd.restoreCsv': 'Restore an earlier statement CSV',
@@ -607,7 +607,7 @@ export const FINANCE_LEDGER_STRINGS_DE: Record<string, string> = {
   'cmd.rebuildJournal': 'Journal aus CSVs neu aufbauen (eingebaut)',
   'notice.rebuildRunning': 'Journal wird neu aufgebaut…',
   'confirm.rebuild.title': 'Journal neu aufbauen?',
-  'confirm.rebuild.message1': 'Das schreibt journal.ledger, accounts.ledger und opening_balances.ledger aus den CSVs im Umsatzordner neu.',
+  'confirm.rebuild.message1': 'Das schreibt journal.ledger und opening_balances.ledger aus den CSVs im Umsatzordner neu. In accounts.ledger kommen nur fehlende Konten dazu, deine eigenen Zeilen bleiben.',
   'confirm.rebuild.message2': 'Die verwalteten Felder der Konto- und Vertrags-Notizen werden nachgezogen; dein eigener Text darin bleibt.',
   'confirm.rebuild.confirm': 'Neu aufbauen',
   'cmd.restoreCsv': 'Frühere Fassung einer Umsatz-CSV zurückholen',

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.3, src/apps/finance-ledger/core/money.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.0, src/apps/finance-ledger/core/money.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * Geld-Arithmetik für den Importer-Kern.
  *

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.3, src/apps/finance-ledger/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.0, src/apps/finance-ledger/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // The plugin's actions at the Obsidian CLI (`finance-ledger:<name>`), under the contract of the kit (`cli-actions`).
 // `rule-create` writes one rule note the way the dialog does, `rebuild` runs the command "rebuild journal", `filter-preset-save` and
 // `filter-preset-delete` change the presets of this device; the others read. Each one translates parameters into the call the surface makes
@@ -215,6 +215,7 @@ async function checkedRule(paths: ResolvedFinancePaths, call: CliCall) {
   const rules = loadCategorizerRules(call.app);
   const check = checkRulePattern(
     pattern, type, journal.transactions, rules,
+    // `getAbstractFileByPath`: Belegungsprobe, auch ein Ordner belegt den Namen (`getFileByPath` sähe ihn nicht).
     (slug) => call.app.vault.getAbstractFileByPath(`${paths.rulesFolder}/${slug}.md`) !== null,
   );
   const note = `${paths.rulesFolder}/${check.slug}.md`;

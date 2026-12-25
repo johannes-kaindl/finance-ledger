@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.3, src/apps/finance-ledger/core/config/context.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.0, src/apps/finance-ledger/core/config/context.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * Der durchgereichte Konfigurations-Kontext.
  *
@@ -167,6 +167,7 @@ export function createImporterContext(
 		konten: input.konten,
 		activeKonten: activeKonten(input.konten),
 		notesPrefix,
+		// Nicht `baseName`: der letzte NICHT LEERE Abschnitt, ein Schrägstrich am Ende gäbe sonst "".
 		projectNote: notesPrefix.split("/").filter(Boolean).at(-1) ?? notesPrefix,
 		projektKey: normalizeProjektKey(input.projektKey),
 		folders: { ...DEFAULT_NOTE_FOLDERS, ...input.folders },

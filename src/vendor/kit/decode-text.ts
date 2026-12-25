@@ -1,4 +1,4 @@
-// vendored from code-kit@0.138.0, src/ts/pure/decode-text.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from code-kit@0.148.1, src/ts/pure/decode-text.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Bytes to text for files whose encoding nobody states (bank CSVs, exports of old programs): strict UTF-8 first, and only
  *  if that fails Latin-1. The other order cannot work — Latin-1 takes every byte and would turn UTF-8 umlauts into mojibake.
  *  A host that reads a file as UTF-8 without `fatal` replaces each such byte with U+FFFD silently, so read the bytes.

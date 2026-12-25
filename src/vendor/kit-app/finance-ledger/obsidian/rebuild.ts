@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.3, src/apps/finance-ledger/obsidian/rebuild.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.0, src/apps/finance-ledger/obsidian/rebuild.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Aufbauen und Stand nachziehen: der eine Weg für den Befehl, die beiden Re-Import-Knöpfe und den CSV-Import.
 import type { App } from 'obsidian';
 import { createBusyGuard, type BusyGuard } from '../../../kit/busy-guard';

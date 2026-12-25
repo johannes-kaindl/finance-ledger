@@ -1,5 +1,6 @@
-// vendored from obsidian-kit@0.164.3, src/apps/finance-ledger/obsidian/categorizer-rules/accountSuggestions.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.0, src/apps/finance-ledger/obsidian/categorizer-rules/accountSuggestions.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { App } from 'obsidian';
+import { accountDeclarations, cleanAccountName } from '../../../../kit/hledger-accounts';
 
 export interface AccountSuggestionsResult {
   accounts: string[];
@@ -17,12 +18,7 @@ export async function loadAccountSuggestions(
   // Parse accounts.ledger
   try {
     const content = await app.vault.adapter.read(accountsLedgerRelPath);
-    for (const line of content.split('\n')) {
-      const trimmed = line.trim();
-      if (trimmed.startsWith(';') || !trimmed.startsWith('account ')) continue;
-      const account = trimmed.slice('account '.length).trim();
-      if (account) ledgerAccounts.push(account);
-    }
+    ledgerAccounts.push(...accountDeclarations(content.replace(/^\uFEFF/, '').split('\n')).accounts.map((a) => a.name));
   } catch {
     // accounts.ledger not found — FM-only fallback
   }
@@ -35,7 +31,7 @@ export async function loadAccountSuggestions(
     for (const prop of ['ledger_account', 'ledger_kategorie']) {
       const raw: unknown = fm[prop];
       if (typeof raw !== 'string') continue;
-      const value = raw.replace(/^["']|["']$/g, '').trim();
+      const value = cleanAccountName(raw.replace(/^["']|["']$/g, ''));
       if (value) fmAccounts.push(value);
     }
   }

@@ -1,5 +1,6 @@
-// vendored from obsidian-kit@0.164.3, src/apps/finance-ledger/obsidian/views/slugMaps.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.0, src/apps/finance-ledger/obsidian/views/slugMaps.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { App } from 'obsidian';
+import { cleanAccountName } from '../../../../kit/hledger-accounts';
 import type { SlugMaps } from '../../core/views/helpers';
 import { isInFolder } from '../../../../kit/folder-scope';
 
@@ -28,14 +29,14 @@ function readSlugMaps(app: App, folders: { kategorienFolder: string; empfaengerF
       const slug = frontmatterString(fm, 'kategorie_slug');
       const prefix = frontmatterString(fm, 'kategorie_prefix');
       if (slug !== undefined && prefix !== undefined) {
-        kategorieToPrefix.set(slug, prefix);
+        kategorieToPrefix.set(slug, cleanAccountName(prefix));
       }
     } else if (isInFolder(file.path, folders.empfaengerFolder)) {
       const fm = app.metadataCache.getFileCache(file)?.frontmatter;
       const slug = frontmatterString(fm, 'empfaenger_slug');
       const account = frontmatterString(fm, 'ledger_account');
       if (slug !== undefined && account !== undefined) {
-        empfaengerToAccount.set(slug, account);
+        empfaengerToAccount.set(slug, cleanAccountName(account));
       }
     }
   }

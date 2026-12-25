@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.3, src/apps/finance-ledger/core/import/pipeline.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.0, src/apps/finance-ledger/core/import/pipeline.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * Der Importlauf: CSVs lesen, entdoppeln, kategorisieren, Journal schreiben.
  *
@@ -145,7 +145,8 @@ export async function runImport(options: ImportOptions): Promise<ImportResult> {
 
 	const journalPath = joinVaultPath(options.outDir, JOURNAL_FILENAME);
 	const accountsPath = joinVaultPath(options.outDir, ACCOUNTS_FILENAME);
-	const bisher = await declaredBefore(options.vault, accountsPath);
+	// Vor dem ersten Schreiben gelesen: ist der Kontenplan nicht lesbar, bricht der Lauf ab, bevor etwas geschrieben ist.
+	const bisher = (await options.vault.exists(accountsPath)) ? await options.vault.read(accountsPath) : "";
 	await options.vault.write(journalPath, formatJournal(categorized));
 	await options.vault.write(
 		accountsPath,
@@ -196,22 +197,6 @@ export async function runImport(options: ImportOptions): Promise<ImportResult> {
 		importReportWritten: importReport.length > 0,
 		dateRange: dateRange(transactions),
 	};
-}
-
-/**
- * Die `account`-Zeilen des bisherigen Kontenplans, Name → Zeile im Wortlaut. Der Neuaufbau nimmt nie eine Deklaration
- * zurück: welche Journal-Datei sie noch braucht (Unterordner, `include`, andere Schreibweisen, noch nicht synchronisiert),
- * ist von hier aus nicht zu entscheiden, und `; type:`-Tags stehen nur in diesen Zeilen.
- */
-async function declaredBefore(vault: VaultPort, accountsPath: string): Promise<Map<string, string>> {
-	const lines = new Map<string, string>();
-	if (!(await vault.exists(accountsPath))) return lines;
-	for (const line of (await vault.read(accountsPath)).split(/\r?\n/)) {
-		const name = /^account[ \t]+(.*?)(?=\t| {2}|$)/.exec(line)?.[1]?.trim();
-		// Bei doppelter Deklaration darf die Zeile ohne Tag die mit `; type:` nicht ersetzen.
-		if (name && !(lines.get(name)?.includes(";") && !line.includes(";"))) lines.set(name, line.trimEnd());
-	}
-	return lines;
 }
 
 /**

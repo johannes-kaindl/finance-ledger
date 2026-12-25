@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.3, src/apps/finance-ledger/core/notes/reportNotes.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.0, src/apps/finance-ledger/core/notes/reportNotes.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * Import-Report (Etappe E7 des Importer-Ports, portiert aus `output/report.py`): eine Notiz `import_report.md` neben
  * dem Journal mit der Zusammenfassung je Konto, der Validierung, den TBC- und unkategorisierten Buchungen, der
@@ -23,9 +23,11 @@ import { postingAccount, type CategorizationResult } from "../import/categorize"
 import type { BankTransaction } from "../import/transaction";
 import { Money, ZERO, type MoneyValue } from "../money";
 import { neutralizeCellText } from "../../../../kit/markdown-table";
+import { quietSpan } from "../../../../kit/quiet-code";
 import { updateAutoNote } from "./autoNote";
 import { assembleBody } from "./markers";
 import { kontoWikilink } from "./wikilinks";
+import { AUFFANG_TAGS } from "../accounts/kategorienOrdner";
 import { quoteScalar } from "../../../../kit/frontmatter";
 
 /** Dateiname des Reports; er liegt im Ausgabeordner neben dem Journal. */
@@ -188,7 +190,7 @@ function unkategorisiert(items: readonly Item[]): string {
 	let unkat = ZERO;
 	for (const { tx, result } of items) {
 		total = total.plus(tx.betrag.abs());
-		if (result.tags.includes("unkategorisiert") || result.ruleName === "paypal-unknown") {
+		if (result.tags.some((t) => AUFFANG_TAGS.includes(t)) || result.ruleName === "paypal-unknown") {
 			const cp = first(tx.beguenstigter, 50) || first(tx.buchungstext, 50);
 			anzahl.set(cp, (anzahl.get(cp) ?? 0) + 1);
 			volumen.set(cp, (volumen.get(cp) ?? ZERO).plus(tx.betrag.abs()));
@@ -207,7 +209,7 @@ function unkategorisiert(items: readonly Item[]): string {
 		.sort((a, b) => (volumen.get(b[0]) ?? ZERO).comparedTo(volumen.get(a[0]) ?? ZERO))
 		.slice(0, 25);
 	for (const [cp, n] of top) {
-		lines.push(`| \`${neutralizeCellText(cp)}\` | ${n} | ${fmt2(volumen.get(cp) ?? ZERO)} |`);
+		lines.push(`| \`${quietSpan(neutralizeCellText(cp))}\` | ${n} | ${fmt2(volumen.get(cp) ?? ZERO)} |`);
 	}
 	return "## 4. Unkategorisiert (Top 25 nach Volumen)\n\n" + lines.join("\n");
 }

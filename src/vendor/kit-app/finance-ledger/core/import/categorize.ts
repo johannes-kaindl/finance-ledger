@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.3, src/apps/finance-ledger/core/import/categorize.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.0, src/apps/finance-ledger/core/import/categorize.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * Buchung → Gegenkonto + Tags.
  *
@@ -12,7 +12,7 @@
  * da, und eine Änderung muss beim nächsten Lauf greifen.
  */
 
-import { ausgabenKonto, type KategorieOrdner } from "../accounts/kategorienOrdner";
+import { auffangTag, ausgabenKonto, type KategorieOrdner } from "../accounts/kategorienOrdner";
 import { type KontoWurzeln } from "../accounts/wurzeln";
 import type { ImporterContext } from "../config/context";
 import { parsePaypalRecipient } from "./paypal";
@@ -142,7 +142,7 @@ export function categorize(
 	//     zeigt, aus welchem Auszug die offenen Posten stammen.
 	return result(
 		ausgabenKonto(ctx.wurzeln, ctx.ordner, "unkategorisiert", quelleStem(tx.quelle)),
-		["tbc", "unkategorisiert"],
+		["tbc", auffangTag(ctx.wurzeln, ctx.ordner)],
 		"catchall",
 	);
 }
@@ -224,6 +224,7 @@ function quelleStem(quelle: string): string {
 	if (quelle === "") {
 		return "unknown";
 	}
+	// Nicht `splitFileName`: es schnitte Verzeichnisse ab und behielte `.x` als Namen; der Name wird Teil eines Kontos, er bleibt wie bisher.
 	const withoutExt = quelle.replace(/\.[^.]*$/, "");
 	return withoutExt.replace(/-/g, "_");
 }

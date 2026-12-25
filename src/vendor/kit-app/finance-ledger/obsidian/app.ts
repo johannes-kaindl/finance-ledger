@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.3, src/apps/finance-ledger/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.0, src/apps/finance-ledger/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Der Ablauf des Plugins: Einstellungen laden, Hub-Ansicht, Ribbon, Befehle, Protokoll-Handler, Neuaufbau und die Aktionen am Obsidian-CLI. `mountFinanceLedger` (`../index.ts`) ruft `load`.
 // Regel: `reloadSettings` speichert nicht; die vereinigten Zähler und Zeitpunkte stehen bis zum nächsten eigenen Speichern nur im Speicher.
 import { Notice, WorkspaceLeaf, type Plugin } from 'obsidian';
@@ -26,6 +26,8 @@ import { cliState, financeCliActions } from './cli';
 import { confirmRebuild } from './ui/confirmOverwrite';
 import { openCsvVersions } from './csvVersions';
 import { refreshSettingsTab } from "../../../kit-obsidian/settings_walker";
+import { followSnapshotRenames } from "../../../kit-obsidian/file-snapshot";
+import { RULES_PLUGIN_ID } from "./categorizer-rules/ops";
 
 /** Anzeigedauer der Import-Meldung: lang genug, um vier Zahlen zu lesen. */
 const REBUILD_NOTICE_MS = 20_000;
@@ -94,6 +96,7 @@ export class FinanceLedgerApp {
     // One hub view (UI-STANDARD §1) holding five panels. The navigate channel is
     // late-bound to the view instance so panels can switch tabs without knowing
     // the plugin or the view.
+    followSnapshotRenames(plugin, RULES_PLUGIN_ID);
     plugin.registerView(VIEW_TYPE_HUB, (leaf: WorkspaceLeaf) => {
       let hubRef: FinanceHubView | null = null;
       const navigate: HubNavigate = (id) => hubRef?.showTab(id);

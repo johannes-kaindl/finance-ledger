@@ -1,10 +1,11 @@
-// vendored from obsidian-kit@0.164.3, src/apps/finance-ledger/core/views/helpers.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.0, src/apps/finance-ledger/core/views/helpers.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { clipWithin } from '../../../../kit/text-clip';
 import type { Transaction, LedgerDiagnostics } from '../parser/ledger';
 import { parsePaypalRecipient } from '../import/paypal';
 import { aggregateCategoryTotals, type CategoryNode } from '../aggregator/category';
 import { getLang, t, tPlural } from '../../strings';
 import { splitList } from '../../../../kit/split-list';
+import { AUFFANG_TAGS } from '../accounts/kategorienOrdner';
 import { kontoTyp, type Kontenplan, type KontoTyp } from '../accounts/kontoTyp';
 
 /**
@@ -175,6 +176,9 @@ export function buildAccountFilter(account: string): FilterState {
   return { dateFrom: '', dateTo: '', counterparty: '', account, tags: '' };
 }
 
+/** Beide Schreibweisen des Auffang-Tags zählen als derselbe: ein gespeicherter Filter findet alte und neue Buchungen. */
+const tagKey = (tag: string): string => (AUFFANG_TAGS.includes(tag) ? AUFFANG_TAGS[0] : tag);
+
 export function filterRows(rows: PostingRow[], f: FilterState, slugMaps?: SlugMaps): PostingRow[] {
   // Deep-link filters resolve a slug to a concrete prefix/account. A slug that
   // does not resolve (missing slugMaps OR slug not in the map) is treated as
@@ -189,8 +193,8 @@ export function filterRows(rows: PostingRow[], f: FilterState, slugMaps?: SlugMa
     if (f.counterparty && !row.counterparty.toLowerCase().includes(f.counterparty.toLowerCase())) return false;
     if (f.account && !row.account.toLowerCase().includes(f.account.toLowerCase())) return false;
     if (f.tags) {
-      const required = splitList(f.tags);
-      if (!required.every(rt => row.tags.includes(rt))) return false;
+      const carried = row.tags.map(tagKey);
+      if (!splitList(f.tags).every(rt => carried.includes(tagKey(rt)))) return false;
     }
     if (kategoriePrefix && !row.account.startsWith(kategoriePrefix)) return false;
     if (empfaengerAccount && row.account !== empfaengerAccount) return false;
@@ -310,6 +314,17 @@ export function formatMoneyAmount(
   const fmt = eurFormatsFor(numberLocale());
   const text = isFlow ? fmt.signed.format(value) : fmt.plain.format(value);
   return { text, tone: moneyTone(amountEur, ctx, display) };
+}
+
+/**
+ * Die Summe unter der Tabelle. Stehen dort nur Ausgaben und Einnahmen, folgt sie der Vorzeichen-Konvention wie die Zeilen darüber.
+ * Sind auch Bankkonten dabei, steht jede Buchung mit beiden Seiten in der Tabelle: dann gilt die Bilanz (null, wenn alles da ist),
+ * denn mit umgedrehten Ausgaben zählte derselbe Betrag doppelt.
+ */
+export function formatVisibleSum(rows: PostingRow[], display: MoneyDisplay, plan?: Kontenplan): { text: string; tone: MoneyTone } {
+  const sum = calculateVisibleSum(rows);
+  const flowOnly = rows.length > 0 && rows.every(r => moneyCtx(r.account, plan) !== 'balance');
+  return formatMoneyAmount(sum, flowOnly ? flowCtxFromSign(sum) : 'balance', display);
 }
 
 // ── Importer command (obsidian-free, so views can surface a copyable hint) ──

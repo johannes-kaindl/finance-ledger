@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.3, src/apps/finance-ledger/core/accounts/kontoTyp.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.0, src/apps/finance-ledger/core/accounts/kontoTyp.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * Kontotyp eines Kontos: Vermögen, Schuld, Einnahme, Ausgabe, Eigenkapital.
  *
@@ -9,6 +9,8 @@
  *
  * obsidian-frei: lebt im Kern und läuft in Node.
  */
+
+import { accountDeclarations, declaredType } from '../../../../kit/hledger-accounts';
 
 export type KontoTyp = 'asset' | 'liability' | 'income' | 'expense' | 'equity';
 
@@ -34,35 +36,32 @@ const WURZEL_TYP: ReadonlyMap<string, KontoTyp> = new Map<string, KontoTyp>([
   ['Equity', 'equity'],
 ]);
 
-/** hledger-Typwerte (Kürzel und Langform, ohne Groß-/Kleinschreibung) → Typ. `C` (Cash) ist ein Vermögenskonto. */
-const TAG_TYP: ReadonlyMap<string, KontoTyp> = new Map<string, KontoTyp>([
-  ['a', 'asset'],
-  ['asset', 'asset'],
-  ['c', 'asset'],
-  ['cash', 'asset'],
-  ['l', 'liability'],
-  ['liability', 'liability'],
-  ['e', 'equity'],
-  ['equity', 'equity'],
-  ['r', 'income'],
-  ['revenue', 'income'],
-  ['x', 'expense'],
-  ['expense', 'expense'],
-]);
+/** hledger-Typwerte (Kürzel und Langform, ohne Groß-/Kleinschreibung) → Typ. `C` (Cash) ist ein Vermögenskonto, `V` (Conversion) und `U` (UnrealisedGain) gehören zum Eigenkapital, `G` (Gain) zu den Einnahmen.
+ *  Die Reihe zählt: trägt ein Konto mehrere Typen, nimmt hledger den hier letzten, gleich in welcher Zeile er steht (gemessen an 1.52.1, 72 Paare). */
+const TAG_TYPEN: readonly (readonly [string, string, KontoTyp])[] = [
+  ['a', 'asset', 'asset'],
+  ['l', 'liability', 'liability'],
+  ['e', 'equity', 'equity'],
+  ['r', 'revenue', 'income'],
+  ['x', 'expense', 'expense'],
+  ['c', 'cash', 'asset'],
+  ['v', 'conversion', 'equity'],
+  ['g', 'gain', 'income'],
+  ['u', 'unrealisedgain', 'equity'],
+];
 
-/** Liest die `account`-Direktiven mit `type:`-Tag aus dem Text einer `accounts.ledger`. */
+/** Liest die `account`-Direktiven mit `type:`-Tag aus dem Text einer `accounts.ledger`, wie hledger sie liest. */
 export function parseKontenplan(text: string): Kontenplan {
   const typen = new Map<string, KontoTyp>();
-  for (const roh of text.split(/\r?\n/)) {
-    const zeile = roh.trim();
-    if (!zeile.startsWith('account ')) continue;
-    const semikolon = zeile.indexOf(';');
-    if (semikolon < 0) continue;
-    const name = zeile.slice('account '.length, semikolon).split(/\s{2,}|\t/)[0]?.trim() ?? '';
-    if (name === '') continue;
-    const tag = /(?:^|[\s,;])type:\s*([A-Za-z]+)/.exec(zeile.slice(semikolon + 1));
-    const typ = tag ? TAG_TYP.get((tag[1] ?? '').toLowerCase()) : undefined;
-    if (typ) typen.set(name, typ);
+  const rang = new Map<string, number>();
+  const zeilen = text.replace(/^\uFEFF/, '').split(/\r?\n/);
+  for (const d of accountDeclarations(zeilen).accounts) {
+    const tag = declaredType(zeilen, d)?.toLowerCase();
+    const r = TAG_TYPEN.findIndex(([kurz, lang]) => tag === kurz || tag === lang);
+    const typ = TAG_TYPEN[r]?.[2];
+    if (typ === undefined || r <= (rang.get(d.name) ?? -1)) continue;
+    rang.set(d.name, r);
+    typen.set(d.name, typ);
   }
   return { typen };
 }

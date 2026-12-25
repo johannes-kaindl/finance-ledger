@@ -1,12 +1,15 @@
-// vendored from obsidian-kit@0.164.3, src/apps/finance-ledger/obsidian/resolver/account.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.0, src/apps/finance-ledger/obsidian/resolver/account.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { normalizePath, TFile, type App } from 'obsidian';
+import { cleanAccountName } from '../../../../kit/hledger-accounts';
 import { loadCategorizerRules } from '../categorizer-rules/loader';
 
+/** Vergleicht die Namen, wie der Import sie schreibt: in einer Notiz kann ein Konto noch mit doppeltem Leerzeichen oder einem Kommentar dahinter stehen. */
 export function resolveAccountNote(account: string, app: App): TFile | null {
+  const wanted = cleanAccountName(account);
   for (const file of app.vault.getMarkdownFiles()) {
     const fm = app.metadataCache.getFileCache(file)?.frontmatter;
     if (!fm) continue;
-    if (fm['ledger_account'] === account || fm['ledger_kategorie'] === account) {
+    if ([fm['ledger_account'], fm['ledger_kategorie']].some((v: unknown) => typeof v === 'string' && cleanAccountName(v) === wanted)) {
       return file;
     }
   }

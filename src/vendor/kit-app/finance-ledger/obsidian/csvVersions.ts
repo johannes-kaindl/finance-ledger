@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.3, src/apps/finance-ledger/obsidian/csvVersions.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.0, src/apps/finance-ledger/obsidian/csvVersions.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Frühere Fassungen der Umsatz-CSVs. Gesichert wird byte-genau über den Kit-Baustein `file-snapshot` (Bank-CSVs sind oft Latin-1,
 // ein Text-Stand machte aus jedem Umlaut ein Ersatzzeichen); Obsidians Dateiwiederherstellung erfasst nur Markdown.
 import { Notice, normalizePath, type App } from 'obsidian';

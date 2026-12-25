@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.3, src/apps/finance-ledger/obsidian/views/LedgerPanel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.0, src/apps/finance-ledger/obsidian/views/LedgerPanel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { App, normalizePath, Notice } from 'obsidian';
 import { parseLedgerWithDiagnostics } from '../../core/parser/ledger';
 import { renderDiagnosticsBanner } from './diagnosticsBanner';
@@ -7,9 +7,9 @@ import {
   buildPostingRows,
   filterRows,
   sortRows,
-  calculateVisibleSum,
   accountType,
   formatMoneyAmount,
+  formatVisibleSum,
   moneyCtx,
   type MoneyDisplay,
   type PostingRow,
@@ -309,10 +309,9 @@ export class LedgerPanel implements FinancePanel {
       cell(row.tags.join(', '));
     }
 
-    const sum = calculateVisibleSum(visible);
     this.footer.empty();
     this.footer.createSpan({ text: t('ledger.footer.visibleSum', visible.length) });
-    const sumFmt = formatMoneyAmount(sum, 'balance', this.getDisplay());
+    const sumFmt = formatVisibleSum(visible, this.getDisplay(), this.plan);
     const sumSpan = this.footer.createSpan({ cls: 'fl-money', text: sumFmt.text });
     sumSpan.addClass(`is-${sumFmt.tone}`);
   }
