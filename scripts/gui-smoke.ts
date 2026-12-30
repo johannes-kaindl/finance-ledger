@@ -1390,17 +1390,17 @@ async function pruefeSchreibweisen(cdp: Cdp, root: string): Promise<void> {
   const alleBelegt = konten.every((k) => vorher.some((b) => b.includes(k)));
   record(
     SCHREIBWEISEN_PUNKT,
-    ersetzt > 3 && Object.keys(originale).length === 4 && alleBelegt && vorher.length === nachher.length && JSON.stringify(vorher) === JSON.stringify(nachher),
+    ersetzt > 3 && Object.keys(originale).length === 4 && alleBelegt && !/fehlgeschlagen|failed/i.test(meldung) && vorher.length === nachher.length && JSON.stringify(vorher) === JSON.stringify(nachher),
     `${ersetzt} Nummern umgeschrieben in ${Object.keys(originale).length} Dateien; Buchungen ${vorher.length} → ${nachher.length}; je Konto vorher ${je(vorher)}, nachher ${je(nachher)}; fehlen ${fehlt.length}, neu ${fremd.length}${fremd[0] !== undefined ? ` (z. B. ${fremd[0].slice(0, 110)})` : ""}; Meldung „${meldung.slice(0, 90)}“`,
   );
 }
 
-/** Misst bei 260 px Breite, ob ein Betrag über den rechten Rand der Ansicht ragt oder abgeschnitten ist. */
+/** Misst bei 260 px Breite, ob ein Betrag über den rechten Rand der Ansicht ragt. */
 async function pruefeSchmal(cdp: Cdp): Promise<void> {
   const teile: string[] = [];
   let gut = true;
   for (const befehl of ["open-finance-dashboard", "open-saldo-overview"]) {
-    const r = await cdp.evaluate<{ betraege: number; aussen: string[]; rahmen: { x: number; y: number; width: number; height: number } }>(`
+    const r = await cdp.evaluate<{ breite: number; betraege: number; aussen: string[]; rahmen: { x: number; y: number; width: number; height: number } }>(`
       app.commands.executeCommandById(${JSON.stringify(`${PLUGIN_ID}:`)} + ${JSON.stringify(befehl)});
       await new Promise((ok) => setTimeout(ok, 1500));
       const leaf = app.workspace.getLeavesOfType("finance-hub")[0];
@@ -1417,13 +1417,13 @@ async function pruefeSchmal(cdp: Cdp): Promise<void> {
       const aussen = zahlen.filter((e) => e.getBoundingClientRect().right > rand + 1).map((e) => e.textContent.trim() + " +" + Math.round(e.getBoundingClientRect().right - rand) + "px");
       window.__schmalAlt = alt;
       const k = el.getBoundingClientRect();
-      return { betraege: zahlen.length, aussen, rahmen: { x: k.x, y: k.y, width: Math.min(k.width + 120, window.innerWidth - k.x), height: k.height } };
+      return { breite: Math.round(el.getBoundingClientRect().width), betraege: zahlen.length, aussen, rahmen: { x: k.x, y: k.y, width: Math.min(k.width + 120, window.innerWidth - k.x), height: k.height } };
     `);
     const ziel = process.env["SCHMAL_BILDER"];
     if (ziel) writeFileSync(join(ziel, `schmal-${befehl}.png`), await capture(cdp, r.rahmen));
     await cdp.evaluate(`app.workspace.getLeavesOfType("finance-hub")[0].view.containerEl.style.width = window.__schmalAlt; delete window.__schmalAlt; return true;`);
-    if (r.betraege === 0 || r.aussen.length > 0) gut = false;
-    teile.push(`${befehl}: ${r.betraege} Beträge, außerhalb ${r.aussen.length}${r.aussen.length > 0 ? ` (${r.aussen.slice(0, 3).join("; ")})` : ""}`);
+    if (r.breite > 270 || r.betraege === 0 || r.aussen.length > 0) gut = false;
+    teile.push(`${befehl} (${r.breite} px): ${r.betraege} Beträge, außerhalb ${r.aussen.length}${r.aussen.length > 0 ? ` (${r.aussen.slice(0, 3).join("; ")})` : ""}`);
   }
   record(SCHMAL_PUNKT, gut, teile.join(" · "));
 }
