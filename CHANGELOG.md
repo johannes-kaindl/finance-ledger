@@ -3,6 +3,8 @@
 All notable changes to the Finance Ledger plugin. Format after [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning after [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [0.18.7] — 2026-12-30
 ### Changed
 
 - README, the guide and the plugin description now say which bank exports the import reads: **Excel (CSV-CAMT V8)** and the Visa card CSV of the German Sparkasse. The formats it reads are unchanged.
