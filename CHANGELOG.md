@@ -12,7 +12,7 @@ All notable changes to the Finance Ledger plugin. Format after [Keep a Changelog
 
 ### Fixed
 
-- An account number in `konten.yaml` belongs to the same transactions with or without spaces. Rebuild the journal once to move existing transactions to their account; the dashboard and *Balances* say so and offer it as long as it is needed. Notes keep the spelling from `konten.yaml`.
+- An account number in `konten.yaml` belongs to the same transactions with or without spaces. Rebuild the journal once to move existing transactions to their account; the dashboard and *Balances* say so and offer it as long as it is needed. A rebuild writes `journal.ledger` and `opening_balances.ledger` anew from your CSV files and rules, so changes you made to bookings in those files by hand are not kept; copy the files first if you made any. Notes keep the spelling from `konten.yaml`.
 - If `konten.yaml` has no active account for a number in the CSV, the message after the import and after a rebuild names the number and how many transactions it has, with `aktiv: false` behind it if the account is there but switched off. The dashboard and *Balances* show how many transactions are on the catch-all account for this reason. `finance-ledger:rebuild` at the CLI answers with `without_account`.
 - An account file that says `csv_schema: camt52` works like `sparkasse_camt52`, in the preview of the import dialog as well.
 - In a narrow sidebar the amounts in the dashboard and in *Balances* stay inside the right edge. *Balances* names an account without the top level (`Assets:`), as the dashboard does, and breaks a long name into several lines; the full name is in the tooltip.
