@@ -1400,10 +1400,11 @@ async function pruefeSchmal(cdp: Cdp): Promise<void> {
   const teile: string[] = [];
   let gut = true;
   for (const befehl of ["open-finance-dashboard", "open-saldo-overview"]) {
-    const r = await cdp.evaluate<{ betraege: number; aussen: string[] }>(`
+    const r = await cdp.evaluate<{ betraege: number; aussen: string[]; rahmen: { x: number; y: number; width: number; height: number } }>(`
       app.commands.executeCommandById(${JSON.stringify(`${PLUGIN_ID}:`)} + ${JSON.stringify(befehl)});
       await new Promise((ok) => setTimeout(ok, 1500));
-      const leaf = app.workspace.getMostRecentLeaf();
+      const leaf = app.workspace.getLeavesOfType("finance-hub")[0];
+      await app.workspace.revealLeaf(leaf);
       const el = leaf.view.containerEl;
       const alt = el.style.width;
       el.style.width = "260px";
@@ -1412,9 +1413,13 @@ async function pruefeSchmal(cdp: Cdp): Promise<void> {
       const rand = inhalt.getBoundingClientRect().right;
       const zahlen = [...inhalt.querySelectorAll("*")].filter((e) => e.childElementCount === 0 && /\d[.,]\d\d(\s?(€|EUR))?$/.test(e.textContent.trim()) && e.getClientRects().length > 0);
       const aussen = zahlen.filter((e) => e.getBoundingClientRect().right > rand + 1).map((e) => e.textContent.trim() + " +" + Math.round(e.getBoundingClientRect().right - rand) + "px");
-      el.style.width = alt;
-      return { betraege: zahlen.length, aussen };
+      window.__schmalAlt = alt;
+      const k = el.getBoundingClientRect();
+      return { betraege: zahlen.length, aussen, rahmen: { x: k.x, y: k.y, width: Math.min(k.width + 120, window.innerWidth - k.x), height: k.height } };
     `);
+    const ziel = process.env["SCHMAL_BILDER"];
+    if (ziel) writeFileSync(join(ziel, `schmal-${befehl}.png`), await capture(cdp, r.rahmen));
+    await cdp.evaluate(`app.workspace.getLeavesOfType("finance-hub")[0].view.containerEl.style.width = window.__schmalAlt; delete window.__schmalAlt; return true;`);
     if (r.betraege === 0 || r.aussen.length > 0) gut = false;
     teile.push(`${befehl}: ${r.betraege} Beträge, außerhalb ${r.aussen.length}${r.aussen.length > 0 ? ` (${r.aussen.slice(0, 3).join("; ")})` : ""}`);
   }
