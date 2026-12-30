@@ -31,7 +31,7 @@ konten:
     filename: "Account 01 – Everyday Checking.md"
 ```
 
-`csv_schema` is `sparkasse_camt52` for the CAMT export and `sparkasse_visa` for a Visa CSV. In `iban` put the account number without spaces, as in the first column of the CSV. The import matches transactions to the account by this number.
+`csv_schema` is `sparkasse_camt52` for the CAMT export and `sparkasse_visa` for a Visa CSV. In `iban` put the account number of the first column of the CSV; spaces in it do not matter. The import matches transactions to the account by this number.
 
 The import creates a few accounts of its own (catch-all, bank fees, opening balance) under German root names such as `Ausgaben:` unless you add a `kontowurzeln:` block to this file; the README section *Account names* shows it. Accounts you name yourself, like the one above, keep your names.
 
