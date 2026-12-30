@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.171.1, src/apps/finance-ledger/core/notes/reportNotes.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.173.0, src/apps/finance-ledger/core/notes/reportNotes.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * Import-Report (Etappe E7 des Importer-Ports, portiert aus `output/report.py`): eine Notiz `import_report.md` neben
  * dem Journal mit der Zusammenfassung je Konto, der Validierung, den TBC- und unkategorisierten Buchungen, der
@@ -17,7 +17,7 @@
  *   Vertrags-Tabellen tragen das escapte Pipe (Python schrieb `|` roh in die Zelle und zerriss die Zeile).
  */
 
-import type { ImporterContext } from "../config/context";
+import { ibanOf, type ImporterContext } from "../config/context";
 import type { VertragSpec } from "../config/vertraege";
 import { postingAccount, type CategorizationResult } from "../import/categorize";
 import type { BankTransaction } from "../import/transaction";
@@ -105,8 +105,9 @@ const codepointOrder = (a: string, b: string): number => (a < b ? -1 : a > b ? 1
 /** Die ersten `n` Zeichen (Unicode-Zeichen, nicht UTF-16-Einheiten), wie Pythons `s[:n]`. */
 const first = (s: string, n: number): string => Array.from(s).slice(0, n).join("");
 
+/** Das Ledger-Konto, sonst die Nummer aus der Bankdatei als Text für eine Tabellenzelle in Backticks. */
 function kontoName(ctx: ImporterContext, iban: string): string {
-	return ctx.ibanToLedger.get(iban) ?? iban;
+	return ctx.ibanToLedger.get(iban) ?? quietSpan(neutralizeCellText(iban));
 }
 
 function summe(txs: readonly BankTransaction[]): MoneyValue {
@@ -251,7 +252,7 @@ function vertragsNotizen(ctx: ImporterContext, vertraege: readonly VertragSpec[]
 	vertraege.forEach((spec, i) => {
 		const titel = spec.filename.replace(/\.md$/, "");
 		const link = `[[${ctx.notesPrefix}/${ctx.folders.vertraege}/${titel}\\|${titel}]]`;
-		const iban = ctx.ibanById.get(spec.abbuchtVonKonto) ?? spec.abbuchtVonKonto;
+		const iban = ibanOf(ctx, spec.abbuchtVonKonto);
 		const kurz = (ctx.ibanToLedger.get(iban) ?? iban).split(":").at(-1);
 		lines.push(`| ${i + 1} | ${link} | \`${spec.ledgerKategorie}\` | ${kurz} |`);
 	});

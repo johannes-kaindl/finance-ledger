@@ -1,7 +1,8 @@
-// vendored from obsidian-kit@0.171.1, src/apps/finance-ledger/obsidian/views/SaldoPanel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.173.0, src/apps/finance-ledger/obsidian/views/SaldoPanel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { App, Notice } from 'obsidian';
 import { readAccountBalances } from '../ledgerReads';
 import { renderDiagnosticsBanner } from './diagnosticsBanner';
+import { renderAccountsBanner } from './accountsBanner';
 import { resolveAccountNote } from '../resolver/account';
 import { formatMoneyAmount, type MoneyDisplay } from '../../core/views/helpers';
 import { notConfiguredMessage, type ResolvedFinancePaths } from '../state/financePaths';
@@ -22,6 +23,7 @@ export class SaldoPanel implements FinancePanel {
     private readonly app: App,
     private readonly getPaths: () => ResolvedFinancePaths,
     private readonly getDisplay: () => MoneyDisplay,
+    private readonly rebuild?: () => Promise<void>,
   ) {}
 
   mount(container: HTMLElement): void {
@@ -51,6 +53,7 @@ export class SaldoPanel implements FinancePanel {
     const { openingBalances, saldos, diagnostics } = balances;
 
     renderDiagnosticsBanner(container, diagnostics);
+    await renderAccountsBanner(container, this.app, paths, balances.transactions, this.rebuild);
 
     container.createEl('h4', { text: t('saldo.title'), cls: 'fl-section-title' });
 
@@ -75,8 +78,16 @@ export class SaldoPanel implements FinancePanel {
     for (const s of saldos) {
       const tr = tbody.insertRow();
 
-      const accountTd = tr.createEl('td', { cls: 'fl-clickable fl-nowrap' });
-      const chip = accountTd.createSpan({ cls: 'fl-acct-chip fl-link-affordance', text: s.account });
+      // Ohne die oberste Ebene („Assets:“) wie auf der Karte im Dashboard (alle Konten hier sind Vermögen) und mit Umbruch: sonst schob der Name in der Seitenleiste den Saldo aus dem Bild.
+      const accountTd = tr.createEl('td', { cls: 'fl-clickable fl-acct-cell' });
+      const chip = accountTd.createSpan({ cls: 'fl-acct-chip fl-link-affordance' });
+      // Auch nach „:“ und „_“ darf er umbrechen. In einem eigenen Element, denn der Chip ist ein Flex-Container und machte aus jedem Stück eine Spalte.
+      const label = chip.createSpan();
+      for (const part of s.account.replace(/^[^:]+:/, '').match(/[^:_]*[:_]|[^:_]+/g) ?? []) {
+        label.createSpan({ text: part });
+        if (/[:_]$/.test(part)) label.createEl('wbr');
+      }
+      chip.title = s.account;
       chip.setAttribute('data-type', 'asset');
       makeActivatable(accountTd, (e) => {
         const file = resolveAccountNote(s.account, this.app);

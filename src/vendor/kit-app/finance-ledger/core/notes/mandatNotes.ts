@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.171.1, src/apps/finance-ledger/core/notes/mandatNotes.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.173.0, src/apps/finance-ledger/core/notes/mandatNotes.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * Mandats-Notizen (Etappe E7 des Importer-Ports, portiert aus `output/mandate.py`): je eindeutiger
  * `mandatsreferenz` eine Notiz unter `50-Mandate/<slug>.md` mit Übersicht, den zehn jüngsten Buchungen und dem
@@ -173,7 +173,7 @@ function renderMandat(
 	return renderNote(
 		{
 			frontmatter: [
-				`title: Mandat ${m.mandatsId}`,
+				`title: ${quoteScalar(`Mandat ${m.mandatsId}`)}`,
 				"type: 📋 Referenz",
 				"tags:",
 				"  - 🏗_Finanzplan",

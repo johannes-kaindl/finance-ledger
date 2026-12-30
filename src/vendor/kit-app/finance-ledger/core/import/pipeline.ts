@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.171.1, src/apps/finance-ledger/core/import/pipeline.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.173.0, src/apps/finance-ledger/core/import/pipeline.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * Der Importlauf: CSVs lesen, entdoppeln, kategorisieren, Journal schreiben.
  *
@@ -9,6 +9,7 @@
  */
 
 import type { ImporterContext } from "../config/context";
+import { ownSpelling } from "../config/konten";
 import type { VertragSpec } from "../config/vertraege";
 import { InputFormatError } from "../errors";
 import { alleBerichtePerioden, berichtPath, planBerichte } from "../notes/berichtNotes";
@@ -36,6 +37,7 @@ import { parseCamt52 } from "./parsers/camt52";
 import { parseVisa } from "./parsers/visa";
 import type { CategorizerRules } from "./rules";
 import type { BankTransaction } from "./transaction";
+import { errorMessage } from "../../../../kit/error-message";
 import { baseName } from "../../../../kit/rel-path";
 import { joinVaultPath } from "../../../../kit/vault-path";
 
@@ -86,6 +88,11 @@ export interface ImportOptions {
 	log?: LogPort;
 }
 
+export interface NoteNotSaved {
+	path: string;
+	reason: string;
+}
+
 export interface ImportResult {
 	/** Buchungen im geschriebenen Journal. */
 	transactionCount: number;
@@ -95,6 +102,8 @@ export interface ImportResult {
 	duplicatesSkipped: number;
 	/** Übersprungene vorgemerkte Buchungen. */
 	vorgemerktSkipped: number;
+	/** Kontonummern aus den CSVs ohne aktives Konto in `konten.yaml`, mit der Zahl ihrer Buchungen: Sie liegen auf dem Sammelkonto. `inactive`: Das Konto steht da, mit `aktiv: false`. */
+	withoutAccount: { number: string; count: number; inactive: boolean }[];
 	/** Buchungen ohne Zuordnung (`:tbc:`) — die Arbeitsliste der Triage. */
 	unkategorisiert: number;
 	writtenFiles: string[];
@@ -110,6 +119,8 @@ export interface ImportResult {
 	/** Angelegte oder geänderte Sparziel-Notizen und die, die unangetastet blieben (Nutzer-Notiz ohne Marker-Block). */
 	sparzielNotesWritten: number;
 	sparzielSkipped: string[];
+	/** Notizen, deren neuer Text nicht auf der Platte steht, mit dem Grund. Der Lauf schreibt die übrigen trotzdem; ein zweiter holt sie nach. */
+	notesNotSaved: NoteNotSaved[];
 	/** `true`, wenn der Import-Report neu entstand oder sich änderte. */
 	importReportWritten: boolean;
 	/** Frühester und spätester Buchungstag, `null` bei leerem Ergebnis. */
@@ -158,19 +169,20 @@ export async function runImport(options: ImportOptions): Promise<ImportResult> {
 		),
 	);
 	const writtenFiles = [journalPath, accountsPath];
+	const notSaved: NoteNotSaved[] = [];
 
 	// Erst die Notizen, dann die Eröffnungsbilanz: sie liest `anfangssaldo_*` aus
 	// den Konto-Notizen, und beim allerersten Lauf entstehen die gerade eben.
 	const notes = options.stammdaten
-		? await writeStammdaten(options, categorized, transactions, log)
+		? await writeStammdaten(options, categorized, transactions, log, notSaved)
 		: [];
 
-	const berichte = options.berichte ? await writeBerichte(options, categorized, transactions) : [];
-	const dimensionen = options.dimensionen ? await writeDimensionen(options, categorized, transactions) : [];
-	const mandate = options.mandate ? await writeMandate(options, categorized, transactions) : [];
-	const sparziele = options.sparziele ? await writeSparziele(options, options.sparziele, log) : { written: [], skipped: [] };
-	const importReport = options.report ? await writeImportReport(options, categorized) : [];
-	const regeln = options.regelRuempfe ? await writeRegelRuempfe(options, transactions, options.regelRuempfe.folder) : [];
+	const berichte = options.berichte ? await writeBerichte(options, categorized, transactions, notSaved) : [];
+	const dimensionen = options.dimensionen ? await writeDimensionen(options, categorized, transactions, notSaved) : [];
+	const mandate = options.mandate ? await writeMandate(options, categorized, transactions, notSaved) : [];
+	const sparziele = options.sparziele ? await writeSparziele(options, options.sparziele, log, notSaved) : { written: [], skipped: [] };
+	const importReport = options.report ? await writeImportReport(options, categorized, notSaved) : [];
+	const regeln = options.regelRuempfe ? await writeRegelRuempfe(options, transactions, options.regelRuempfe.folder, notSaved) : [];
 
 	const kontenNotes = await readKontoNotes(options);
 	const openingPath = joinVaultPath(options.outDir, OPENING_BALANCES_FILENAME);
@@ -185,6 +197,7 @@ export async function runImport(options: ImportOptions): Promise<ImportResult> {
 		files: parsed.map((p) => p.name),
 		duplicatesSkipped,
 		vorgemerktSkipped: parsed.reduce((sum, p) => sum + p.vorgemerkt, 0),
+		withoutAccount: countWithoutAccount(options.ctx, transactions),
 		unkategorisiert: countUnkategorisiert(categorized),
 		writtenFiles: [...writtenFiles, ...notes, ...berichte, ...dimensionen, ...mandate, ...regeln, ...sparziele.written, ...importReport],
 		notesWritten: notes.length,
@@ -194,6 +207,7 @@ export async function runImport(options: ImportOptions): Promise<ImportResult> {
 		ruleBodiesWritten: regeln.length,
 		sparzielNotesWritten: sparziele.written.length,
 		sparzielSkipped: sparziele.skipped,
+		notesNotSaved: notSaved,
 		importReportWritten: importReport.length > 0,
 		dateRange: dateRange(transactions),
 	};
@@ -223,12 +237,14 @@ async function readCsvFiles(
 		(a, b) => a.mtime - b.mtime || baseName(a.path).localeCompare(baseName(b.path)),
 	);
 
+	const eigene = ownSpelling(options.ctx.konten);
 	const parsed: ParsedFile[] = [];
 	for (const entry of withTime) {
 		const name = baseName(entry.path);
 		const bytes = await options.vault.readBinary(entry.path);
 		const schema = detectSchema(name, options.ctx.konten);
-		const { transactions, vorgemerkt } = parseOne(bytes, name, schema);
+		const { transactions: gelesen, vorgemerkt } = parseOne(bytes, name, schema);
+		const transactions = gelesen.map((tx) => ({ ...tx, accountIban: eigene(tx.accountIban), kontonummerIban: eigene(tx.kontonummerIban) }));
 
 		if (vorgemerkt > 0) {
 			log.info(
@@ -264,6 +280,14 @@ function parseOne(
 		transactions: result.transactions,
 		vorgemerkt: result.skippedVorgemerkt,
 	};
+}
+
+function countWithoutAccount(ctx: ImporterContext, transactions: readonly BankTransaction[]): ImportResult["withoutAccount"] {
+	const zahl = new Map<string, number>();
+	for (const { accountIban } of transactions) {
+		if (!ctx.ibanToLedger.has(accountIban)) zahl.set(accountIban, (zahl.get(accountIban) ?? 0) + 1);
+	}
+	return [...zahl].map(([number, count]) => ({ number, count, inactive: ctx.konten.konten.some((k) => k.iban === number) }));
 }
 
 /**
@@ -364,6 +388,7 @@ async function writeStammdaten(
 	categorized: readonly CategorizedTx[],
 	transactions: readonly BankTransaction[],
 	log: LogPort,
+	notSaved: NoteNotSaved[],
 ): Promise<string[]> {
 	const vertraege = options.stammdaten?.vertraege ?? [];
 	const existing = await readExistingNotes(options, vertraege);
@@ -379,17 +404,23 @@ async function writeStammdaten(
 		log.info(`Vertrag übersprungen: ${reason}`);
 	}
 
-	return writePlans(options, [...kontoPlans, ...vertragPlans]);
+	return writePlans(options, [...kontoPlans, ...vertragPlans], notSaved);
 }
 
+/** Schreibt die Notizen und liefert die Pfade, deren Text jetzt auf der Platte steht. Eine Notiz, die sich nicht schreiben lässt, hält die übrigen nicht auf und landet in `notSaved`. */
 async function writePlans(
 	options: ImportOptions,
-	plans: readonly NotePlan[],
+	plans: readonly Pick<NotePlan, "path" | "content">[],
+	notSaved: NoteNotSaved[],
 ): Promise<string[]> {
 	const written: string[] = [];
 	for (const plan of plans) {
-		await options.vault.write(plan.path, plan.content);
-		written.push(plan.path);
+		try {
+			await options.vault.write(plan.path, plan.content);
+			written.push(plan.path);
+		} catch (error) {
+			notSaved.push({ path: plan.path, reason: errorMessage(error) });
+		}
 	}
 	return written;
 }
@@ -401,6 +432,7 @@ async function writeBerichte(
 	options: ImportOptions,
 	categorized: readonly CategorizedTx[],
 	transactions: readonly BankTransaction[],
+	notSaved: NoteNotSaved[],
 ): Promise<string[]> {
 	const categorizer = ergebnisTabelle(categorized);
 	const perioden = alleBerichtePerioden(transactions);
@@ -413,6 +445,7 @@ async function writeBerichte(
 	return writePlans(
 		options,
 		plans.filter((plan) => existing[plan.path] !== plan.content),
+		notSaved,
 	);
 }
 
@@ -421,6 +454,7 @@ async function writeDimensionen(
 	options: ImportOptions,
 	categorized: readonly CategorizedTx[],
 	transactions: readonly BankTransaction[],
+	notSaved: NoteNotSaved[],
 ): Promise<string[]> {
 	const categorizer = ergebnisTabelle(categorized);
 	const existing: Record<string, string> = {};
@@ -431,6 +465,7 @@ async function writeDimensionen(
 	return writePlans(
 		options,
 		plans.filter((plan) => existing[plan.path] !== plan.content),
+		notSaved,
 	);
 }
 
@@ -439,6 +474,7 @@ async function writeMandate(
 	options: ImportOptions,
 	categorized: readonly CategorizedTx[],
 	transactions: readonly BankTransaction[],
+	notSaved: NoteNotSaved[],
 ): Promise<string[]> {
 	const categorizer = ergebnisTabelle(categorized);
 	const existing: Record<string, string> = {};
@@ -450,6 +486,7 @@ async function writeMandate(
 	return writePlans(
 		options,
 		plans.filter((plan) => existing[plan.path] !== plan.content),
+		notSaved,
 	);
 }
 
@@ -465,7 +502,7 @@ async function readVertragNotizen(options: ImportOptions): Promise<VertragNotiz[
 }
 
 /** Schreibt den Import-Report (E7) und liefert seinen Pfad, wenn er sich geändert hat. */
-async function writeImportReport(options: ImportOptions, categorized: readonly CategorizedTx[]): Promise<string[]> {
+async function writeImportReport(options: ImportOptions, categorized: readonly CategorizedTx[], notSaved: NoteNotSaved[]): Promise<string[]> {
 	const path = `${options.outDir}/${REPORT_FILENAME}`;
 	const existing = (await options.vault.exists(path)) ? await options.vault.read(path) : undefined;
 	// Der Wikilink auf das Journal braucht einen Vault-Pfad; ein absoluter Ausgabeordner (Vergleichslauf) fällt auf den
@@ -478,8 +515,7 @@ async function writeImportReport(options: ImportOptions, categorized: readonly C
 		existing,
 	);
 	if (content === existing) return [];
-	await options.vault.write(path, content);
-	return [path];
+	return writePlans(options, [{ path, content }], notSaved);
 }
 
 /** Schreibt die Sparziel-Notizen (E7); Nutzer-Notizen ohne Marker-Block bleiben liegen und werden gemeldet. */
@@ -487,6 +523,7 @@ async function writeSparziele(
 	options: ImportOptions,
 	specs: readonly SparzielSpec[],
 	log: LogPort,
+	notSaved: NoteNotSaved[],
 ): Promise<{ written: string[]; skipped: string[] }> {
 	const existing: Record<string, string> = {};
 	for (const spec of specs) {
@@ -498,6 +535,7 @@ async function writeSparziele(
 	const written = await writePlans(
 		options,
 		plans.filter((plan) => existing[plan.path] !== plan.content),
+		notSaved,
 	);
 	return { written, skipped };
 }
@@ -507,6 +545,7 @@ async function writeRegelRuempfe(
 	options: ImportOptions,
 	transactions: readonly BankTransaction[],
 	folder: string,
+	notSaved: NoteNotSaved[],
 ): Promise<string[]> {
 	const notizen: RegelNotiz[] = [];
 	for (const path of await options.vault.list(folder)) {
@@ -517,6 +556,7 @@ async function writeRegelRuempfe(
 	return writePlans(
 		options,
 		plans.filter((plan) => existing[plan.path] !== plan.content),
+		notSaved,
 	);
 }
 

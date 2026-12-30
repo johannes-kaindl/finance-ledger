@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.171.1, src/apps/finance-ledger/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.173.0, src/apps/finance-ledger/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Der Ablauf des Plugins: Einstellungen laden, Hub-Ansicht, Ribbon, Befehle, Protokoll-Handler, Neuaufbau und die Aktionen am Obsidian-CLI. `mountFinanceLedger` (`../index.ts`) ruft `load`.
 // Regel: `reloadSettings` speichert nicht; die vereinigten Zähler und Zeitpunkte stehen bis zum nächsten eigenen Speichern nur im Speicher.
 import { Notice, WorkspaceLeaf, type Plugin } from 'obsidian';
@@ -19,7 +19,7 @@ import type { PluginData } from './types/plugin-data';
 import { notConfiguredMessage, resolveFinancePaths, type ResolvedFinancePaths } from './state/financePaths';
 import { setStorageApp, loadState, saveState } from './state/filterState';
 import type { FilterState, MoneyDisplay } from '../core/views/helpers';
-import { rebuildAndRecord, type RebuildOptions } from './rebuild';
+import { missingAccountsLine, notSavedText, rebuildAndRecord, type RebuildOptions } from './rebuild';
 import { addOpenSidebarCommand, openSidebarView } from '../../../kit-obsidian/sidebar-view';
 import { registerCliActions } from '../../../kit-obsidian/cli-actions';
 import { cliState, financeCliActions } from './cli';
@@ -101,10 +101,10 @@ export class FinanceLedgerApp {
       let hubRef: FinanceHubView | null = null;
       const navigate: HubNavigate = (id) => hubRef?.showTab(id);
       const panels: FinancePanel[] = [
-        new DashboardPanel(plugin.app, accessor, getPaths, navigate, getDisplay),
+        new DashboardPanel(plugin.app, accessor, getPaths, navigate, getDisplay, () => this.rebuildJournal()),
         new LedgerPanel(plugin.app, getPaths, getDisplay),
         new CategoryPanel(plugin.app, getPaths, navigate, getDisplay),
-        new SaldoPanel(plugin.app, getPaths, getDisplay),
+        new SaldoPanel(plugin.app, getPaths, getDisplay, () => this.rebuildJournal()),
         new TBCPanel(plugin.app, accessor, getPaths, getDisplay),
         new RulesPanel(plugin.app, accessor, getPaths, navigate, () => this.rebuildJournal()),
       ];
@@ -259,6 +259,8 @@ export class FinanceLedgerApp {
           String(result.unkategorisiert),
         ),
       ];
+      const missing = missingAccountsLine(result, paths);
+      if (missing) lines.push(missing);
       if (result.notesWritten > 0) {
         lines.push(t('notice.rebuildNotes', String(result.notesWritten)));
       }
@@ -296,6 +298,8 @@ export class FinanceLedgerApp {
           ),
         );
       }
+      const notSaved = notSavedText(result);
+      if (notSaved !== null) lines.push(notSaved);
       new Notice(lines.join('\n\n'), REBUILD_NOTICE_MS);
       this.refreshFinanceHub();
     } catch (e) {

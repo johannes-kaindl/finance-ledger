@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.171.1, src/apps/finance-ledger/styles.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.173.0, src/apps/finance-ledger/styles.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Eigene Stilregeln der App finance-ledger. Reines Literal: das Plugin erzeugt daraus (plus die Kit-Konstanten HUB_CSS, PROMPT_TEXT_CSS, SETTING_BODY_HOST_CSS, SHOW_TEXT_CSS) seine styles.css.
 export const FINANCE_LEDGER_CSS = `/* ============================================================================
    Store-CSS-Lint: welche Eigenschaften hier bewusst NICHT vorkommen
@@ -118,6 +118,7 @@ body {
   font-variant-numeric: tabular-nums lining-nums;
   font-feature-settings: var(--fl-num-feat);
   font-weight: 500;
+  white-space: nowrap;
 }
 /* Semantische tone-Klassen (F1): der Helper entscheidet gut/schlecht/neutral,
    nicht mehr das Roh-Vorzeichen. Voll theme-delegiert. */
@@ -233,7 +234,8 @@ body {
 /* --- Finance-Dashboard grid + cards --- */
 .finance-dashboard-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  /* min(): in einer schmalen Seitenleiste ragte eine Karte sonst über den Rand, und die Beträge waren abgeschnitten. */
+  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
   gap: var(--fl-space-3);
 }
 .finance-dashboard-card {
@@ -384,6 +386,14 @@ body {
 }
 .fl-table td {
   padding: 3px 8px;
+}
+/* Die Mindestbreite hält kurze Kontonamen in einer Zeile: die Tabelle ist breiter als eine Seitenleiste, jede Spalte schrumpft sonst auf ihr längstes Stück. */
+.fl-table td.fl-acct-cell {
+  min-width: 11em;
+}
+/* Ein Name über mehrere Zeilen berührt sonst die Rundung. */
+.fl-acct-cell .fl-acct-chip {
+  border-radius: 1em;
 }
 .fl-table tbody tr {
   border-bottom: 1px solid var(--background-modifier-border-hover);

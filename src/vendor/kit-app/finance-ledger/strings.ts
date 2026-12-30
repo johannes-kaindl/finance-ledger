@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.171.1, src/apps/finance-ledger/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.173.0, src/apps/finance-ledger/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { defineStrings, getLang, setLang, pickLang, t } from '../../kit/i18n';
 export { setLang, getLang, pickLang, t };
 
@@ -262,7 +262,13 @@ export const FINANCE_LEDGER_STRINGS_EN: Record<string, string> = {
   'notice.rebuildBusy': 'The journal is being rebuilt right now. Try again when it has finished.',
   'notice.rebuildIncompleteRules':
     '{0} rule note(s) skipped — a required field is empty: {1}',
+  'notice.rebuildNotSaved': '{0} note(s) not updated ({1}). {2} The journal is complete; rebuild it again to update them.',
   'notice.rebuildError': 'Rebuild failed: {0}',
+  'import.noteChanged': '“{0}” was changed during the rebuild and stays as it is.',
+  'rules.noteChanged': '“{0}” was changed in the meantime and stays as it is.',
+  'notice.withoutAccount': 'No active account in {0} for these account numbers (transactions): {1}. Their transactions sit on the catch-all account, not on their own. Compare the number there with the first column of the CSV, then rebuild the journal.',
+  'accounts.missing.number': 'Transactions on “{1}”: {0}. The import found no active account for them in {2}, so they do not count towards the balance of their own account. Compare the account number there with the first column of the CSV, then rebuild the journal.',
+  'accounts.missing.spaces': 'Transactions on “{1}”: {0}. Until now the import did not recognise an account number with spaces in {2}. Rebuild the journal once to move them to their account. If this note is still here after that, {2} has no active account for some of them: compare the numbers there with the first column of the CSV.',
   'settings.kontenFile.name': 'Accounts file',
   'settings.vertraegeFile.name': 'Contracts file',
   'notice.rebuildNotes': '{0} account/contract note(s) updated',
@@ -446,7 +452,7 @@ export const FINANCE_LEDGER_STRINGS_DE: Record<string, string> = {
   'dashboard.action.reimportRunning': 'Wird neu aufgebaut…',
   'notice.importCsvCommandMissing': 'CSV-Import-Befehl nicht verfügbar (Obsidian-Commands-API fehlt).',
   'notice.reimportUnavailable': 'Re-Import nicht verfügbar (Plugin-Daten fehlen).',
-  'notice.settingsUnavailable': 'Die Einstellungen ließen sich nicht öffnen. Öffne Einstellungen → Community-Plugins → Finance Ledger.',
+  'notice.settingsUnavailable': 'Die Einstellungen ließen sich nicht öffnen. Öffne Einstellungen → Externe Erweiterungen → Finance Ledger.',
   'notice.noteNotOpened': '{0} ließ sich nicht öffnen',
 
   'category.mode.expenses': 'Ausgaben',
@@ -624,7 +630,13 @@ export const FINANCE_LEDGER_STRINGS_DE: Record<string, string> = {
   'notice.rebuildBusy': 'Das Journal wird gerade neu aufgebaut. Versuch es wieder, wenn der Lauf fertig ist.',
   'notice.rebuildIncompleteRules':
     '{0} Regel-Notiz(en) übersprungen — ein Pflichtfeld ist leer: {1}',
+  'notice.rebuildNotSaved': '{0} Notiz(en) nicht aktualisiert ({1}). {2} Das Journal ist vollständig; ein weiterer Neuaufbau holt sie nach.',
   'notice.rebuildError': 'Neuaufbau fehlgeschlagen: {0}',
+  'import.noteChanged': '„{0}“ wurde während des Neuaufbaus geändert und bleibt, wie sie ist.',
+  'rules.noteChanged': '„{0}“ wurde inzwischen geändert und bleibt, wie sie ist.',
+  'notice.withoutAccount': 'Kein aktives Konto in {0} zu diesen Kontonummern (Buchungen): {1}. Ihre Buchungen liegen auf dem Sammelkonto, nicht auf ihrem eigenen. Vergleiche die Nummer dort mit der ersten Spalte der CSV und baue das Journal danach neu auf.',
+  'accounts.missing.number': 'Buchungen auf „{1}“: {0}. Der Import fand für sie kein aktives Konto in {2}, deshalb zählen sie nicht zum Saldo ihres eigenen Kontos. Vergleiche die Kontonummer dort mit der ersten Spalte der CSV und baue das Journal danach neu auf.',
+  'accounts.missing.spaces': 'Buchungen auf „{1}“: {0}. Bisher erkannte der Import eine Kontonummer mit Leerzeichen in {2} nicht. Baue das Journal einmal neu auf, dann kommen sie auf ihr Konto. Bleibt der Hinweis danach stehen, fehlt in {2} ein aktives Konto: Vergleiche die Nummern dort mit der ersten Spalte der CSV.',
   'settings.kontenFile.name': 'Konten-Datei',
   'settings.vertraegeFile.name': 'Verträge-Datei',
   'notice.rebuildNotes': '{0} Konto-/Vertrags-Notiz(en) nachgezogen',

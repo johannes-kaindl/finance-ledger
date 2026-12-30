@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.171.1, src/apps/finance-ledger/core/config/context.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.173.0, src/apps/finance-ledger/core/config/context.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * Der durchgereichte Konfigurations-Kontext.
  *
@@ -22,6 +22,7 @@ import type { IsoDate } from "../dates";
 import {
 	activeKonten,
 	ibanById,
+	ownSpelling,
 	ibanByRolle,
 	ibanToFilename,
 	ibanToLedger,
@@ -181,6 +182,11 @@ export function createImporterContext(
 		ibanToFilename: ibanToFilename(input.konten),
 		importedLedgerAccounts: importedLedgerAccounts(input.konten),
 	};
+}
+
+/** Kontonummer zu einer Kontoangabe aus `vertraege.yaml` oder `sparziele.yaml`: vorgesehen ist die `id`, eine IBAN gilt in jeder Schreibweise. */
+export function ibanOf(ctx: ImporterContext, konto: string): string {
+	return ctx.ibanById.get(konto) ?? ownSpelling(ctx.konten)(konto);
 }
 
 /** Führende/abschließende Schrägstriche weg — sonst entstehen `[[/x/y]]`-Links. */

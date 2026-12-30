@@ -1,9 +1,9 @@
-// vendored from obsidian-kit@0.171.1, src/apps/finance-ledger/obsidian/ui/importCSVModal.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.173.0, src/apps/finance-ledger/obsidian/ui/importCSVModal.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { App, Modal, Notice, Setting, normalizePath, setIcon } from 'obsidian';
 import type { KontenConfig } from '../../core/config/konten';
 import { previewCsv, type CsvPreviewResult } from '../../core/import/preview';
 import { kontenSourceFor } from '../kontenSource';
-import { rebuildAndRecord } from '../rebuild';
+import { missingAccountsLine, notSavedText, rebuildAndRecord } from '../rebuild';
 import { obsidianVaultPort } from '../vault-port';
 import { loadKonten, loadKontenConfig, type KontoSpec } from '../../core/state/konten';
 import type { PluginData } from '../types/plugin-data';
@@ -302,6 +302,10 @@ export class ImportCSVModal extends Modal {
         result.transactionCount,
         result.duplicatesSkipped,
       )));
+      const notSaved = notSavedText(result);
+      if (notSaved !== null) new Notice(notSaved, 15_000);
+      const missing = missingAccountsLine(result, this.getPaths());
+      if (missing) new Notice(missing, 30_000);
       if (result.incompleteRules.length > 0) {
         new Notice(t(
           'notice.rebuildIncompleteRules',

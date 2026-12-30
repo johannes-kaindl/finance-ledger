@@ -1,18 +1,22 @@
-// vendored from obsidian-kit@0.171.1, src/apps/finance-ledger/obsidian/categorizer-rules/ops.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.173.0, src/apps/finance-ledger/obsidian/categorizer-rules/ops.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Die Schreibwege der Regel-Verwaltung: bearbeiten, zusammenführen, Konto umbenennen, veraltete archivieren oder löschen.
 //
 // Jeder Weg läuft als EIN Lauf über den Kit-Baustein `run-snapshot`: erst alle Prüfungen (was nicht lesbar oder nicht änderbar ist, bricht ab, bevor etwas
 // geschrieben ist), dann der Vorabstand aller betroffenen Dateien, dann die Schreibvorgänge, am Ende `finish` — auch nach einem Fehler mitten im Lauf, damit
-// der Lauf rückholbar bleibt. Geschrieben wird nur über `vaultRunIo` (Vault-API: Umbenennen zieht Links nach, Löschen folgt der Papierkorb-Einstellung).
+// der Lauf rückholbar bleibt. Umbenannt und gelöscht wird über `vaultRunIo` (Vault-API: Umbenennen zieht Links nach, Löschen folgt der Papierkorb-Einstellung),
+// Text ändert `replaceNote`: nur über dem Text, aus dem der neue gerechnet ist, und ein Schritt gilt erst, wenn der Text auf der Platte steht.
 // Die Rückfrage stellt der Aufrufer, BEVOR er eine Funktion hier ruft.
 import { parseYaml, type App } from 'obsidian';
 import { patchFrontmatter, type FrontmatterPatchSpec } from '../../../../kit/frontmatter-patch';
 import { locateFrontmatter, parseFrontmatter } from '../../../../kit/frontmatter';
 import { quietHead, unquietValue } from '../../../../kit/quiet-marks';
+import { replaceNote } from '../../../../kit-obsidian/edit-note';
 import { startRunSnapshot, vaultRunIo, type RunHandle, type RunInfo, type RunSnapshotIo, type RunSnapshotOptions } from '../../../../kit-obsidian/run-snapshot';
 import { errorMessage } from '../../../../kit/error-message';
-import { baseName } from '../../../../kit/rel-path';
+import { baseName, noteName } from '../../../../kit/rel-path';
 import { isInFolder } from '../../../../kit/folder-scope';
+import { t } from '../../strings';
+import { isLinkRetargetByMoves } from '../../../../kit/link-retarget';
 import { mergedAliases } from '../../core/rules/ruleView';
 import { localIso } from '../../../../kit/local-stamp';
 
@@ -91,7 +95,8 @@ export async function runRuleSteps(
   let handle: RunHandle;
   try {
     const meta = steps.some((s) => s.removes) ? { kind, removes: true } : { kind };
-    handle = await startRunSnapshot(app, { ...RULE_RUN_OPTIONS, origin: label, meta });
+    // Derselbe `io` für Vorabstand und Schreiben: Er merkt, wenn dazwischen getippt wurde, und überschreibt es nicht.
+    handle = await startRunSnapshot(app, { ...RULE_RUN_OPTIONS, io, origin: label, meta });
     // Alle Vorabstände VOR der ersten Änderung: scheitert einer, ist noch nichts geschrieben.
     await handle.capture(steps.filter((s) => s.moveTo === undefined).map((s) => s.path));
     for (const s of steps) if (s.moveTo !== undefined) await handle.captureMove(s.path, s.moveTo);
@@ -150,8 +155,30 @@ function patched(note: ReadNote, set: NonNullable<FrontmatterPatchSpec['set']>):
   return quietHead(result.content, ['pattern', 'aliases'], parseYaml);
 }
 
-function writeStep(path: string, text: string): Step {
-  return { path, run: (io) => io.write(path, text) };
+const changedMeanwhile = (path: string): RuleCheckError => new RuleCheckError(t('rules.noteChanged', noteName(path)));
+
+/** Schreibt nur, wenn die Notiz noch den Text trägt, aus dem `text` gerechnet ist; danach steht er auf der Platte. */
+function writeStep(app: App, note: ReadNote, text: string): Step {
+  const { path } = note;
+  return { path, run: async () => { if ((await replaceNote(app, path, note.text, text)) === 'stale') throw changedMeanwhile(path); } };
+}
+
+/**
+ * Ändert eine Notiz, die gerade von `note.path` nach `to` verschoben wurde. Obsidian zieht dabei Links nach: Verweise auf sie selbst schreibt der Lauf mit dem Text von
+ * vorher zurück, sonst fände der Rückholweg die Notiz nicht wieder; alles andere, auch Getipptes, bleibt stehen.
+ */
+async function writeMoved(app: App, io: RunSnapshotIo, note: ReadNote, to: string, change: (note: ReadNote) => string): Promise<void> {
+  if ((await replaceNote(app, to, note.text, change(note))) !== 'stale') return;
+  const now = await io.read(to);
+  if (now === null) throw changedMeanwhile(to);
+  const base = isLinkRetargetByMoves(note.text, now, [[note.path, to]]) ? note : { ...note, path: to, text: now };
+  if ((await replaceNote(app, to, now, change(base))) === 'stale') throw changedMeanwhile(to);
+}
+
+/** Löscht nur, was seit dem Lesen gleich geblieben ist. */
+function removeStep(note: ReadNote): Step {
+  const { path } = note;
+  return { path, removes: true, run: async (io) => { if ((await io.read(path)) !== note.text) throw changedMeanwhile(path); await io.remove(path); } };
 }
 
 /** Bearbeitet eine Regel. Der Dateiname bleibt (Links und Verlauf hängen an ihm). */
@@ -167,7 +194,7 @@ export async function editRule(app: App, path: string, changes: RuleChanges, now
     ...(changes.notes === undefined ? {} : { notes: changes.notes }),
     updated: localIso(now),
   });
-  const res = await runRuleSteps(app, 'edit', `edit ${baseName(path)}`, [writeStep(path, content)]);
+  const res = await runRuleSteps(app, 'edit', `edit ${baseName(path)}`, [writeStep(app, note, content)]);
   return { ...res, skipped: [] };
 }
 
@@ -227,17 +254,17 @@ export async function mergeRules(app: App, options: MergeOptions): Promise<RuleR
     { pattern: pattern(target), aliases: list(target.data['aliases']) },
     { pattern: pattern(source), aliases: list(source.data['aliases']) },
   );
-  const steps: Step[] = [writeStep(targetPath, patched(target, { aliases, updated: localIso(now) }))];
-  const deprecated = (): string => patched(source, { deprecated: true, updated: localIso(now) });
+  const steps: Step[] = [writeStep(app, target, patched(target, { aliases, updated: localIso(now) }))];
+  const deprecated = (note: ReadNote): string => patched(note, { deprecated: true, updated: localIso(now) });
   if (mode === 'delete') {
-    steps.push({ path: sourcePath, removes: true, run: (w) => w.remove(sourcePath) });
+    steps.push(removeStep(source));
   } else if (mode === 'deprecate') {
-    steps.push(writeStep(sourcePath, deprecated()));
+    steps.push(writeStep(app, source, deprecated(source)));
   } else {
     checkArchiveFolder(archiveFolder);
     const to = await freeTarget(io, archiveFolder, sourcePath, new Set());
-    const content = deprecated();
-    steps.push({ path: sourcePath, moveTo: to, run: async (w) => { await w.rename(sourcePath, to); await w.write(to, content); } });
+    deprecated(source); // Lässt sie sich nicht ändern, wirft es jetzt und nicht erst nach dem Verschieben.
+    steps.push({ path: sourcePath, moveTo: to, run: async (w) => { await w.rename(sourcePath, to); await writeMoved(app, w, source, to, deprecated); } });
   }
   const res = await runRuleSteps(app, 'merge', `merge ${baseName(sourcePath)} into ${baseName(targetPath)}`, steps);
   return { ...res, skipped: [] };
@@ -262,19 +289,19 @@ export async function renameAccountInRules(
   for (const path of paths) {
     const note = await readRule(io, path);
     if (!note || note.data['ledger_account'] !== from) { skipped.push(path); continue; }
-    steps.push(writeStep(path, patched(note, { ledger_account: to.trim(), updated: localIso(now) })));
+    steps.push(writeStep(app, note, patched(note, { ledger_account: to.trim(), updated: localIso(now) })));
   }
   const res = await runRuleSteps(app, 'rename', `rename account ${from} to ${to.trim()}`, steps);
   return { ...res, skipped };
 }
 
 /** Nur was auf der Platte eine Regel-Notiz mit `deprecated: true` ist, wird angefasst — eine fremde Notiz mit `deprecated: true` nie. */
-async function deprecatedOnly(io: RunSnapshotIo, paths: readonly string[]): Promise<{ ok: string[]; skipped: string[] }> {
-  const ok: string[] = [];
+async function deprecatedOnly(io: RunSnapshotIo, paths: readonly string[]): Promise<{ ok: ReadNote[]; skipped: string[] }> {
+  const ok: ReadNote[] = [];
   const skipped: string[] = [];
   for (const path of paths) {
     const note = await readRule(io, path);
-    if (note?.deprecated) ok.push(path);
+    if (note?.deprecated) ok.push(note);
     else skipped.push(path);
   }
   return { ok, skipped };
@@ -286,7 +313,7 @@ export async function archiveDeprecatedRules(app: App, paths: readonly string[],
   const { ok, skipped } = await deprecatedOnly(io, paths);
   const taken = new Set<string>();
   const steps: Step[] = [];
-  for (const path of ok) {
+  for (const { path } of ok) {
     if (isInFolder(path, archiveFolder)) { skipped.push(path); continue; }
     const to = await freeTarget(io, archiveFolder, path, taken);
     steps.push({ path, moveTo: to, run: (w) => w.rename(path, to) });
@@ -297,7 +324,7 @@ export async function archiveDeprecatedRules(app: App, paths: readonly string[],
 
 export async function deleteDeprecatedRules(app: App, paths: readonly string[]): Promise<RuleRunResult> {
   const { ok, skipped } = await deprecatedOnly(vaultRunIo(app), paths);
-  const steps: Step[] = ok.map((path) => ({ path, removes: true, run: (w) => w.remove(path) }));
+  const steps = ok.map(removeStep);
   const res = await runRuleSteps(app, 'delete', `delete ${steps.length} deprecated rules`, steps);
   return { ...res, skipped };
 }

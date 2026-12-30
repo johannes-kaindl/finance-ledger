@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.171.1, src/apps/finance-ledger/core/import/preview.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.173.0, src/apps/finance-ledger/core/import/preview.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * Die Anti-Duplikat-Vorschau des Import-Dialogs — „12 neu, 95 bereits vorhanden".
  *
@@ -108,8 +108,9 @@ export async function previewCsv(
 	// Der Dateiname ist die einzige Zuordnung, die der Nutzer selbst steuert —
 	// weicht sie vom gewählten Konto ab, ist das ein Hinweis wert, aber kein Fehler:
 	// gewählt hat der Nutzer, und der Import liest die Konten ohnehin aus dem Inhalt.
+	// Jeder Name außer `sparkasse_visa` meint das CAMT-Format, `camt52` und `sparkasse_camt52` also dasselbe.
 	const schemaAusName = detectSchemaSafe(incoming.name, konten);
-	if (schemaAusName !== null && schemaAusName !== konto.csvSchema) {
+	if (schemaAusName !== null && (schemaAusName === SCHEMA_VISA) !== (konto.csvSchema === SCHEMA_VISA)) {
 		warnings.push(
 			`Dateiname deutet auf Schema ${schemaAusName}, gewählt ist ${konto.id} (${konto.csvSchema}).`,
 		);

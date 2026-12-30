@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.171.1, src/apps/finance-ledger/core/import/categorize.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.173.0, src/apps/finance-ledger/core/import/categorize.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * Buchung → Gegenkonto + Tags.
  *
@@ -23,8 +23,10 @@ import type { BankTransaction } from "./transaction";
 export function ledgerBargeld(w: KontoWurzeln): string {
 	return `${w.asset}:Bargeld`;
 }
+/** Letztes Glied des Sammelkontos für Buchungen, deren Konto nicht in `konten.yaml` steht, und für Umbuchungen an ein unbekanntes eigenes Konto. */
+export const SAMMELKONTO_UNBEKANNT = "Sonstige_Selbst-Bewegung";
 export function ledgerUnbekannteSelbstbewegung(w: KontoWurzeln): string {
-	return `${w.asset}:Sonstige_Selbst-Bewegung`;
+	return `${w.asset}:${SAMMELKONTO_UNBEKANNT}`;
 }
 
 /** Konto-Rollen, auf die sich die strukturellen Sonderregeln beziehen. */

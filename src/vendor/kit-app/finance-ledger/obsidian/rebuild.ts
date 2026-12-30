@@ -1,12 +1,24 @@
-// vendored from obsidian-kit@0.171.1, src/apps/finance-ledger/obsidian/rebuild.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.173.0, src/apps/finance-ledger/obsidian/rebuild.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Aufbauen und Stand nachziehen: der eine Weg für den Befehl, die beiden Re-Import-Knöpfe und den CSV-Import.
 import type { App } from 'obsidian';
 import { createBusyGuard, type BusyGuard } from '../../../kit/busy-guard';
+import { noteName } from '../../../kit/rel-path';
 import type { LogPort, VaultPort } from '../core/ports';
 import { runNativeImport, type NativeImportResult } from './nativeImport';
 import type { ResolvedFinancePaths } from './state/financePaths';
 import type { PluginData } from './types/plugin-data';
 import { t } from '../strings';
+
+/** So viele Notizen nennt die Meldung beim Namen. */
+const NAMED = 3;
+
+/** Der Satz zu den Notizen, die der Lauf nicht sichern konnte, sonst `null`. Wer nach dem Lauf Erfolg meldet, zeigt ihn mit. */
+export function notSavedText({ notesNotSaved: list }: Pick<NativeImportResult, 'notesNotSaved'>): string | null {
+  const [first] = list;
+  if (first === undefined) return null;
+  const names = list.slice(0, NAMED).map((n) => noteName(n.path)).join(', ') + (list.length > NAMED ? ' …' : '');
+  return t('notice.rebuildNotSaved', String(list.length), names, /[.!?]$/.test(first.reason) ? first.reason : `${first.reason}.`);
+}
 
 /** Befehl, Re-Import-Knöpfe, CSV-Import und CLI schreiben dieselben Dateien: je App läuft ein Neuaufbau. */
 const guards = new WeakMap<App, BusyGuard>();
@@ -17,6 +29,12 @@ export class RebuildBusyError extends Error {
     super(t('notice.rebuildBusy'));
     this.name = 'RebuildBusyError';
   }
+}
+
+/** Die Zeile zu Kontonummern, die nicht in `konten.yaml` stehen, für die Meldung nach Neuaufbau und CSV-Import; `null`, wenn jede ein Konto hat. */
+export function missingAccountsLine(result: NativeImportResult, paths: ResolvedFinancePaths): string | null {
+  if (result.withoutAccount.length === 0) return null;
+  return t('notice.withoutAccount', paths.kontenFile, result.withoutAccount.map((a) => `${a.number || '–'} (${a.count}${a.inactive ? ', aktiv: false' : ''})`).join(', '));
 }
 
 export interface RebuildOptions {

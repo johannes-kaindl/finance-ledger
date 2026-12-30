@@ -1,13 +1,14 @@
-// vendored from obsidian-kit@0.171.1, src/apps/finance-ledger/obsidian/views/DashboardPanel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.173.0, src/apps/finance-ledger/obsidian/views/DashboardPanel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { App, Notice, normalizePath } from 'obsidian';
 import { parseLedgerWithDiagnostics, type Transaction } from '../../core/parser/ledger';
 import { renderDiagnosticsBanner } from './diagnosticsBanner';
+import { renderAccountsBanner } from './accountsBanner';
 import { aggregateAccountSaldos, totalSaldo } from '../../core/aggregator/saldo';
 import type { OpeningBalance } from '../../core/aggregator/openingBalances';
 import { readOpeningBalances } from '../ledgerReads';
 import { aggregateCategoryTotals } from '../../core/aggregator/category';
 import { saveState } from '../state/filterState';
-import { rebuildAndRecord } from '../rebuild';
+import { notSavedText, rebuildAndRecord } from '../rebuild';
 import { buildAccountFilter, formatMoneyAmount, moneyCtx, type MoneyDisplay } from '../../core/views/helpers';
 import type { DataAccessor } from './TBCPanel';
 import { notConfiguredMessage, type ResolvedFinancePaths } from '../state/financePaths';
@@ -56,6 +57,7 @@ export class DashboardPanel implements FinancePanel {
     private readonly getPaths: () => ResolvedFinancePaths,
     private readonly navigate: HubNavigate,
     private readonly getDisplay: () => MoneyDisplay,
+    private readonly rebuild?: () => Promise<void>,
   ) {}
 
   mount(container: HTMLElement): void {
@@ -93,6 +95,7 @@ export class DashboardPanel implements FinancePanel {
       const { transactions, diagnostics } = parseLedgerWithDiagnostics(text);
       txs = transactions;
       renderDiagnosticsBanner(diagnosticsSlot, diagnostics);
+      await renderAccountsBanner(diagnosticsSlot, this.app, paths, transactions, this.rebuild);
       journalReadOk = true;
     } catch {
       // graceful degrade — cards render placeholder
@@ -282,8 +285,9 @@ export class DashboardPanel implements FinancePanel {
       // Kontenplan, Eröffnungsbilanz, die Stammdaten-Notizen, die Berichte und
       // die Kategorie-, Empfänger- und Tx-Typ-Notizen. Mandate, Sparziele und Regel-Rümpfe
       // (E7). Nur der Import-Report entsteht noch im Importer-CLI.
-      await rebuildAndRecord({ app: this.app, paths: this.getPaths(), accessor: this.accessor });
+      const notSaved = notSavedText(await rebuildAndRecord({ app: this.app, paths: this.getPaths(), accessor: this.accessor }));
       new Notice(t('notice.reimportSuccess', Math.round((Date.now() - startedAt) / 1000)));
+      if (notSaved !== null) new Notice(notSaved, 15_000);
       await this.onShow();
     } catch (err) {
       new Notice(t('notice.reimportError', errorMessage(err)));

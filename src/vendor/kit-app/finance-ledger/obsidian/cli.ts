@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.171.1, src/apps/finance-ledger/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.173.0, src/apps/finance-ledger/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // The plugin's actions at the Obsidian CLI (`finance-ledger:<name>`), under the contract of the kit (`cli-actions`).
 // `rule-create` writes one rule note the way the dialog does, `rebuild` runs the command "rebuild journal", `filter-preset-save` and
 // `filter-preset-delete` change the presets of this device; the others read. Each one translates parameters into the call the surface makes
@@ -323,6 +323,7 @@ async function rebuild(paths: ResolvedFinancePaths, call: CliCall, write: boolea
   if (result.files.length === 0) throw new CliActionError("not-found", `no CSV files in ${paths.umsatzDir}`);
   const created = recording.created();
   const changed = recording.changed();
+  const missed = result.notesNotSaved.length;
   const effect = created.length + changed.length === 0 ? "unchanged" : changed.length > 0 ? "changed" : "created";
   // Only the ledger files are named: the notes carry the names of payees. The contract wants a path for every change, so a run that
   // touched notes only names the finance folder.
@@ -331,13 +332,16 @@ async function rebuild(paths: ResolvedFinancePaths, call: CliCall, write: boolea
   const named = ledgerFiles.length > 0 || effect === "unchanged" ? ledgerFiles : [paths.root];
   return {
     summary: `${write ? "Rebuilt" : "Would rebuild"} the journal from ${cliCount(result.files.length, "CSV file")}: ${cliCount(result.transactionCount, "transaction")}, `
-      + `${result.unkategorisiert} still to classify; ${cliCount(created.length, "file")} ${write ? "created" : "to create"}, ${changed.length} ${write ? "changed" : "to change"}.`,
+      + `${result.unkategorisiert} still to classify; ${cliCount(created.length, "file")} ${write ? "created" : "to create"}, ${changed.length} ${write ? "changed" : "to change"}`
+      + `${missed === 0 ? "" : `, ${cliCount(missed, "note")} not updated`}.`,
+    // The names of the notes are the names of payees, so only the number is given.
+    ...(missed === 0 ? {} : { details: ["The notes that were not updated could not be saved or changed during the run. Run the command again."] }),
     effect,
     paths: named,
     data: {
       csv_files: result.files.length, transactions: result.transactionCount, duplicates_skipped: result.duplicatesSkipped,
       to_classify: result.unkategorisiert, files_created: created.length, files_changed: changed.length,
-      incomplete_rules: result.incompleteRules.length,
+      incomplete_rules: result.incompleteRules.length, notes_not_updated: missed, without_account: result.withoutAccount.reduce((sum, a) => sum + a.count, 0),
     },
   };
 }

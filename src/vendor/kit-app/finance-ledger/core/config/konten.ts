@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.171.1, src/apps/finance-ledger/core/config/konten.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.173.0, src/apps/finance-ledger/core/config/konten.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * Konten-Konfiguration — Validierung und abgeleitete Nachschlagetabellen.
  *
@@ -133,6 +133,20 @@ export function activeKonten(cfg: KontenConfig): KontoSpec[] {
 
 export function ibanToLedger(cfg: KontenConfig): Map<string, string> {
 	return new Map(activeKonten(cfg).map((k) => [k.iban, k.ledgerAccount]));
+}
+
+/**
+ * Setzt eine Kontonummer aus einer CSV in die Schreibweise von `konten.yaml`. Dort steht die IBAN oft mit Leerzeichen, wie auf dem
+ * Kontoauszug; die Bank schreibt sie ohne. Alle Ableitungen vergleichen zeichengenau, ohne diesen Schritt landen die Buchungen auf dem
+ * Sammelkonto für unbekannte Umbuchungen. Eine fremde Nummer kommt unverändert zurück, ebenso eine, die ein aktives Konto genau so trägt.
+ */
+export function ownSpelling(cfg: KontenConfig): (iban: string) => string {
+	const kurz = (iban: string): string => iban.replace(/\s/g, "");
+	// Steht eine Nummer doppelt da, gilt wie in den Ableitungen unten das letzte aktive Konto. Eine leere Nummer ist keine.
+	const konten = [...cfg.konten.filter((k) => !k.aktiv), ...activeKonten(cfg)].filter((k) => kurz(k.iban) !== "");
+	const eigene = new Map(konten.map((k) => [kurz(k.iban), k.iban]));
+	const genau = new Set(activeKonten(cfg).map((k) => k.iban));
+	return (iban) => (genau.has(iban) ? iban : (eigene.get(kurz(iban)) ?? iban));
 }
 
 export function ledgerByRolle(cfg: KontenConfig): Map<string, string> {

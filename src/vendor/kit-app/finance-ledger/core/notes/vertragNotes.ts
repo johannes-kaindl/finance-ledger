@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.171.1, src/apps/finance-ledger/core/notes/vertragNotes.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.173.0, src/apps/finance-ledger/core/notes/vertragNotes.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * Vertrags-Notizen — je wiederkehrender Zahlung eine Notiz.
  *
@@ -12,7 +12,7 @@
  * Beste, was da ist.
  */
 
-import type { ImporterContext } from "../config/context";
+import { ibanOf, type ImporterContext } from "../config/context";
 import type { VertragSpec } from "../config/vertraege";
 import { addDays, daysBetween } from "../../../../kit/iso-date";
 import type { IsoDate } from "../dates";
@@ -83,7 +83,7 @@ export function planVertragNotes(
 	const skipped: string[] = [];
 
 	for (const spec of vertraege) {
-		const iban = ctx.ibanById.get(spec.abbuchtVonKonto) ?? spec.abbuchtVonKonto;
+		const iban = ibanOf(ctx, spec.abbuchtVonKonto);
 		const matching = categorized.filter(
 			(c) =>
 				c.result.gegenAccount === spec.ledgerKategorie &&
@@ -208,9 +208,7 @@ function renderVertragNote(
 	const title = spec.filename.replace(/\.md$/, "");
 	const heute = ctx.clock.today();
 	const kontoName =
-		ctx.ibanToFilename.get(
-			ctx.ibanById.get(spec.abbuchtVonKonto) ?? spec.abbuchtVonKonto,
-		) ?? spec.abbuchtVonKonto;
+		ctx.ibanToFilename.get(ibanOf(ctx, spec.abbuchtVonKonto)) ?? spec.abbuchtVonKonto;
 	const aliases = spec.aliases.map((a) => `  - ${a}`).join("\n");
 
 	const frontmatter = `---

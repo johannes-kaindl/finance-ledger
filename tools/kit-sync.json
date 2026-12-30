@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.171.1"
+      "ref": "0.173.0"
     },
     "code-kit": {
-      "ref": "0.148.2"
+      "ref": "0.152.0"
     }
   },
   "targets": [
@@ -52,7 +52,8 @@
         "fences",
         "quiet-text",
         "read-value",
-        "regexp-escape"
+        "regexp-escape",
+        "kept-lines"
       ]
     },
     {
@@ -95,7 +96,9 @@
         "editor-write",
         "quiet-code",
         "quiet-marks",
-        "sepa-text"
+        "sepa-text",
+        "quiet-note",
+        "quiet-places"
       ],
       "rewrite": [
         [
@@ -163,7 +166,8 @@
         "plugin-dir",
         "settings-file-notices",
         "short-name",
-        "trash-path"
+        "trash-path",
+        "foreign-note"
       ],
       "rewrite": [
         [

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.171.1, src/apps/finance-ledger/core/notes/sparzielNotes.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.173.0, src/apps/finance-ledger/core/notes/sparzielNotes.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * Sparziel-Notizen (Etappe E7 des Importer-Ports, portiert aus `output/sparziel.py`): je Eintrag aus
  * `sparziele.yaml` eine Notiz unter `30-Sparziele/` mit Kalkulation (Zielbetrag, Sparrate, ETA) und
@@ -13,7 +13,7 @@
  * Migration und kommt hier nicht vor.)
  */
 
-import type { ImporterContext } from "../config/context";
+import { ibanOf, type ImporterContext } from "../config/context";
 import type { SparzielSpec } from "../config/sparziele";
 import { updateAutoNote } from "./autoNote";
 import { AUTO_BEGIN, assembleBody } from "./markers";
@@ -67,8 +67,7 @@ export function planSparziele(
 
 /** Konto-Dateiname (ohne `.md`) zur `id` aus `konten.yaml`, oder `null`, wenn es das Konto nicht gibt. */
 function kontoDatei(ctx: ImporterContext, kontoId: string): string | null {
-	const iban = ctx.ibanById.get(kontoId) ?? kontoId;
-	return ctx.ibanToFilename.get(iban) ?? null;
+	return ctx.ibanToFilename.get(ibanOf(ctx, kontoId)) ?? null;
 }
 
 /** Monate bis zum Ziel, aufgerundet. */

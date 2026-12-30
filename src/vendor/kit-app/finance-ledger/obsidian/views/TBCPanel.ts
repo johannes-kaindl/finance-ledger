@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.171.1, src/apps/finance-ledger/obsidian/views/TBCPanel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.173.0, src/apps/finance-ledger/obsidian/views/TBCPanel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { App, Notice } from 'obsidian';
 import { readJournal } from '../ledgerReads';
 import { renderDiagnosticsBanner } from './diagnosticsBanner';
@@ -6,7 +6,7 @@ import { tbcTriage, formatMoneyAmount, flowCtxFromSign, buildImporterCommand, ty
 import { loadCategorizerRules } from '../categorizer-rules/loader';
 import { CategorizerRuleModal } from '../ui/categorizerRuleModal';
 import { resolveCounterpartyNote } from '../resolver/account';
-import { rebuildAndRecord, RebuildBusyError } from '../rebuild';
+import { notSavedText, rebuildAndRecord, RebuildBusyError } from '../rebuild';
 import type { PluginData } from '../types/plugin-data';
 import { notConfiguredMessage, importerEnvFor, type ResolvedFinancePaths } from '../state/financePaths';
 import type { FinancePanel } from './hub/panelTypes';
@@ -149,7 +149,7 @@ export class TBCPanel implements FinancePanel {
     try {
       // Fortschritt kommt jetzt aus dem Log-Port des Laufs statt aus den
       // stdout-Zeilen eines Subprozesses — dieselbe Banner-Anzeige, ein Kanal weniger.
-      await rebuildAndRecord({
+      const notSaved = notSavedText(await rebuildAndRecord({
         app: this.app,
         paths: this.getPaths(),
         accessor: this.accessor,
@@ -157,9 +157,10 @@ export class TBCPanel implements FinancePanel {
           info: (message) => { this.showBanner(message); },
           warn: (message) => { this.showBanner(message); },
         },
-      });
+      }));
       await this.onReimportSuccess();
       new Notice(t('notice.reimportSuccess', Math.round((Date.now() - startedAt) / 1000)));
+      if (notSaved !== null) new Notice(notSaved, 15_000);
     } catch (err) {
       // Kein Fehlerdialog, wenn nur ein anderer Neuaufbau läuft: es ist nichts gescheitert.
       if (err instanceof RebuildBusyError) {

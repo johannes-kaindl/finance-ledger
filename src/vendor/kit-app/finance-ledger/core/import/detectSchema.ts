@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.171.1, src/apps/finance-ledger/core/import/detectSchema.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.173.0, src/apps/finance-ledger/core/import/detectSchema.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * Welcher Parser für welche Datei.
  *
@@ -51,7 +51,9 @@ export function detectSchema(filename: string, konten: KontenConfig): string {
 		}
 	}
 	for (const schema of schemasInOrder) {
-		const regex = SCHEMA_FILENAME_REGEX[schema];
+		// Gelesen wird alles außer Visa als CAMT, also gilt auch das CAMT-Muster für jeden anderen Wert:
+		// `csv_schema: camt52` stand bis 0.18.6 in der Anleitung und fand sein Muster nicht.
+		const regex = SCHEMA_FILENAME_REGEX[schema === SCHEMA_VISA ? SCHEMA_VISA : SCHEMA_CAMT52];
 		if (regex?.test(filename)) {
 			return schema;
 		}
