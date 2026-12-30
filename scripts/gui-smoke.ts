@@ -106,6 +106,8 @@ const DIMENSION_ORDNER = [
 const SPARZIEL_ORDNER = [{ ordner: "30-Sparziele" }] as const;
 
 /** Alle Prüfpunkte (Nenner der Bilanz). Zweig-Alternativen tragen einen Namen, nie zwei. */
+const SCHREIBWEISEN_PUNKT = "Kontonummern in mehreren Schreibweisen: jede Buchung beim richtigen Konto, keine doppelt";
+const SCHMAL_PUNKT = "Schmale Spalte: Beträge in Dashboard und Salden bleiben innerhalb des rechten Rands";
 const EINSTELLUNGEN_PUNKT = "Einstellungen, Gruppe Regel-Verwaltung: die drei Stellungen und der Archivordner speichern über die Oberfläche in data.json";
 const CSV_ZURUECK_PUNKT = "CSV ersetzen, zurückholen: die Datei mit BOM ist wieder byte-gleich";
 const OHNE_ASCII_PUNKT = "Regel aus einem Muster ohne ASCII-Zeichen heißt regel.md, „Zurückholen“ nimmt sie wieder weg";
@@ -156,6 +158,8 @@ const PUNKTE = [
   "Veraltete Regeln: „Abbrechen“ schreibt nichts, „Alle löschen“ lässt fremde Notizen stehen, Zurückholen byte-gleich",
   EINSTELLUNGEN_PUNKT,
   OHNE_ASCII_PUNKT,
+  SCHREIBWEISEN_PUNKT,
+  SCHMAL_PUNKT,
   "Veraltete Regeln: „Alle archivieren“ verschiebt, Zurückholen byte-gleich",
   "Zusammenführen (archivieren), Notizen verweisen absolut: Obsidian zieht nach, Zurückholen byte-gleich, kein Folgedialog",
   "Veraltete Regeln archivieren, Notizen verweisen absolut: Obsidian zieht nach, Zurückholen byte-gleich, kein Folgedialog",
@@ -1263,6 +1267,117 @@ async function nimmBilder(cdp: Cdp, root: string, ziel: string, geraet: string, 
   await entferneRegelProben(cdp, root);
 }
 
+/** Jede Buchung des Journals als „Tag | Konto Betrag | …“, ohne Kommentare; die Liste ist sortiert, Doppelte bleiben sichtbar. */
+function buchungen(journal: string): string[] {
+  const aus: string[] = [];
+  let tag: string | null = null;
+  let posten: string[] = [];
+  const schliesse = (): void => {
+    if (tag !== null) aus.push(`${tag} | ${posten.sort().join(" | ")}`);
+    tag = null;
+    posten = [];
+  };
+  for (const zeile of journal.split("\n")) {
+    const kopf = /^(\d{4}-\d{2}-\d{2})/.exec(zeile);
+    if (kopf) { schliesse(); tag = kopf[1] ?? ""; continue; }
+    if (!/^\s+\S/.test(zeile)) { schliesse(); continue; }
+    if (tag !== null && !/^\s*;/.test(zeile)) posten.push(zeile.replace(/\s*;.*$/, "").trim().replace(/\s+/g, " "));
+  }
+  schliesse();
+  return aus.sort();
+}
+
+/** Erfundene Nummern des Fixtures, je Konto in einer anderen Schreibweise in `konten.yaml` und in der CSV. */
+const SCHREIBWEISEN = [
+  { csv: "ME00000001", plain: "GB00ACME00000001", yaml: "GB00 ACME 0000 0001", datei: "GB00ACME00000001" },
+  { csv: "ME00000002", plain: "GB00ACME00000002", yaml: "GB00ACME00000002", datei: "GB00 ACME 0000 0002" },
+  { csv: "ME00000003", plain: "GB00ACME00000003", yaml: "GB00 ACME00000003", datei: "GB00ACME 0000 0003" },
+] as const;
+
+async function pruefeSchreibweisen(cdp: Cdp, root: string): Promise<void> {
+  await ladePluginNeu(cdp);
+  await runImport(cdp);
+  const vorher = buchungen((await readNote(cdp, `${root}/Ledger/journal.ledger`)) ?? "");
+  const yaml = `${root}/${KONTEN_NAME}`;
+  const originale = await cdp.evaluate<Record<string, string>>(`
+    const a = app.vault.adapter;
+    const aus = {};
+    const csvs = app.vault.getFiles().map((f) => f.path).filter((p) => p.startsWith(${JSON.stringify(`${root}/`)}) && /ME0000000[123].*\.csv$/i.test(p) && !p.includes("/.fl-"));
+    for (const p of [${JSON.stringify(yaml)}, ...csvs]) {
+      let s = "";
+      for (const b of new Uint8Array(await a.readBinary(p))) s += String.fromCharCode(b);
+      aus[p] = s;
+    }
+    return aus;
+  `);
+  const schreibe = async (inhalte: Record<string, string>): Promise<void> => {
+    await cdp.evaluate(`
+      for (const [p, s] of Object.entries(${JSON.stringify(inhalte)})) await app.vault.adapter.writeBinary(p, Uint8Array.from(s, (c) => c.charCodeAt(0)).buffer);
+      return true;
+    `);
+  };
+  let nachher: string[] = [];
+  let meldung = "";
+  let ersetzt = 0;
+  try {
+    const neu: Record<string, string> = {};
+    for (const [pfad, text] of Object.entries(originale)) {
+      let t = text;
+      for (const k of SCHREIBWEISEN) {
+        const ziel = pfad === yaml ? k.yaml : pfad.includes(k.csv) ? k.datei : null;
+        if (ziel === null || ziel === k.plain) continue;
+        ersetzt += t.split(k.plain).length - 1;
+        t = t.split(k.plain).join(ziel);
+      }
+      neu[pfad] = t;
+    }
+    await schreibe(neu);
+    await ladePluginNeu(cdp);
+    meldung = await runImport(cdp);
+    nachher = buchungen((await readNote(cdp, `${root}/Ledger/journal.ledger`)) ?? "");
+  } finally {
+    await schreibe(originale);
+    await ladePluginNeu(cdp);
+    await runImport(cdp);
+  }
+  const konten = ["Assets:Bank:Everyday Checking", "Assets:Bank:Household Pool", "Liabilities:Credit Card:Everyday Visa"];
+  const je = (liste: string[]): string => konten.map((k) => `${k.split(":").pop()}=${liste.filter((b) => b.includes(k)).length}`).join(", ");
+  const fehlt = vorher.filter((b) => !nachher.includes(b));
+  const fremd = nachher.filter((b) => !vorher.includes(b));
+  const alleBelegt = konten.every((k) => vorher.some((b) => b.includes(k)));
+  record(
+    SCHREIBWEISEN_PUNKT,
+    ersetzt > 3 && Object.keys(originale).length === 4 && alleBelegt && vorher.length === nachher.length && JSON.stringify(vorher) === JSON.stringify(nachher),
+    `${ersetzt} Nummern umgeschrieben in ${Object.keys(originale).length} Dateien; Buchungen ${vorher.length} → ${nachher.length}; je Konto vorher ${je(vorher)}, nachher ${je(nachher)}; fehlen ${fehlt.length}, neu ${fremd.length}${fremd[0] !== undefined ? ` (z. B. ${fremd[0].slice(0, 110)})` : ""}; Meldung „${meldung.slice(0, 90)}“`,
+  );
+}
+
+/** Misst bei 260 px Breite, ob ein Betrag über den rechten Rand der Ansicht ragt oder abgeschnitten ist. */
+async function pruefeSchmal(cdp: Cdp): Promise<void> {
+  const teile: string[] = [];
+  let gut = true;
+  for (const befehl of ["open-finance-dashboard", "open-saldo-overview"]) {
+    const r = await cdp.evaluate<{ betraege: number; aussen: string[] }>(`
+      app.commands.executeCommandById(${JSON.stringify(`${PLUGIN_ID}:`)} + ${JSON.stringify(befehl)});
+      await new Promise((ok) => setTimeout(ok, 1500));
+      const leaf = app.workspace.getMostRecentLeaf();
+      const el = leaf.view.containerEl;
+      const alt = el.style.width;
+      el.style.width = "260px";
+      await new Promise((ok) => setTimeout(ok, 500));
+      const inhalt = el.querySelector(".view-content") ?? el;
+      const rand = inhalt.getBoundingClientRect().right;
+      const zahlen = [...inhalt.querySelectorAll("*")].filter((e) => e.childElementCount === 0 && /\d[.,]\d\d(\s?(€|EUR))?$/.test(e.textContent.trim()) && e.getClientRects().length > 0);
+      const aussen = zahlen.filter((e) => e.getBoundingClientRect().right > rand + 1).map((e) => e.textContent.trim() + " +" + Math.round(e.getBoundingClientRect().right - rand) + "px");
+      el.style.width = alt;
+      return { betraege: zahlen.length, aussen };
+    `);
+    if (r.betraege === 0 || r.aussen.length > 0) gut = false;
+    teile.push(`${befehl}: ${r.betraege} Beträge, außerhalb ${r.aussen.length}${r.aussen.length > 0 ? ` (${r.aussen.slice(0, 3).join("; ")})` : ""}`);
+  }
+  record(SCHMAL_PUNKT, gut, teile.join(" · "));
+}
+
 async function main(): Promise<void> {
   const args = parseArgs(process.argv.slice(2));
 
@@ -1834,6 +1949,9 @@ async function main(): Promise<void> {
     await bilanz.punkt(OHNE_ASCII_PUNKT, () => pruefeOhneAscii(cdp, root));
     console.log("── Rückfrage vor dem Überschreiben");
     await bilanz.punkt("Neuaufbau fragt vorher; „Abbrechen“ schreibt nichts", () => pruefeRueckfrage(cdp, root));
+    console.log("── Kontonummern und schmale Spalte");
+    await bilanz.punkt(SCHREIBWEISEN_PUNKT, () => pruefeSchreibweisen(cdp, root));
+    await bilanz.punkt(SCHMAL_PUNKT, () => pruefeSchmal(cdp));
     console.log("── Kategorien: Zeitrahmen");
     await bilanz.punkt("Kategorien — Zeitrahmen schränkt ein und reist in den Ledger-Filter", () => pruefeKategorien(cdp, root));
     // Bilder zuletzt: die Mobil-Emulation lädt die App neu.
