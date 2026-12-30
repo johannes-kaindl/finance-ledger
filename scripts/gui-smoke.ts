@@ -1408,10 +1408,12 @@ async function pruefeSchmal(cdp: Cdp): Promise<void> {
       const el = leaf.view.containerEl;
       const alt = el.style.width;
       el.style.width = "260px";
+      for (const n of document.querySelectorAll(".notice")) n.remove();
       await new Promise((ok) => setTimeout(ok, 500));
       const inhalt = el.querySelector(".view-content") ?? el;
       const rand = inhalt.getBoundingClientRect().right;
-      const zahlen = [...inhalt.querySelectorAll("*")].filter((e) => e.childElementCount === 0 && /\d[.,]\d\d(\s?(€|EUR))?$/.test(e.textContent.trim()) && e.getClientRects().length > 0);
+      const istBetrag = (e) => { const t = e.textContent.trim(); return t.length < 24 && /€\\s?[-−+]?\\d|\\d\\s?(€|EUR)/.test(t); };
+      const zahlen = [...inhalt.querySelectorAll("*")].filter((e) => istBetrag(e) && ![...e.children].some(istBetrag) && e.getClientRects().length > 0);
       const aussen = zahlen.filter((e) => e.getBoundingClientRect().right > rand + 1).map((e) => e.textContent.trim() + " +" + Math.round(e.getBoundingClientRect().right - rand) + "px");
       window.__schmalAlt = alt;
       const k = el.getBoundingClientRect();
