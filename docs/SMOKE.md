@@ -48,6 +48,8 @@ Der Schwerpunkt liegt auf der **Eigentumsgrenze** aus E3: der Importer darf sein
 | 14 | Ein Regel-Schreibvorgang legt einen Schnappschuss mit dem Stand **vorher** an und rotiert den Bestand; Dateien mit fremdem Namen bleiben liegen | echter Mausklick im Regel-Modal, GFS-Aufbewahrung über die Vault-API |
 | 15 | Import-Report: die Nummer eines Kontos, das nicht eingerichtet ist, steht in „Zusammenfassung“ und „Validierung“ als Text | echte CSV im Umsatzordner, echter Import |
 | 16 | Eine neue Mandats-Notiz behält lesbare Eigenschaften, wenn die Mandatsreferenz einen Doppelpunkt enthält | ob die Eigenschaften lesbar sind, sagt nur Obsidians eigener Metadaten-Cache |
+| 17 | Kontonummern in mehreren Schreibweisen: jede Buchung beim richtigen Konto, keine doppelt | Konten-Datei und CSVs im Vault umgeschrieben, echter Import davor und danach |
+| 18 | Schmale Spalte: Beträge in Dashboard und Salden bleiben innerhalb des rechten Rands | nur das echte Layout sagt, wo ein Betrag endet |
 
 ## Was er bewusst nicht prüft
 

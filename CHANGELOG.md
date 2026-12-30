@@ -5,15 +5,19 @@ All notable changes to the Finance Ledger plugin. Format after [Keep a Changelog
 ## [Unreleased]
 ### Changed
 
-- README, the guide and the plugin description now say which bank exports the import reads: **Excel (CSV-CAMT V8)** and the Visa card CSV of the German Sparkasse. The import itself is unchanged.
+- README, the guide and the plugin description now say which bank exports the import reads: **Excel (CSV-CAMT V8)** and the Visa card CSV of the German Sparkasse. The formats it reads are unchanged.
 - The README now names the form a journal needs that you write yourself. The views leave out what is written differently, as before.
 - The README now says that rebuilding the journal takes no snapshot of rule notes. It only renews the generated block in them.
 - The explanation above the balances and the title of the column now say what is counted: transactions after the as of date. Those on that day are already part of the opening balance, as before. No number changes.
 
 ### Fixed
 
-- An account number in `konten.yaml` belongs to the same transactions with or without spaces. Rebuild the journal once to move existing transactions to their account; the dashboard and *Balances* say so and offer it as long as it is needed. A rebuild writes `journal.ledger` and `opening_balances.ledger` anew from your CSV files and rules, so changes you made to bookings in those files by hand are not kept; copy the files first if you made any. Notes keep the spelling from `konten.yaml`.
-- If `konten.yaml` has no active account for a number in the CSV, the message after the import and after a rebuild names the number and how many transactions it has, with `aktiv: false` behind it if the account is there but switched off. The dashboard and *Balances* show how many transactions are on the catch-all account for this reason. `finance-ledger:rebuild` at the CLI answers with `without_account`.
+- An account number in `konten.yaml` belongs to the same transactions with or without spaces. Rebuild the journal once to move existing transactions to their account; the dashboard and *Balances* say so and offer it as long as it is needed. The balances of these accounts change with it, also through transfers between your own accounts. A rebuild writes `journal.ledger` anew from your CSV files and rules, and `opening_balances.ledger` from the opening balances in your account notes, so changes you made to those two files by hand are not kept; copy the files first if you made any. Notes keep the spelling from `konten.yaml`.
+- If `konten.yaml` has no active account for a number in the CSV, the message after the CSV import and after the command *Rebuild journal* names the number and how many transactions it has, with `aktiv: false` behind it if the account is there but switched off. The dashboard and *Balances* show how many transactions are on the catch-all account for this reason. `finance-ledger:rebuild` at the CLI answers with `without_account`.
+- A note that changes while a rebuild runs, or cannot be saved, stays as it is and is named; the rest goes on, and another rebuild catches it up. The CLI answers with `notes_not_updated`.
+- Editing, merging, renaming or deleting a rule stops if its note has changed in the meantime.
+- A mandate note keeps readable properties when the mandate reference contains a colon.
+- The account number in the import report is always text.
 - An account file that says `csv_schema: camt52` works like `sparkasse_camt52`, in the preview of the import dialog as well.
 - In a narrow sidebar the amounts in the dashboard and in *Balances* stay inside the right edge. *Balances* names an account without the top level (`Assets:`), as the dashboard does, and breaks a long name into several lines; the full name is in the tooltip.
 - A booking text with `|` or a line break no longer breaks the sample table of a contract note.

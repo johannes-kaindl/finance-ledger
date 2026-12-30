@@ -30,7 +30,7 @@ The built-in CSV import runs inside the plugin, on desktop and mobile, and write
 ### Actions
 
 - **Rebuild journal from CSVs (built-in)** — a command that writes `journal.ledger` and adds missing accounts to `accounts.ledger` inside the plugin: no Python, no `uv`, no subprocess. Your own lines in `accounts.ledger` stay as they are. Works on mobile too. Account configuration comes from a `konten.yaml` in the vault (setting: *accounts file*).
-- **Supported bank exports** — two CSV formats, both from the German Sparkasse: **Excel (CSV-CAMT V8)** for checking accounts and the transaction CSV of its Visa card. A file with other columns is not imported, and the message says why.
+- **Supported bank exports** — two CSV formats, both from the German Sparkasse: **Excel (CSV-CAMT V8)** for checking accounts and the transaction CSV of its Visa card. A file with other columns is not imported: while it lies in the statements folder, the rebuild stops and the message says why. Take it out of the folder.
 - **CSV import modal** — add several CSVs, see an anti-duplicate preview per file, then run the import. All of it inside the plugin: no Python, no subprocess, no temporary files outside the vault — so it works on mobile too. The files you pick may lie anywhere on your device; the import reads them there and writes a copy into your finance folder.
 - **Re-import** — re-runs the built-in import with a UI lock and counter reset
 - **Snapshot before writing rules** — before every change you make to rules the plugin saves the affected rule notes in its folder inside the vault configuration, kept under grandfather-father-son rotation (the 6 newest of today, plus the oldest of each of the last 7 days, 4 weeks and 6 months; the newest run always stays; runs that deleted rule notes are kept in addition, the newest 50). **Restore…** under *Earlier states* in the rules tab brings back the state from before a change. Rebuilding the journal takes no snapshot: it only renews the generated block inside a rule note, and your own text outside that block stays.
@@ -67,7 +67,7 @@ Bootstrap workflow: you put the current bank balance and today's date into the a
 ## Requirements
 
 - **Obsidian 1.16.2 or newer**, desktop and mobile (`isDesktopOnly: false`).
-- An **hledger journal in the vault** — `journal.ledger`, `accounts.ledger` and optionally `opening_balances.ledger`. Without a journal the views show nothing. A journal you write yourself works in the form the import writes: a first line like `2026-01-31 * Name`, an amount with a decimal point and `EUR` on every posting, a blank line between transactions. The views leave out what is written differently.
+- An **hledger journal in the vault** — `journal.ledger`, `accounts.ledger` and optionally `opening_balances.ledger`. Without a journal the views show nothing. A journal you write yourself works in the form the import writes: a first line like `2026-01-31 * Name`, at least two spaces or a tab between account and amount, an amount with a decimal point and `EUR` on every posting, a blank line between transactions. The views leave out what is written differently.
 - For the **built-in** journal rebuild from CSVs: exports in one of the two formats named under *Supported bank exports* and a `konten.yaml` in the vault. No Python, no `uv` — this path works on mobile as well.
 - Optional `vertraege.yaml` (contract notes) and `sparziele.yaml` (savings goals) next to `konten.yaml`. The Python importer is not needed.
 
