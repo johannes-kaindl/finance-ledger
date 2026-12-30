@@ -3,7 +3,6 @@
 All notable changes to the Finance Ledger plugin. Format after [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning after [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
-
 ### Changed
 
 - README, the guide and the plugin description now say which bank exports the import reads: **Excel (CSV-CAMT V8)** and the Visa card CSV of the German Sparkasse. The import itself is unchanged.
@@ -13,6 +12,10 @@ All notable changes to the Finance Ledger plugin. Format after [Keep a Changelog
 
 ### Fixed
 
+- An account number in `konten.yaml` belongs to the same transactions with or without spaces. Rebuild the journal once to move existing transactions to their account; the dashboard and *Balances* say so and offer it as long as it is needed. Notes keep the spelling from `konten.yaml`.
+- If `konten.yaml` has no active account for a number in the CSV, the message after the import and after a rebuild names the number and how many transactions it has, with `aktiv: false` behind it if the account is there but switched off. The dashboard and *Balances* show how many transactions are on the catch-all account for this reason. `finance-ledger:rebuild` at the CLI answers with `without_account`.
+- An account file that says `csv_schema: camt52` works like `sparkasse_camt52`, in the preview of the import dialog as well.
+- In a narrow sidebar the amounts in the dashboard and in *Balances* stay inside the right edge. *Balances* names an account without the top level (`Assets:`), as the dashboard does, and breaks a long name into several lines; the full name is in the tooltip.
 - A booking text with `|` or a line break no longer breaks the sample table of a contract note.
 - A mandate reference with a quotation mark no longer breaks the properties of a contract note. Contract notes now write such a reference the way mandate notes do: a character that SEPA references do not allow becomes an underscore.
 - The pattern in a rule note and the name of an imported file in the report always stay plain text.
