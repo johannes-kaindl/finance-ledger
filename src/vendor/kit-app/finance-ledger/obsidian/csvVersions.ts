@@ -1,28 +1,20 @@
-// vendored from obsidian-kit@0.173.0, src/apps/finance-ledger/obsidian/csvVersions.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
-// Frühere Fassungen der Umsatz-CSVs. Gesichert wird byte-genau über den Kit-Baustein `file-snapshot` (Bank-CSVs sind oft Latin-1,
-// ein Text-Stand machte aus jedem Umlaut ein Ersatzzeichen); Obsidians Dateiwiederherstellung erfasst nur Markdown.
+// vendored from obsidian-kit@0.176.0, src/apps/finance-ledger/obsidian/csvVersions.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// Frühere Fassungen der Umsatz-CSVs. Gesichert wird byte-genau (Bank-CSVs sind oft Latin-1, ein Text-Stand machte aus jedem Umlaut
+// ein Ersatzzeichen); Aufbewahrung und Stände-Dialog teilen sie mit den Ledger-Dateien (`versions.ts`).
 import { Notice, normalizePath, type App } from 'obsidian';
-import { pickItem } from '../../../kit-obsidian/pick-note';
-import { snapshotFile } from '../../../kit-obsidian/file-snapshot';
 import { listSnapshotsAcross } from '../../../kit-obsidian/snapshot-across';
-import { openSnapshotBrowser } from '../../../kit-obsidian/snapshot-browser';
 import { errorMessage } from '../../../kit/error-message';
 import { isInFolder } from '../../../kit/folder-scope';
-import { baseName } from '../../../kit/rel-path';
 import { RULES_PLUGIN_ID } from './categorizer-rules/ops';
+import { keepVersion } from './keepVersions';
+import { openVersions } from './versions';
 import { t } from '../strings';
-
-/**
- * Gesamtdeckel über alle CSV-Stände. Zehnmal die Kit-Vorgabe von 50 MiB: darüber löscht `file-snapshot` die ältesten Stände ohne
- * Meldung, und ein stiller Verlust ist bei Kontodaten teurer als der Plattenplatz.
- */
-const CSV_MAX_TOTAL_BYTES = 500 * 1024 * 1024;
 
 /** Sichert die CSVs, die gleich ersetzt werden. Wirft beim ersten Fehlschlag: der Aufrufer schreibt dann nichts. */
 export async function keepReplacedCsvs(app: App, paths: readonly string[]): Promise<void> {
   for (const path of paths) {
     const data = await app.vault.adapter.readBinary(path);
-    const kept = await snapshotFile(app, { pluginId: RULES_PLUGIN_ID, path, data, maxTotalBytes: CSV_MAX_TOTAL_BYTES });
+    const kept = await keepVersion(app, path, data);
     if (!kept.ok) throw new Error(t('notice.csvSnapshotFailed', path, kept.message));
   }
 }
@@ -39,26 +31,8 @@ export async function csvPathsWithVersions(app: App, umsatzDir: string): Promise
 /** Befehl „Frühere Fassung einer Umsatz-CSV zurückholen“: CSV wählen, dann der Stände-Dialog des Kits (Zurückholen über die Bytes). */
 export async function openCsvVersions(app: App, umsatzDir: string): Promise<void> {
   try {
-    const paths = await csvPathsWithVersions(app, umsatzDir);
-    if (paths.length === 0) {
-      new Notice(t('csvVersions.none'));
-      return;
-    }
-    const show = (path: string): void => {
-      openSnapshotBrowser(app, {
-        pluginId: RULES_PLUGIN_ID,
-        path,
-        binary: true,
-        // Journal und Notizen stammen aus der CSV: sie ziehen erst mit dem nächsten Neuaufbau nach.
-        onRestored: () => { new Notice(t('csvVersions.restored'), 10_000); },
-      });
-    };
-    const only = paths.length === 1 ? paths[0] : undefined;
-    if (only !== undefined) show(only);
-    else {
-      const picked = await pickItem(app, { items: paths, itemText: baseName, placeholder: t('csvVersions.pick') });
-      if (picked !== null) show(picked);
-    }
+    // Journal und Notizen stammen aus der CSV: sie ziehen erst mit dem nächsten Neuaufbau nach.
+    await openVersions(app, await csvPathsWithVersions(app, umsatzDir), { none: t('csvVersions.none'), pick: t('csvVersions.pick'), restored: t('csvVersions.restored') });
   } catch (e) {
     new Notice(t('notice.genericError', errorMessage(e)));
   }

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.173.0, src/apps/finance-ledger/core/import/pipeline.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.176.0, src/apps/finance-ledger/core/import/pipeline.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * Der Importlauf: CSVs lesen, entdoppeln, kategorisieren, Journal schreiben.
  *
@@ -145,6 +145,8 @@ export async function runImport(options: ImportOptions): Promise<ImportResult> {
 	const signRules = options.signRules ?? [];
 
 	const parsed = await readCsvFiles(options, log);
+	// Ohne eine einzige CSV (falscher Ordner, noch nicht synchronisiert) ersetzte ein leeres Journal das vorhandene.
+	if (parsed.length === 0 && (await options.vault.exists(joinVaultPath(options.outDir, JOURNAL_FILENAME)))) return nothingRead();
 	const { transactions, duplicatesSkipped } = dedupeAcrossFiles(parsed, log);
 
 	const categorized = categorizeAll(transactions, {
@@ -210,6 +212,15 @@ export async function runImport(options: ImportOptions): Promise<ImportResult> {
 		notesNotSaved: notSaved,
 		importReportWritten: importReport.length > 0,
 		dateRange: dateRange(transactions),
+	};
+}
+
+/** Das Ergebnis eines Laufs, der nichts gelesen und nichts geschrieben hat. */
+function nothingRead(): ImportResult {
+	return {
+		transactionCount: 0, files: [], duplicatesSkipped: 0, vorgemerktSkipped: 0, withoutAccount: [], unkategorisiert: 0, writtenFiles: [],
+		notesWritten: 0, reportsWritten: 0, dimensionNotesWritten: 0, mandatNotesWritten: 0, ruleBodiesWritten: 0, sparzielNotesWritten: 0,
+		sparzielSkipped: [], notesNotSaved: [], importReportWritten: false, dateRange: null,
 	};
 }
 

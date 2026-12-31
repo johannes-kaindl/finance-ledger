@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.173.0, src/apps/finance-ledger/obsidian/views/accountsBanner.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.176.0, src/apps/finance-ledger/obsidian/views/accountsBanner.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { App } from 'obsidian';
 import { mayLackAccounts, withoutAccount, type WithoutAccount } from '../../core/aggregator/withoutAccount';
 import type { Transaction } from '../../core/parser/ledger';

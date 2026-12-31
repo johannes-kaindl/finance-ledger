@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.173.0, src/apps/finance-ledger/core/ports.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.176.0, src/apps/finance-ledger/core/ports.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * Ports des Importer-Kerns — die einzige Art, wie er die Außenwelt berührt.
  *

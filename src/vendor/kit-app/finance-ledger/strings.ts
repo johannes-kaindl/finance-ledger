@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.173.0, src/apps/finance-ledger/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.176.0, src/apps/finance-ledger/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { defineStrings, getLang, setLang, pickLang, t } from '../../kit/i18n';
 export { setLang, getLang, pickLang, t };
 
@@ -247,8 +247,14 @@ export const FINANCE_LEDGER_STRINGS_EN: Record<string, string> = {
   'confirm.rebuild.title': 'Rebuild journal?',
   'confirm.rebuild.message1': 'This rewrites journal.ledger and opening_balances.ledger from the CSVs in your statements folder. In accounts.ledger it only adds missing accounts; your own lines stay.',
   'confirm.rebuild.message2': 'The managed fields of the account and contract notes are updated; the text you wrote in them stays.',
+  'confirm.rebuild.message3': 'Changes made by hand in journal.ledger or opening_balances.ledger are replaced. The plugin keeps the previous versions; the command “Restore an earlier version of the journal or opening balances” brings them back.',
   'confirm.rebuild.confirm': 'Rebuild',
   'cmd.restoreCsv': 'Restore an earlier statement CSV',
+  'cmd.restoreLedger': 'Restore an earlier version of the journal or opening balances',
+  'ledgerVersions.pick': 'Ledger file with earlier versions…',
+  'ledgerVersions.none': 'No earlier version of the journal or the opening balances yet. One is kept before every rebuild.',
+  'ledgerVersions.restored': 'File restored. The next rebuild writes it anew from the CSVs.',
+  'notice.ledgerSnapshotFailed': 'Could not keep the current version of {0}, so nothing was rebuilt: {1}',
   'csvVersions.pick': 'Statement CSV with earlier versions…',
   'csvVersions.none': 'No earlier version of a statement CSV yet. One is kept whenever the import replaces a file.',
   'csvVersions.restored': 'CSV restored. Rebuild the journal so that it follows the file.',
@@ -615,8 +621,14 @@ export const FINANCE_LEDGER_STRINGS_DE: Record<string, string> = {
   'confirm.rebuild.title': 'Journal neu aufbauen?',
   'confirm.rebuild.message1': 'Das schreibt journal.ledger und opening_balances.ledger aus den CSVs im Umsatzordner neu. In accounts.ledger kommen nur fehlende Konten dazu, deine eigenen Zeilen bleiben.',
   'confirm.rebuild.message2': 'Die verwalteten Felder der Konto- und Vertrags-Notizen werden nachgezogen; dein eigener Text darin bleibt.',
+  'confirm.rebuild.message3': 'Von Hand Geändertes in journal.ledger und opening_balances.ledger wird dabei ersetzt. Das Plugin sichert die bisherigen Fassungen; der Befehl „Frühere Fassung von Journal oder Eröffnungsbilanz zurückholen“ holt sie zurück.',
   'confirm.rebuild.confirm': 'Neu aufbauen',
   'cmd.restoreCsv': 'Frühere Fassung einer Umsatz-CSV zurückholen',
+  'cmd.restoreLedger': 'Frühere Fassung von Journal oder Eröffnungsbilanz zurückholen',
+  'ledgerVersions.pick': 'Ledger-Datei mit früheren Fassungen …',
+  'ledgerVersions.none': 'Noch keine frühere Fassung von Journal oder Eröffnungsbilanz. Eine entsteht vor jedem Neuaufbau.',
+  'ledgerVersions.restored': 'Datei zurückgeholt. Der nächste Neuaufbau schreibt sie neu aus den CSVs.',
+  'notice.ledgerSnapshotFailed': 'Die jetzige Fassung von {0} ließ sich nicht sichern, deshalb wurde nichts neu aufgebaut: {1}',
   'csvVersions.pick': 'Umsatz-CSV mit früheren Fassungen …',
   'csvVersions.none': 'Noch keine frühere Fassung einer Umsatz-CSV. Eine entsteht, sobald der Import eine Datei ersetzt.',
   'csvVersions.restored': 'CSV zurückgeholt. Baue das Journal neu auf, damit es der Datei folgt.',

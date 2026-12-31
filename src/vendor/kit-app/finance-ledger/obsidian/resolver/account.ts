@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.173.0, src/apps/finance-ledger/obsidian/resolver/account.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.176.0, src/apps/finance-ledger/obsidian/resolver/account.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { normalizePath, TFile, type App } from 'obsidian';
 import { cleanAccountName } from '../../../../kit/hledger-accounts';
 import { loadCategorizerRules } from '../categorizer-rules/loader';

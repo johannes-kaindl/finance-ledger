@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.173.0, src/apps/finance-ledger/core/aggregator/withoutAccount.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.176.0, src/apps/finance-ledger/core/aggregator/withoutAccount.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Buchungen, zu deren Kontonummer der Import in `konten.yaml` kein aktives Konto fand. Sie liegen auf dem Sammelkonto für unbekannte
 // Umbuchungen und fehlen im Saldo ihres Kontos. Ablesbar am Journal: das eigene Konto einer Buchung steht dort in der ersten Zeile.
 import { normalizeWurzeln } from "../accounts/wurzeln";

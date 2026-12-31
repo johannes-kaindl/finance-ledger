@@ -1,10 +1,12 @@
-// vendored from obsidian-kit@0.173.0, src/apps/finance-ledger/obsidian/rebuild.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.176.0, src/apps/finance-ledger/obsidian/rebuild.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Aufbauen und Stand nachziehen: der eine Weg für den Befehl, die beiden Re-Import-Knöpfe und den CSV-Import.
 import type { App } from 'obsidian';
 import { createBusyGuard, type BusyGuard } from '../../../kit/busy-guard';
 import { noteName } from '../../../kit/rel-path';
 import type { LogPort, VaultPort } from '../core/ports';
 import { runNativeImport, type NativeImportResult } from './nativeImport';
+import { keepLedgerFiles, ledgerPaths, noteLedgerWritten } from './keepVersions';
+import { obsidianVaultPort } from './vault-port';
 import type { ResolvedFinancePaths } from './state/financePaths';
 import type { PluginData } from './types/plugin-data';
 import { t } from '../strings';
@@ -48,14 +50,30 @@ export interface RebuildOptions {
   before?: () => Promise<void>;
 }
 
-/** Baut Journal und Notizen neu auf. Gab es etwas aufzubauen, hält er den Zeitpunkt fest und setzt den Zähler der neuen Regeln zurück; die Daten liest er dafür erst nach dem Lauf. */
+/** Baut Journal und Notizen neu auf; Journal und Eröffnungsbilanz werden vorher gesichert, und ohne Sicherung läuft nichts. Gab es etwas aufzubauen, hält er den Zeitpunkt fest und setzt den Zähler der neuen Regeln zurück; die Daten liest er dafür erst nach dem Lauf. */
 export async function rebuildAndRecord({ app, paths, accessor, log, vault, before }: RebuildOptions): Promise<NativeImportResult> {
   let guard = guards.get(app);
   if (!guard) guards.set(app, (guard = createBusyGuard()));
   if (!guard.tryAcquire()) throw new RebuildBusyError();
   try {
+    if (paths.isConfigured) await keepLedgerFiles(app, paths.journal);
     await before?.();
-    const result = await runNativeImport({ app, paths, ...(log ? { log } : {}), ...(vault ? { vault } : {}) });
+    // Was der Lauf in Journal und Eröffnungsbilanz schreibt, wird am Text mitgeschrieben: die Dateien danach zu lesen, nähme eine
+    // Änderung, die während des Laufs dazukam, als eigene.
+    const written = new Map<string, string>();
+    let port = vault;
+    if (paths.isConfigured) {
+      const inner = vault ?? obsidianVaultPort(app);
+      const ledgers = ledgerPaths(paths.journal);
+      port = { ...inner, write: async (path, content) => { await inner.write(path, content); if (ledgers.includes(path)) written.set(path, content); } };
+    }
+    let result: NativeImportResult;
+    try {
+      result = await runNativeImport({ app, paths, ...(log ? { log } : {}), ...(port ? { vault: port } : {}) });
+    } finally {
+      // Auch ein abgebrochener Lauf kann das Journal schon geschrieben haben.
+      await noteLedgerWritten(app, written);
+    }
     if (result.files.length > 0) {
       const data = await accessor.loadData();
       await accessor.saveData({ ...data, lastReimportTimestamp: new Date().toISOString(), rulesAddedSinceReimport: 0 });

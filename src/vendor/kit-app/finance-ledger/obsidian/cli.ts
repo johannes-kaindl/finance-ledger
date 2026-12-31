@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.173.0, src/apps/finance-ledger/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.176.0, src/apps/finance-ledger/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // The plugin's actions at the Obsidian CLI (`finance-ledger:<name>`), under the contract of the kit (`cli-actions`).
 // `rule-create` writes one rule note the way the dialog does, `rebuild` runs the command "rebuild journal", `filter-preset-save` and
 // `filter-preset-delete` change the presets of this device; the others read. Each one translates parameters into the call the surface makes
@@ -31,6 +31,7 @@ import { obsidianVaultPort } from "./vault-port";
 import { recordingVault } from "./recordingVault";
 import { rebuildAndRecord, RebuildBusyError, type RebuildOptions } from "./rebuild";
 import { runNativeImport } from "./nativeImport";
+import { VersionNotKeptError } from "./keepVersions";
 import { deletePreset, loadPresets, savePreset } from "./state/filterState";
 import { isInFolder } from "../../../kit/folder-scope";
 import { baseName } from "../../../kit/rel-path";
@@ -317,7 +318,7 @@ async function rebuild(paths: ResolvedFinancePaths, call: CliCall, write: boolea
   } catch (e) {
     if (e instanceof RebuildBusyError) throw new CliActionError("refused", "a rebuild is under way");
     // A ConfigError comes before the first write.
-    if (e instanceof ConfigError) throw new CliActionError("refused", e.message);
+    if (e instanceof ConfigError || e instanceof VersionNotKeptError) throw new CliActionError("refused", e.message);
     throw e;
   }
   if (result.files.length === 0) throw new CliActionError("not-found", `no CSV files in ${paths.umsatzDir}`);

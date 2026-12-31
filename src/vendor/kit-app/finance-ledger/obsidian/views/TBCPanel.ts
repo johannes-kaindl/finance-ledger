@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.173.0, src/apps/finance-ledger/obsidian/views/TBCPanel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.176.0, src/apps/finance-ledger/obsidian/views/TBCPanel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { App, Notice } from 'obsidian';
 import { readJournal } from '../ledgerReads';
 import { renderDiagnosticsBanner } from './diagnosticsBanner';
@@ -149,15 +149,21 @@ export class TBCPanel implements FinancePanel {
     try {
       // Fortschritt kommt jetzt aus dem Log-Port des Laufs statt aus den
       // stdout-Zeilen eines Subprozesses — dieselbe Banner-Anzeige, ein Kanal weniger.
-      const notSaved = notSavedText(await rebuildAndRecord({
+      const paths = this.getPaths();
+      const result = await rebuildAndRecord({
         app: this.app,
-        paths: this.getPaths(),
+        paths,
         accessor: this.accessor,
         log: {
           info: (message) => { this.showBanner(message); },
           warn: (message) => { this.showBanner(message); },
         },
-      }));
+      });
+      if (result.files.length === 0) {
+        new Notice(t('notice.rebuildNoFiles', paths.umsatzDir));
+        return;
+      }
+      const notSaved = notSavedText(result);
       await this.onReimportSuccess();
       new Notice(t('notice.reimportSuccess', Math.round((Date.now() - startedAt) / 1000)));
       if (notSaved !== null) new Notice(notSaved, 15_000);

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.173.0, src/apps/finance-ledger/obsidian/ui/confirmOverwrite.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.176.0, src/apps/finance-ledger/obsidian/ui/confirmOverwrite.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { App } from 'obsidian';
 import { confirmAction } from '../../../../kit-obsidian/confirm';
 import { t } from '../../strings';
@@ -9,7 +9,7 @@ import { t } from '../../strings';
 export function confirmRebuild(app: App): Promise<boolean> {
   return confirmAction(app, {
     title: t('confirm.rebuild.title'),
-    message: [t('confirm.rebuild.message1'), t('confirm.rebuild.message2')],
+    message: [t('confirm.rebuild.message1'), t('confirm.rebuild.message2'), t('confirm.rebuild.message3')],
     confirmLabel: t('confirm.rebuild.confirm'),
     cancelLabel: t('common.cancel'),
     warning: false,

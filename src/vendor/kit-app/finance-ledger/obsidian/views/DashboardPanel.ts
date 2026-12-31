@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.173.0, src/apps/finance-ledger/obsidian/views/DashboardPanel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.176.0, src/apps/finance-ledger/obsidian/views/DashboardPanel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { App, Notice, normalizePath } from 'obsidian';
 import { parseLedgerWithDiagnostics, type Transaction } from '../../core/parser/ledger';
 import { renderDiagnosticsBanner } from './diagnosticsBanner';
@@ -285,7 +285,13 @@ export class DashboardPanel implements FinancePanel {
       // Kontenplan, Eröffnungsbilanz, die Stammdaten-Notizen, die Berichte und
       // die Kategorie-, Empfänger- und Tx-Typ-Notizen. Mandate, Sparziele und Regel-Rümpfe
       // (E7). Nur der Import-Report entsteht noch im Importer-CLI.
-      const notSaved = notSavedText(await rebuildAndRecord({ app: this.app, paths: this.getPaths(), accessor: this.accessor }));
+      const paths = this.getPaths();
+      const result = await rebuildAndRecord({ app: this.app, paths, accessor: this.accessor });
+      if (result.files.length === 0) {
+        new Notice(t('notice.rebuildNoFiles', paths.umsatzDir));
+        return;
+      }
+      const notSaved = notSavedText(result);
       new Notice(t('notice.reimportSuccess', Math.round((Date.now() - startedAt) / 1000)));
       if (notSaved !== null) new Notice(notSaved, 15_000);
       await this.onShow();

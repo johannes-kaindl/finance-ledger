@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.173.0, src/apps/finance-ledger/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.176.0, src/apps/finance-ledger/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Der Ablauf des Plugins: Einstellungen laden, Hub-Ansicht, Ribbon, Befehle, Protokoll-Handler, Neuaufbau und die Aktionen am Obsidian-CLI. `mountFinanceLedger` (`../index.ts`) ruft `load`.
 // Regel: `reloadSettings` speichert nicht; die vereinigten Zähler und Zeitpunkte stehen bis zum nächsten eigenen Speichern nur im Speicher.
 import { Notice, WorkspaceLeaf, type Plugin } from 'obsidian';
@@ -25,6 +25,7 @@ import { registerCliActions } from '../../../kit-obsidian/cli-actions';
 import { cliState, financeCliActions } from './cli';
 import { confirmRebuild } from './ui/confirmOverwrite';
 import { openCsvVersions } from './csvVersions';
+import { openLedgerVersions } from './versions';
 import { refreshSettingsTab } from "../../../kit-obsidian/settings_walker";
 import { followSnapshotRenames } from "../../../kit-obsidian/file-snapshot";
 import { RULES_PLUGIN_ID } from "./categorizer-rules/ops";
@@ -200,6 +201,19 @@ export class FinanceLedgerApp {
           return;
         }
         void openCsvVersions(plugin.app, paths.umsatzDir);
+      },
+    });
+
+    plugin.addCommand({
+      id: 'restore-ledger-version',
+      name: t('cmd.restoreLedger'),
+      callback: () => {
+        const paths = this.resolvePaths();
+        if (!paths.isConfigured) {
+          new Notice(notConfiguredMessage());
+          return;
+        }
+        void openLedgerVersions(plugin.app, paths.journal);
       },
     });
 
