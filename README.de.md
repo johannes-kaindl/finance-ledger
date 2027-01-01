@@ -143,6 +143,7 @@ Das Pie-Chart-Symbol in der Seitenleiste öffnet das Dashboard. Alles Weitere ü
 | `Rebuild journal from CSVs (built-in)` | baut `journal.ledger` neu und ergänzt fehlende Konten in `accounts.ledger` — ohne externen Prozess |
 | `CSV importieren` | Mehrfach-Upload mit Dedup; ersetzt er eine gleichnamige Datei, bleibt die alte Fassung gesichert |
 | `Frühere Fassung einer Umsatz-CSV zurückholen` | holt die frühere Fassung einer beim Import ersetzten Umsatzdatei zurück; danach das Journal neu aufbauen |
+| `Frühere Fassung von Journal oder Eröffnungsbilanz zurückholen` | holt eine vor einem Neuaufbau gesicherte Fassung von `journal.ledger` oder `opening_balances.ledger` zurück |
 
 Der übliche Ablauf: Journal aufbauen oder importieren → **TBC-Triage** abarbeiten (jede Zuordnung schreibt zugleich eine Categorizer-Regel, damit dieselbe Buchung künftig von selbst landet) → Dashboard lesen.
 

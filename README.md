@@ -143,6 +143,7 @@ The pie-chart icon in the ribbon opens the dashboard. Everything else lives in t
 | `Rebuild journal from CSVs (built-in)` | rebuilds `journal.ledger` and adds missing accounts to `accounts.ledger` — no external process |
 | `Import CSV` | multi-file upload with deduplication; if it replaces a file of the same name, the old version is kept |
 | `Restore an earlier statement CSV` | brings back the earlier version of a statement file the import replaced; rebuild the journal afterwards |
+| `Restore an earlier version of the journal or opening balances` | brings back a version of `journal.ledger` or `opening_balances.ledger` kept before a rebuild |
 
 The usual loop: rebuild or import the journal → work through **TBC triage** (each assignment also writes a categorizer rule, so the same transaction lands by itself next time) → read the dashboard.
 
