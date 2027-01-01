@@ -4,6 +4,8 @@ All notable changes to the Finance Ledger plugin. Format after [Keep a Changelog
 
 ## [Unreleased]
 
+## [0.19.0] — 2027-01-01
+
 ### Fixed
 
 - Before a rebuild replaces `journal.ledger` and `opening_balances.ledger`, the plugin keeps their current versions, and the confirmation says so. The new command “Restore an earlier version of the journal or opening balances” brings them back. If a version cannot be kept or the kept versions cannot be listed, nothing is rebuilt. Beyond the usual thinning, the latest version of each file for each of its last 30 days with versions stays. So do, up to 30 per ledger file, the versions the plugin does not know to have written itself: changes by hand, including ones made while a rebuild was running or saved by restoring an earlier version. It notes its own versions in `kept-versions.json`; if that file is missing or unreadable, no version counts as its own and nothing is blocked (its own versions then share those 30 places).
